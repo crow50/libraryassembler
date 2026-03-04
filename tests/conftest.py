@@ -13,6 +13,7 @@ SRC_PATH = PROJECT_ROOT / "src"
 if str(SRC_PATH) not in sys.path:
     sys.path.insert(0, str(SRC_PATH))
 
+
 @pytest.fixture
 def app(tmp_path):
     """Provides a Flask app with an initialized test database."""
@@ -24,15 +25,17 @@ def app(tmp_path):
         secret_key="test-secret",
     )
     app = create_app(config)
-    
+
     with app.app_context():
         init_db()
         yield app
+
 
 @pytest.fixture
 def client(app):
     """Provides a Flask test client."""
     return app.test_client()
+
 
 @pytest.fixture
 def runner(app):
