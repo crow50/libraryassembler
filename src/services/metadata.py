@@ -50,7 +50,7 @@ class MetadataService:
 
             # Extract authors
             authors = [a.get("name") for a in book_data.get("authors", []) if a.get("name")]
-            author = ", ".join(authors) if authors else "Unknown"
+            author = ", ".join(authors) if authors else None
 
             # Extract cover
             cover_url = None
@@ -65,7 +65,7 @@ class MetadataService:
                 "isbn": isbn,
                 "title": book_data.get("title"),
                 "author": author,
-                "publisher": book_data.get("publishers", [{"name": None}])[0].get("name"),
+                "publisher": book_data.get("publishers", [])[0].get("name") if book_data.get("publishers") else None,
                 "published_date": book_data.get("publish_date"),
                 "description": book_data.get("notes"),  # OpenLibrary notes
                 "cover_url": cover_url,
@@ -90,7 +90,7 @@ class MetadataService:
 
             # Extract authors
             authors = volume_info.get("authors", [])
-            author = ", ".join(authors) if authors else "Unknown"
+            author = ", ".join(authors) if authors else None
 
             # Extract cover
             image_links = volume_info.get("imageLinks", {})

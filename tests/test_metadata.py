@@ -101,3 +101,48 @@ def test_fetch_by_isbn_tries_multiple_sources(monkeypatch):
 
     result = service.fetch_by_isbn(isbn)
     assert result["source"] == "Google Books"
+
+def test_fetch_from_openlibrary_handles_missing_authors_and_publishers(monkeypatch):
+    isbn = "9780000000000"
+    payload = {
+        f"ISBN:{isbn}": {
+            "title": "Minimal Book",
+        }
+    }
+
+    mock_response = Mock()
+    mock_response.json.return_value = payload
+    mock_response.status_code = 200
+    mock_response.raise_for_status = Mock()
+
+    monkeypatch.setattr("services.metadata.requests.get", lambda url, timeout: mock_response)
+
+    service = MetadataService()
+    result = service._fetch_from_openlibrary(isbn)
+
+    assert result["author"] is None
+    assert result["publisher"] is None
+
+
+def test_fetch_from_googlebooks_handles_missing_authors(monkeypatch):
+    isbn = "9780000000000"
+    payload = {
+        "totalItems": 1,
+        "items": [{
+            "volumeInfo": {
+                "title": "Minimal Book",
+            }
+        }]
+    }
+
+    mock_response = Mock()
+    mock_response.json.return_value = payload
+    mock_response.status_code = 200
+    mock_response.raise_for_status = Mock()
+
+    monkeypatch.setattr("services.metadata.requests.get", lambda url, timeout: mock_response)
+
+    service = MetadataService()
+    result = service._fetch_from_googlebooks(isbn)
+
+    assert result["author"] is None
