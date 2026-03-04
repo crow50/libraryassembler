@@ -92,3 +92,19 @@ The project roadmap consists of various technical, design, and documentation mil
 ---
 
 Stay tuned for the latest updates and join the community on GitHub Discussions!
+## Backlog — Review Items (from Codex PR #11 review)
+
+These were identified during automated code review and should be addressed in an upcoming sprint.
+
+### P1 — Add migration path for new Book columns
+- **Issue:** New columns (`isbn`, `publisher`, `published_date`, `description`, `cover_url`) were added to the Book model, but `init_db()` uses `Base.metadata.create_all()` which doesn't ALTER existing tables. Existing databases will fail with "no such column" errors.
+- **Fix:** Ship an Alembic migration (or equivalent) for the new columns.
+- **Priority:** High — breaks upgrades on any existing DB.
+
+### P2 — Preserve existing author when upstream author is missing
+- **Issue:** When OpenLibrary omits authors, the metadata service returns `"Unknown"`, which overwrites valid user-supplied authors during auto-enrichment.
+- **Fix:** Return `None` for author when absent so existing values are preserved.
+
+### P2 — Guard OpenLibrary publisher indexing against empty lists
+- **Issue:** `publishers[0]` raises `IndexError` when OpenLibrary returns an empty list, causing the broad `except` to swallow it and return `None` even when other metadata fields are valid.
+- **Fix:** Check for non-empty list before indexing.
