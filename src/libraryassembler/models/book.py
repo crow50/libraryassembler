@@ -17,7 +17,7 @@ class Book(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     author: Mapped[str] = mapped_column(String(255), nullable=False)
     file_path: Mapped[str] = mapped_column(String(1024), nullable=False)
-    
+
     # Metadata fields
     isbn: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     publisher: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

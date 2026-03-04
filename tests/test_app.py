@@ -4,6 +4,7 @@ from sqlalchemy import select
 from libraryassembler.database import session_scope
 from libraryassembler.models import Book
 
+
 def test_healthcheck_endpoint(client):
     """Ensure the healthcheck endpoint is working correctly."""
     response = client.get("/api/health")

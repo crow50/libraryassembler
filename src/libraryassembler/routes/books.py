@@ -69,7 +69,7 @@ def create_book():
         session.add(book)
         session.commit()
         book_id = book.id
-        
+
     # Auto-enrichment if ISBN is provided (outside initial session)
     if data.get("isbn"):
         enrich_book_metadata(book_id)
@@ -107,15 +107,15 @@ def fetch_metadata_route(book_id: int):
         book = session.get(Book, book_id)
         if not book:
             return jsonify({"error": "Book not found"}), 404
-        
+
         target_isbn = isbn or book.isbn
         if not target_isbn:
             return jsonify({"error": "ISBN required for metadata fetch"}), 400
-        
+
         metadata = metadata_service.fetch_by_isbn(target_isbn)
         if not metadata:
             return jsonify({"error": "No metadata found"}), 404
-        
+
         # Update book with metadata
         book.isbn = target_isbn
         book.title = metadata.get("title") or book.title
@@ -124,9 +124,9 @@ def fetch_metadata_route(book_id: int):
         book.published_date = metadata.get("published_date") or book.published_date
         book.description = metadata.get("description") or book.description
         book.cover_url = metadata.get("cover_url") or book.cover_url
-        
+
         session.commit()
-        
+
         return jsonify({
             "message": "Metadata updated successfully",
             "source": metadata.get("source"),
@@ -145,7 +145,7 @@ def enrich_book_metadata(book_id: int):
         book = session.get(Book, book_id)
         if not book or not book.isbn:
             return
-        
+
         metadata = metadata_service.fetch_by_isbn(book.isbn)
         if metadata:
             book.title = metadata.get("title") or book.title

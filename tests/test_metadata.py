@@ -81,22 +81,23 @@ def test_fetch_from_googlebooks_parses_response(monkeypatch):
         "source": "Google Books"
     }
 
+
 def test_fetch_by_isbn_tries_multiple_sources(monkeypatch):
     isbn = "9780140328721"
-    
+
     service = MetadataService()
-    
+
     # Test OpenLibrary first
     mock_ol = Mock(return_value={"title": "OL Title", "source": "OpenLibrary"})
     monkeypatch.setattr(service, "_fetch_from_openlibrary", mock_ol)
-    
+
     result = service.fetch_by_isbn(isbn)
     assert result["source"] == "OpenLibrary"
-    
+
     # Test fallback to Google Books
     monkeypatch.setattr(service, "_fetch_from_openlibrary", lambda x: None)
     mock_gb = Mock(return_value={"title": "GB Title", "source": "Google Books"})
     monkeypatch.setattr(service, "_fetch_from_googlebooks", mock_gb)
-    
+
     result = service.fetch_by_isbn(isbn)
     assert result["source"] == "Google Books"

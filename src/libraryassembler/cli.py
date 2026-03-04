@@ -4,10 +4,12 @@ from __future__ import annotations
 import click
 from . import create_app
 
+
 @click.group()
 def cli():
     """LibraryAssembler CLI."""
     pass
+
 
 @cli.command("seed")
 def seed():
@@ -41,6 +43,7 @@ def seed():
                 click.echo("Seeded books.")
             session.commit()
     click.echo("Database seeded.")
+
 
 if __name__ == "__main__":
     cli()
