@@ -102,6 +102,7 @@ def test_fetch_by_isbn_tries_multiple_sources(monkeypatch):
     result = service.fetch_by_isbn(isbn)
     assert result["source"] == "Google Books"
 
+
 def test_fetch_from_openlibrary_handles_missing_authors_and_publishers(monkeypatch):
     isbn = "9780000000000"
     payload = {
