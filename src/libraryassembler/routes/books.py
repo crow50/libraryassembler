@@ -119,7 +119,7 @@ def fetch_metadata_route(book_id: int):
         # Update book with metadata
         book.isbn = target_isbn
         book.title = metadata.get("title") or book.title
-        book.author = metadata.get("author") or book.author
+        book.author = metadata.get("author") if metadata.get("author") is not None else book.author
         book.publisher = metadata.get("publisher") or book.publisher
         book.published_date = metadata.get("published_date") or book.published_date
         book.description = metadata.get("description") or book.description
@@ -149,7 +149,7 @@ def enrich_book_metadata(book_id: int):
         metadata = metadata_service.fetch_by_isbn(book.isbn)
         if metadata:
             book.title = metadata.get("title") or book.title
-            book.author = metadata.get("author") or book.author
+            book.author = metadata.get("author") if metadata.get("author") is not None else book.author
             book.publisher = metadata.get("publisher") or book.publisher
             book.published_date = metadata.get("published_date") or book.published_date
             book.description = metadata.get("description") or book.description
