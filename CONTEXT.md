@@ -30,6 +30,10 @@ _Avoid_: Ebook (as the general term; an ebook is one format of a book)
 The kind of media that is listened to. It is its own media, separate from the book it narrates.
 _Avoid_: Audio book, spoken edition
 
+**Metadata provider**:
+An external service that supplies metadata about media, never media itself, queried by identifier or by title and author. Distinct from a source.
+_Avoid_: Source, metadata source, API
+
 **Edition**:
 A specific published version of a media (a publisher, a year, a narrator, an ISBN or ASIN). The household may choose one when requesting media.
 _Avoid_: Version, release (a release is an indexer's candidate)
