@@ -86,6 +86,14 @@ _Avoid_: Inbox, incoming
 The state of an arrival whose identification is not certain enough to proceed on its own; the household resolves it.
 _Avoid_: Quarantine, pending
 
+**Canonical layout**:
+The folder and file naming scheme that organization places copies into. One root per kind, one copy per folder, set by an editable template.
+_Avoid_: Folder structure, naming scheme
+
 **Organization**:
 Placing copies into the library's canonical layout according to rules.
 _Avoid_: Sorting, syncing
+
+**Journal**:
+The record of every move organization makes, so that it can be reversed.
+_Avoid_: Log, history
