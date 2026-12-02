@@ -73,8 +73,12 @@ A candidate copy of media offered by an indexer, not yet obtained.
 _Avoid_: Result, torrent, NZB (those are release formats)
 
 **Grab**:
-One attempt to obtain a media using one release. A media can have several over time; the wanted flag clears only when a copy is attached.
+One attempt to obtain a media using one release. A media can have several over time; the wanted flag clears only when a copy is attached. Every grab carries an intent.
 _Avoid_: Download, request, job
+
+**Intent**:
+What a grab is for: _fill_ (the media has no copy; the default), _add_ (keep the new copy alongside the held ones), or _replace_ (the new copy takes the place of a named held copy). The household chooses add or replace when picking a release by hand for a media that already holds a copy.
+_Avoid_: Mode, request type
 
 **Blocklist**:
 The set of releases the library will not grab automatically again, each with a reason. Global, not per media.
@@ -105,6 +109,26 @@ _Avoid_: Inbox, incoming
 **Review**:
 The state of an arrival whose identification is not certain enough to proceed on its own; the household resolves it.
 _Avoid_: Quarantine, pending
+
+**Duplicate**:
+An arrival for a media that already holds a copy. _Exact_ when its parts are identical to a held copy (never organized); otherwise a different file of the same media, which is kept alongside, replaces a held copy, or is rejected.
+_Avoid_: Dupe, conflict
+
+**Upgrade**:
+A replacement by a copy whose format ranks higher on the household's ordered format list for that kind. Format rank is the only measure of "better"; edition facts such as narrator or year never make a copy better.
+_Avoid_: Better version, quality upgrade
+
+**Replacement**:
+A new copy taking the place of a held copy of the same media, with the old copy moved to the recycle area. Happens only on explicit household intent, never unprompted.
+_Avoid_: Overwrite
+
+**Recycle area**:
+Where a replaced or removed copy waits, journaled and reversible, until its retention period ends. The library never deletes a copy outright.
+_Avoid_: Trash, archive
+
+**Merge**:
+Combining two media that are really one title: all copies move to the surviving media, which accumulates the other's identifiers, and the emptied media is removed. An explicit household action, never automatic.
+_Avoid_: Dedupe
 
 **Canonical layout**:
 The folder and file naming scheme that organization places copies into. One root per kind, one copy per folder, set by an editable template.
