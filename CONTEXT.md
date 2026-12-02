@@ -86,8 +86,12 @@ _Avoid_: Downloader, torrent client
 
 ## Organizing media
 
+**Arrival**:
+One file or folder reaching the library from a source, before it is split into copies. A series pack is one arrival and several copies.
+_Avoid_: Download, drop, job
+
 **Ingestion**:
-The arrival of a copy into the library from any source, followed by identification and organization.
+What happens to an arrival: it is split into copies, each copy is identified, and each is organized.
 _Avoid_: Import, sync
 
 **Identification**:
