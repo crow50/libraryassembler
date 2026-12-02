@@ -34,6 +34,10 @@ _Avoid_: Audio book, spoken edition
 An external service that supplies metadata about media, never media itself, queried by identifier or by title and author. Distinct from a source.
 _Avoid_: Source, metadata source, API
 
+**Provenance**:
+The recorded history of where a metadata value came from and who changed it, as a provider's answer, a file's embedded metadata, or a household member's edit.
+_Avoid_: Source (of metadata), audit trail
+
 **Edition**:
 A specific published version of a media (a publisher, a year, a narrator, an ISBN or ASIN). The household may choose one when requesting media.
 _Avoid_: Version, release (a release is an indexer's candidate)
