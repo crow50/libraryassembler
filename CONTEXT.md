@@ -64,6 +64,10 @@ _Avoid_: Tracker, search provider
 A candidate copy of media offered by an indexer, not yet obtained.
 _Avoid_: Result, torrent, NZB (those are release formats)
 
+**Grab**:
+One attempt to obtain a media using one release. A media can have several over time; the wanted flag clears only when a copy is attached.
+_Avoid_: Download, request, job
+
 **Download client**:
 An external program the library hands a release to, which downloads it on the library's behalf.
 _Avoid_: Downloader, torrent client
