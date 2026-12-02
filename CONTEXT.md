@@ -74,6 +74,18 @@ _Avoid_: Downloader, torrent client
 The arrival of a copy into the library from any source, followed by identification and organization.
 _Avoid_: Import, sync
 
+**Identification**:
+Deciding which media an arriving copy belongs to, existing or new, from identifiers, embedded metadata, and names.
+_Avoid_: Matching, tagging
+
+**Staging**:
+Where arrivals wait, unorganized, until they are identified. A copy in staging is never in the library's layout.
+_Avoid_: Inbox, incoming
+
+**Review**:
+The state of an arrival whose identification is not certain enough to proceed on its own; the household resolves it.
+_Avoid_: Quarantine, pending
+
 **Organization**:
 Placing copies into the library's canonical layout according to rules.
 _Avoid_: Sorting, syncing
