@@ -68,6 +68,10 @@ _Avoid_: Result, torrent, NZB (those are release formats)
 One attempt to obtain a media using one release. A media can have several over time; the wanted flag clears only when a copy is attached.
 _Avoid_: Download, request, job
 
+**Blocklist**:
+The set of releases the library will not grab automatically again, each with a reason. Global, not per media.
+_Avoid_: Blacklist, ban list
+
 **Download client**:
 An external program the library hands a release to, which downloads it on the library's behalf.
 _Avoid_: Downloader, torrent client
