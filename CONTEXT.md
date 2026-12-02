@@ -12,20 +12,38 @@ _Avoid_: Collection (reserved for a grouping of media inside a library), catalog
 The people who share one library: a single person or a family. The target scale; not an organization.
 _Avoid_: Tenant, organization, account
 
+## Media
+
 **Media**:
-A specific thing a household wants or has, independent of any file: one book, for example. It exists before any file does. Books, audiobooks, comics, and magazines are all media.
+A specific thing a household wants or has, independent of any copy: one book, or one audiobook, for example. It exists before any copy does. Every media has exactly one kind.
 _Avoid_: Content, asset, item (when meaning the general concept)
 
+**Kind**:
+What sort of media it is. Today: book, audiobook. Comics and magazines are other kinds the model must not preclude.
+_Avoid_: Type, format (a format belongs to a copy)
+
 **Book**:
-A kind of media. A book is not a separate concept from media; it is one kind of it.
+The kind of media that is read as text. A book and the audiobook that narrates it are two different media.
 _Avoid_: Ebook (as the general term; an ebook is one format of a book)
 
-**Media file**:
-A concrete copy of some media on disk, with a path and a format. One media can have several.
-_Avoid_: Copy, version, asset
+**Audiobook**:
+The kind of media that is listened to. It is its own media, separate from the book it narrates.
+_Avoid_: Audio book, spoken edition
+
+**Edition**:
+A specific published version of a media (a publisher, a year, a narrator, an ISBN or ASIN). The household may choose one when requesting media.
+_Avoid_: Version, release (a release is an indexer's candidate)
+
+**Copy**:
+One concrete holding of a media on disk, in one format, which may span several parts. A media can have several copies, and can have none.
+_Avoid_: Media file, file, version
+
+**Part**:
+One physical file of a copy, in order: the tracks of an audiobook, for example. A single-file ebook has one part.
+_Avoid_: Track, chapter (those are contents of a part)
 
 **Wanted**:
-Media the library has been told to obtain and has no media file for yet.
+Media the library has been told to obtain and has no copy of yet.
 _Avoid_: Monitored, requested, missing
 
 ## Obtaining media
@@ -53,9 +71,9 @@ _Avoid_: Downloader, torrent client
 ## Organizing media
 
 **Ingestion**:
-The arrival of a media file into the library from any source, followed by identification and organization.
+The arrival of a copy into the library from any source, followed by identification and organization.
 _Avoid_: Import, sync
 
 **Organization**:
-Placing media files into the library's canonical layout according to rules.
+Placing copies into the library's canonical layout according to rules.
 _Avoid_: Sorting, syncing
