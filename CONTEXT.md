@@ -106,6 +106,10 @@ _Avoid_: Download, drop, job
 What happens to an arrival: it is split into copies, each copy is identified, and each is organized.
 _Avoid_: Import, sync
 
+**Adoption**:
+Bringing files the household already has into the library: an existing library (a Calibre library, for example) or folders of media. Always a bulk operation, and it moves the files by default. A different act from a want list, which names titles rather than files.
+_Avoid_: Import (ingestion's term to avoid), migration
+
 **Identification**:
 Deciding which media an arriving copy belongs to, existing or new, from identifiers, embedded metadata, and names.
 _Avoid_: Matching, tagging
