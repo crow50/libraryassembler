@@ -80,6 +80,14 @@ _Avoid_: Download, request, job
 What a grab is for: _fill_ (the media has no copy; the default), _add_ (keep the new copy alongside the held ones), or _replace_ (the new copy takes the place of a named held copy). The household chooses add or replace when picking a release by hand for a media that already holds a copy.
 _Avoid_: Mode, request type
 
+**Edition constraints**:
+The optional facts a wanted media's copy must satisfy, chosen when the household requests it: ISBN or ASIN, narrator and language (strong), year and publisher (weak). Empty means any edition. They are not an edition record.
+_Avoid_: Edition choice, edition filter
+
+**Want list**:
+A list of titles the household pastes or uploads to be matched to media and marked wanted in one go. It is kept until every entry is resolved or discarded. A list of titles, not of files; adopting existing files is a different act.
+_Avoid_: Import list, batch, request list
+
 **Blocklist**:
 The set of releases the library will not grab automatically again, each with a reason. Global, not per media.
 _Avoid_: Blacklist, ban list
