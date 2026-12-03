@@ -61,7 +61,7 @@ Automatically finding and obtaining media the library wants, from a source.
 _Avoid_: Acquisition, downloading, fetching (fetching is reserved for metadata)
 
 **Source**:
-Where media comes from. One of: Usenet (via NZB), torrent, or a user upload.
+Where media comes from. One of: Usenet (via NZB), torrent, a user upload, or an existing library (by adoption).
 _Avoid_: Provider, origin
 
 **Indexer**:
