@@ -35,7 +35,7 @@ An external service that supplies metadata about media, never media itself, quer
 _Avoid_: Source, metadata source, API
 
 **Provenance**:
-The recorded history of where a metadata value came from and who changed it, as a provider's answer, a file's embedded metadata, or a household member's edit.
+The recorded history of where anything in the library came from and who changed it: a metadata value (a provider's answer, a file's embedded metadata, or a household member's edit), a release the library saw, a grab, an arrival's path through ingestion, a move. One shared record for all of them, kept forever, and attributed to a household member, to the library itself (naming the component), or to a named external service.
 _Avoid_: Source (of metadata), audit trail
 
 **Edition**:
@@ -151,5 +151,13 @@ Placing copies into the library's canonical layout according to rules.
 _Avoid_: Sorting, syncing
 
 **Journal**:
-The record of every move organization makes, so that it can be reversed.
-_Avoid_: Log, history
+The record of every move organization makes, so that it can be reversed. The move part of provenance.
+_Avoid_: Log
+
+**History**:
+What the household sees of provenance: for a media or a copy, a time-ordered account of what happened to it and who did it; for a metadata value, where it came from; for a release, why it was rejected or blocklisted.
+_Avoid_: Audit trail, activity log
+
+**Undo**:
+Reversing a move, a copy's organization, a whole batch (an arrival or an adoption), or a metadata edit. Itself recorded, never a rewriting of history. Refused, with the reason, when the file has changed since or the original place is occupied.
+_Avoid_: Rollback, revert (a revert is how a metadata edit is undone)
