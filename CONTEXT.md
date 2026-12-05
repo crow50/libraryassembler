@@ -6,7 +6,7 @@ A household's digital media library that both organizes the files it holds and a
 
 **Library**:
 The household's managed collection of media. The unit a user sets up, organizes, and retrieves into.
-_Avoid_: Collection (reserved for a grouping of media inside a library), catalogue
+_Avoid_: Collection (not a concept in v1: the only grouping is a series, and a publisher's box set is an omnibus media), catalogue
 
 **Household**:
 The people who share one library: a single person or a family. The target scale; not an organization.
@@ -29,6 +29,14 @@ _Avoid_: Ebook (as the general term; an ebook is one format of a book)
 **Audiobook**:
 The kind of media that is listened to. It is its own media, separate from the book it narrates.
 _Avoid_: Audio book, spoken edition
+
+**Series**:
+A named run of related media that the household sees as one thing, such as a trilogy or a saga. It has its own identity (a name and the identifiers providers give it), so it can be corrected once for all its members. A book and its audiobook can belong to the same series. A media may belong to several series; one is its primary series, which the layout and sidecars use.
+_Avoid_: Collection, saga, franchise
+
+**Position**:
+Where a media sits in a series. Optional and numeric, so a prequel is 0 and a novella between the first two books is 1.5; a media may have none (unnumbered). An omnibus covers a range of positions.
+_Avoid_: Index, volume number, order
 
 **Metadata provider**:
 An external service that supplies metadata about media, never media itself, queried by identifier or by title and author. Distinct from a source.
