@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from flask import Flask
 from libraryassembler import AppConfig, create_app
 from libraryassembler.database import init_db
 
@@ -29,6 +30,27 @@ def app(tmp_path):
     with app.app_context():
         init_db()
         yield app
+
+
+@pytest.fixture
+def make_app(tmp_path):
+    """Build apps with their own database and no application context left open.
+
+    The ``app`` fixture keeps a context pushed for the whole test, which stops
+    Flask from running request-end teardown for test-client requests. Tests of
+    request-scoped behaviour use this factory instead.
+    """
+
+    def _make(name: str = "isolated") -> Flask:
+        config = AppConfig(
+            database_url=f"sqlite:///{tmp_path / (name + '.db')}",
+            testing=True,
+            sql_echo=False,
+            secret_key="test-secret",
+        )
+        return create_app(config)
+
+    return _make
 
 
 @pytest.fixture
