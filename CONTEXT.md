@@ -100,6 +100,14 @@ _Avoid_: Import list, batch, request list
 A standing household instruction to keep the library supplied with an author's or a series' entries. It covers the kinds the household chooses, wants entries released after the follow began, and takes the back catalogue only through an explicit backfill the household confirms. Its new entries become wanted automatically or are first offered as suggestions, as the household sets per follow. An author is followed through the providers' own author identifiers; the library keeps no author record of its own.
 _Avoid_: Subscription, monitor, watch, import list (a want list is one-shot intake, not a follow)
 
+**Backfill**:
+The explicit act of wanting a followed author's or series' existing entries, as opposed to the new ones a follow picks up by itself. Shown first in a preview of what is held, what would be wanted, and what is unclear, and done on one confirmation.
+_Avoid_: Catch-up, import
+
+**Suggestion**:
+An entry a follow offers the household instead of wanting it: a new entry from a follow set to suggest, a near match to something already held, or a batch held back because it was unusually large. It waits, without expiring, until the household accepts or dismisses it.
+_Avoid_: Recommendation, pending
+
 **Blocklist**:
 The set of releases the library will not grab automatically again, each with a reason. Global, not per media.
 _Avoid_: Blacklist, ban list
