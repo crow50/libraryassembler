@@ -96,6 +96,10 @@ _Avoid_: Edition choice, edition filter
 A list of titles the household pastes or uploads to be matched to media and marked wanted in one go. It is kept until every entry is resolved or discarded. A list of titles, not of files; adopting existing files is a different act.
 _Avoid_: Import list, batch, request list
 
+**Follow**:
+A standing household instruction to keep the library supplied with an author's or a series' entries. It covers the kinds the household chooses, wants entries released after the follow began, and takes the back catalogue only through an explicit backfill the household confirms. Its new entries become wanted automatically or are first offered as suggestions, as the household sets per follow. An author is followed through the providers' own author identifiers; the library keeps no author record of its own.
+_Avoid_: Subscription, monitor, watch, import list (a want list is one-shot intake, not a follow)
+
 **Blocklist**:
 The set of releases the library will not grab automatically again, each with a reason. Global, not per media.
 _Avoid_: Blacklist, ban list
