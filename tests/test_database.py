@@ -119,3 +119,27 @@ def test_a_request_sees_its_own_uncommitted_work_through_one_session(make_app):
     response = app.test_client().get("/count")
 
     assert response.get_data(as_text=True) == "1"
+
+
+def test_init_db_is_run_by_alembic_and_can_be_repeated(make_app):
+    from libraryassembler.database import get_engine, init_db
+    from sqlalchemy import inspect
+
+    app = make_app("migrated")
+    with app.app_context():
+        init_db()
+        init_db()
+        assert "alembic_version" in inspect(get_engine()).get_table_names()
+
+
+def test_init_db_creates_the_missing_data_directory(tmp_path):
+    from libraryassembler import AppConfig, create_app
+    from libraryassembler.database import init_db
+
+    db = tmp_path / "not" / "yet" / "there.db"
+    app = create_app(AppConfig(database_url=f"sqlite:///{db}", testing=True, secret_key="k"))
+
+    with app.app_context():
+        init_db()
+
+    assert db.exists()

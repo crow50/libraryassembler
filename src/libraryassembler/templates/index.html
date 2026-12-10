@@ -11,23 +11,13 @@
     <h1>{{ app_name }}</h1>
     <p>Local service is running.</p>
 
-    <h2>Database</h2>
-    <ul>
-      <li><strong>Media items:</strong> {{ media_items }}</li>
-      <li><strong>Books:</strong> {{ books }}</li>
-      <li><strong>Ingestion jobs:</strong> {{ ingestion_jobs }}</li>
-    </ul>
-
     <h2>API Endpoints</h2>
     <ul>
       <li><a href="/api/health">/api/health</a></li>
-      <li><a href="/api/media">/api/media</a></li>
-      <li><a href="/api/books">/api/books</a></li>
     </ul>
 
     <h2>Quick Start</h2>
     <pre><code>flask --app src/libraryassembler/app init-db
-flask --app src/libraryassembler/app seed-db
 flask --app src/libraryassembler/app run</code></pre>
   </main>
 </body>

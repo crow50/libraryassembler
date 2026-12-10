@@ -119,3 +119,12 @@ def test_apply_puts_the_settings_on_the_flask_app():
     assert app.config["SQLALCHEMY_DATABASE_URI"] == "sqlite:////tmp/shelf.db"
     assert app.config["SQLALCHEMY_ECHO"] is True
     assert app.config["TESTING"] is True
+
+
+def test_default_home_is_a_per_user_location_not_the_package_directory(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+
+    url = AppConfig.from_env().database_url
+
+    assert url == f"sqlite:///{tmp_path / '.local' / 'share' / 'libraryassembler' / 'libraryassembler.db'}"
