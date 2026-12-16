@@ -139,7 +139,7 @@ Deciding which media an arriving copy belongs to, existing or new, from identifi
 _Avoid_: Matching, tagging
 
 **Staging**:
-Where arrivals wait, unorganized, until they are identified. A copy in staging is never in the library's layout.
+Where arrivals wait, unorganized, until they are identified. A copy in staging is never in the library's layout. Library-owned staging is a hidden working folder inside each root, so organizing is a rename on the same filesystem; an arrival in a client's folder or the drop folder is staged where it lies.
 _Avoid_: Inbox, incoming
 
 **Review**:
@@ -159,7 +159,7 @@ A new copy taking the place of a held copy of the same media, with the old copy 
 _Avoid_: Overwrite
 
 **Recycle area**:
-Where a replaced or removed copy waits, journaled and reversible, until its retention period ends. The library never deletes a copy outright.
+Where a replaced or removed copy waits, journaled and reversible, until its retention period ends. Kept in the working folder of the copy's own root, so recycling and restoring are renames. The library never deletes a copy outright.
 _Avoid_: Trash, archive
 
 **Merge**:
@@ -169,6 +169,10 @@ _Avoid_: Dedupe
 **Canonical layout**:
 The folder and file naming scheme that organization places copies into. One root per kind, one copy per folder, set by an editable template.
 _Avoid_: Folder structure, naming scheme
+
+**Relocation**:
+Pointing a root at the new path where its files already are, after a restore or a remount, without moving anything. Distinct from changing a root, which moves files through the bulk preview.
+_Avoid_: Remap, moving a root
 
 **Organization**:
 Placing copies into the library's canonical layout according to rules.
