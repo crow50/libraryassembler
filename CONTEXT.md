@@ -12,6 +12,10 @@ _Avoid_: Collection (not a concept in v1: the only grouping is a series, and a p
 The people who share one library: a single person or a family. The target scale; not an organization.
 _Avoid_: Tenant, organization, account
 
+**Household setting**:
+A choice the household makes about how its library behaves (roots, layout templates, format lists, connections to external services, schedules), made through the library and recorded in provenance like any other change. Distinct from the startup configuration that says where the library keeps its data and how it is reached, which the household edits outside the library.
+_Avoid_: Preference (kept for the later quality-profile idea), option, config (when meaning a household setting)
+
 ## Media
 
 **Media**:
