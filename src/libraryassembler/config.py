@@ -28,12 +28,19 @@ def _default_secret_key() -> str:
     return secrets.token_urlsafe(32)
 
 
+def data_dir() -> Path:
+    """Return the data directory: ``LIBRARYASSEMBLER_HOME`` or a per-user default (ADR 0004)."""
+    raw_home = os.getenv("LIBRARYASSEMBLER_HOME")
+    if raw_home:
+        return Path(raw_home).expanduser()
+    state_home = os.getenv("XDG_DATA_HOME")
+    base = Path(state_home).expanduser() if state_home else Path.home() / ".local" / "share"
+    return base / "libraryassembler"
+
+
 def _default_database_url() -> str:
     """Build the default database URL for a local SQLite database."""
-    package_dir = Path(__file__).resolve().parent
-    raw_home = os.getenv("LIBRARYASSEMBLER_HOME")
-    base_dir = Path(raw_home).expanduser() if raw_home else package_dir
-    db_path = (base_dir / _DEF_DB_FILENAME).resolve()
+    db_path = (data_dir() / _DEF_DB_FILENAME).resolve()
     return f"sqlite:///{db_path}"
 
 
@@ -72,4 +79,4 @@ class AppConfig:
         )
 
 
-__all__ = ["AppConfig"]
+__all__ = ["AppConfig", "data_dir"]

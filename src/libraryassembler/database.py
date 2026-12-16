@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any, Iterator
 
 from flask import Flask, current_app, g, has_app_context
@@ -109,12 +110,22 @@ def get_session() -> Session:
 
 
 def init_db() -> None:
-    """Create all database tables registered on the declarative base."""
-    # Import models so they are registered with the metadata before creation.
-    from . import models  # noqa: F401  # pylint: disable=unused-import
+    """Bring the schema to the latest Alembic revision, creating the database if needed.
 
-    engine = get_engine()
-    Base.metadata.create_all(bind=engine)
+    Alembic owns the schema (ADR 0004); ``Base.metadata.create_all`` is not used.
+    """
+    from alembic import command
+    from alembic.config import Config
+
+    url = get_engine().url
+    if url.get_backend_name() == "sqlite" and url.database:
+        Path(url.database).parent.mkdir(parents=True, exist_ok=True)
+
+    config = Config()
+    config.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
+    with get_engine().begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
 
 
 __all__ = [
