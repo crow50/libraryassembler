@@ -66,6 +66,14 @@ _Avoid_: Source, metadata source, API
 The recorded history of where anything in the library came from and who changed it: a metadata value (a provider's answer, a file's embedded metadata, or a household member's edit), a release the library saw, a grab, an arrival's path through ingestion, a move. One shared record for all of them, kept forever, and attributed to a household member, to the library itself (naming the component), or to a named external service.
 _Avoid_: Source (of metadata), audit trail
 
+**Truth discovery**:
+How the library chooses a metadata value when sources disagree: it learns how reliable each source is for each field and weighs their claims by that (TruthFinder). A member's own edit is not a claim; it always wins.
+_Avoid_: Precedence, voting, merge order
+
+**Disputed**:
+A metadata field whose chosen value only narrowly beat another source's value. Shown on the media page with the alternatives; picking one is a manual edit.
+_Avoid_: Conflict, uncertain
+
 **Edition**:
 A specific published version of a media (a publisher, a year, a narrator, an ISBN or ASIN). The household may choose one when requesting media.
 _Avoid_: Version, release (a release is an indexer's candidate)
