@@ -12,6 +12,18 @@ _Avoid_: Collection (not a concept in v1: the only grouping is a series, and a p
 The people who share one library: a single person or a family. The target scale; not an organization.
 _Avoid_: Tenant, organization, account
 
+**Member**:
+A person in the household with their own login. Everything a member does is recorded under their name; background work is credited to the library itself.
+_Avoid_: User, account (when meaning the person)
+
+**Admin**:
+A member who may also change household settings, connections and members, and run adoption and relocation. A plain member can undo only what a plain member could have done. The library always has at least one admin.
+_Avoid_: Owner, superuser
+
+**Setup code**:
+A one-time code the library prints to the console on each start until the first admin exists, never to its log file; first-run setup will not create that admin without it.
+_Avoid_: Token, PIN
+
 **Household setting**:
 A choice the household makes about how its library behaves (roots, layout templates, format lists, connections to external services, schedules), made through the library and recorded in provenance like any other change. Distinct from the startup configuration that says where the library keeps its data and how it is reached, which the household edits outside the library.
 _Avoid_: Preference (kept for the later quality-profile idea), option, config (when meaning a household setting)
@@ -121,6 +133,10 @@ An external program the library hands a release to, which downloads it on the li
 _Avoid_: Downloader, torrent client
 
 ## Organizing media
+
+**Path mapping**:
+A pair (the download client's path, the library's path) on a download client, used to find a finished download when the two see the filesystem differently. A finished download whose mapped path does not exist waits as needing attention.
+_Avoid_: Remote path, remap
 
 **Arrival**:
 One file or folder reaching the library from a source, before it is split into copies. A series pack is one arrival and several copies.
