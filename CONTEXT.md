@@ -128,6 +128,14 @@ _Avoid_: Recommendation, pending
 The set of releases the library will not grab automatically again, each with a reason. Global, not per media.
 _Avoid_: Blacklist, ban list
 
+**Reason**:
+Why something was rejected, failed, blocklisted, paused, switched off, held for attention or refused: one code from a single closed list, with a few details such as the offending value and the rule that fired. The sentence a person reads is built from the code when shown.
+_Avoid_: Error, message, status
+
+**Needs attention**:
+The state of a media, grab or item that the library will not move forward until the household acts, always with exactly one reason, such as the retry cap reached or a missing path mapping. Not the same as review, which asks the household to confirm an identification.
+_Avoid_: Stuck, error, warning
+
 **Download client**:
 An external program the library hands a release to, which downloads it on the library's behalf.
 _Avoid_: Downloader, torrent client
