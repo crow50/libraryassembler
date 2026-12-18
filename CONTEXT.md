@@ -24,6 +24,10 @@ _Avoid_: Owner, superuser
 A one-time code the library prints to the console on each start until the first admin exists, never to its log file; first-run setup will not create that admin without it.
 _Avoid_: Token, PIN
 
+**Setup checklist**:
+The list on the home page, shown to admins after the first admin is created, that links to each settings page a new library still needs (roots, metadata, a download client and indexers, then optional items) until the required ones are done.
+_Avoid_: Wizard, onboarding
+
 **Household setting**:
 A choice the household makes about how its library behaves (roots, layout templates, format lists, connections to external services, schedules), made through the library and recorded in provenance like any other change. Distinct from the startup configuration that says where the library keeps its data and how it is reached, which the household edits outside the library.
 _Avoid_: Preference (kept for the later quality-profile idea), option, config (when meaning a household setting)
