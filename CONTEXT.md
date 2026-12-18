@@ -140,6 +140,10 @@ _Avoid_: Stuck, error, warning
 An external program the library hands a release to, which downloads it on the library's behalf.
 _Avoid_: Downloader, torrent client
 
+**Notification target**:
+A place the library sends messages to, set up by an admin: a name, one Apprise address (kept as a secret) and the events it receives.
+_Avoid_: Connection, channel, notifier
+
 ## Organizing media
 
 **Path mapping**:
