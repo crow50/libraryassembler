@@ -24,6 +24,10 @@ _Avoid_: Owner, superuser
 A one-time code the library prints to the console on each start until the first admin exists, never to its log file; first-run setup will not create that admin without it.
 _Avoid_: Token, PIN
 
+**Setup checklist**:
+The list on the home page, shown to admins after the first admin is created, that links to each settings page a new library still needs (roots, metadata, a download client and indexers, then optional items) until the required ones are done.
+_Avoid_: Wizard, onboarding
+
 **Household setting**:
 A choice the household makes about how its library behaves (roots, layout templates, format lists, connections to external services, schedules), made through the library and recorded in provenance like any other change. Distinct from the startup configuration that says where the library keeps its data and how it is reached, which the household edits outside the library.
 _Avoid_: Preference (kept for the later quality-profile idea), option, config (when meaning a household setting)
@@ -61,6 +65,14 @@ _Avoid_: Source, metadata source, API
 **Provenance**:
 The recorded history of where anything in the library came from and who changed it: a metadata value (a provider's answer, a file's embedded metadata, or a household member's edit), a release the library saw, a grab, an arrival's path through ingestion, a move. One shared record for all of them, kept forever, and attributed to a household member, to the library itself (naming the component), or to a named external service.
 _Avoid_: Source (of metadata), audit trail
+
+**Truth discovery**:
+How the library chooses a metadata value when sources disagree: it learns how reliable each source is for each field and weighs their claims by that (TruthFinder). A member's own edit is not a claim; it always wins.
+_Avoid_: Precedence, voting, merge order
+
+**Disputed**:
+A metadata field whose chosen value only narrowly beat another source's value. Shown on the media page with the alternatives; picking one is a manual edit.
+_Avoid_: Conflict, uncertain
 
 **Edition**:
 A specific published version of a media (a publisher, a year, a narrator, an ISBN or ASIN). The household may choose one when requesting media.
@@ -139,6 +151,10 @@ _Avoid_: Stuck, error, warning
 **Download client**:
 An external program the library hands a release to, which downloads it on the library's behalf.
 _Avoid_: Downloader, torrent client
+
+**Notification target**:
+A place the library sends messages to, set up by an admin: a name, one Apprise address (kept as a secret) and the events it receives.
+_Avoid_: Connection, channel, notifier
 
 ## Organizing media
 
