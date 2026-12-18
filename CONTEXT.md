@@ -21,7 +21,7 @@ A member who may also change household settings, connections and members, and ru
 _Avoid_: Owner, superuser
 
 **Setup code**:
-A one-time code the library prints to its log on each start until the first admin exists; first-run setup will not create that admin without it.
+A one-time code the library prints to the console on each start until the first admin exists, never to its log file; first-run setup will not create that admin without it.
 _Avoid_: Token, PIN
 
 **Household setting**:
