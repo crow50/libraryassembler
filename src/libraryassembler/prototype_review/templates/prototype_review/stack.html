@@ -1,0 +1,36 @@
+{# Variant A: stack. Every copy is a card, all plain forms. After a post the browser is redirected to the
+   next open card (#item-N). No JavaScript on this screen. #}
+{% extends "prototype_review/base.html" %}
+{% from "prototype_review/_macros.html" import act, bulk, resolved, filesline, evidence, tools %}
+{% block body %}
+<style>
+  .arr { margin:18px 0 6px; padding:6px 10px; background:#e8e5da; border-radius:4px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 14px; margin:8px 0; scroll-margin-top:60px; }
+  .card.done { padding:6px 14px; background:#fbfbf8; }
+  .card:target { outline:2px solid var(--acc); }
+  .card h3 { margin:0 0 4px; font-size:16px; }
+  details.parts ol { columns:2; margin:4px 0; font-size:13px; font-family:ui-monospace,monospace; }
+</style>
+{% for arr, its in groups %}
+  {% set n_open = its|selectattr('status', 'equalto', 'open')|selectattr('cands')|list|length %}
+  {% if its|length > 1 %}
+    <div class="arr"><b>{{ arr.source }}: {{ arr.label }}</b><span class="muted">{{ arr.note }}</span>
+      {% if n_open > 1 %}{{ bulk(arr, n_open, variant) }}{% endif %}</div>
+  {% endif %}
+  {% for i in its %}
+    <section class="card {{ 'done' if i.status == 'done' }}" id="item-{{ i.id }}">
+      {% if i.status == 'done' %}
+        <span class="fname">{{ i.files[0] }}{{ ' (+%d parts)'|format(i.files|length - 1) if i.files|length > 1 }}</span>
+        {{ resolved(i, variant) }}
+      {% else %}
+        <h3><span class="badge {{ i.kind }}">{{ i.kind }}</span>{{ filesline(i) }}
+          {% if its|length == 1 %}<span class="muted small"> via {{ arr.source|lower }}</span>{% endif %}</h3>
+        <p><span class="reason" title="{{ reasons[i.reason] }}">{{ i.reason }}</span> {{ reasons[i.reason] }}
+           {% if i.detail %}<span class="muted">{{ i.detail }}</span>{% endif %}</p>
+        {% if i.cands %}{{ evidence(i, variant, matrix(i)) }}{% else %}{{ evidence(i, variant, matrix(i)) }}<p class="muted">No candidate to confirm.</p>{% endif %}
+        {{ tools(i, variant, q if open_id == i.id else '', results if open_id == i.id else none) }}
+      {% endif %}
+    </section>
+  {% endfor %}
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{# Variant C: focus. A rail of every copy, one copy's evidence at a time. After a decision the next open copy
+   loads itself. htmx swaps #main and pushes the URL; a few lines of JS add keys (the "more than htmx" probe). #}
+{% extends "prototype_review/base.html" %}
+{% block body %}
+<style>
+  #main { display:grid; grid-template-columns:300px 1fr; gap:16px; align-items:start; }
+  .rail { position:sticky; top:52px; max-height:calc(100vh - 130px); overflow:auto; background:#fff; border:1px solid var(--line); border-radius:6px; }
+  .rail .rg { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); padding:6px 10px 2px; background:#faf9f5; }
+  .rail a.ri { display:flex; gap:6px; padding:4px 10px; color:inherit; text-decoration:none; border-bottom:1px solid #eee; font-size:14px; }
+  .rail a.ri:hover { background:#f3f1e8; } .rail a.ri.cur { background:#dce6f5; font-weight:600; }
+  .rail a.ri .dot { width:10px; flex:none; } .rail a.ri.done { color:var(--mut); } .rail a.ri.done .t { text-decoration:line-through; }
+  .pane { background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px 16px; }
+  .pane h2 { margin:0 0 4px; font-size:19px; }
+  .keys { font-size:12px; color:var(--mut); margin-top:10px; } kbd { background:#eee; border:1px solid #ccc; border-radius:3px; padding:0 4px; font-size:12px; }
+  .nav { display:flex; justify-content:space-between; margin-bottom:6px; } .nav a { color:var(--acc); text-decoration:none; }
+  .packnote { background:#e8e5da; padding:6px 10px; border-radius:4px; margin:6px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  details.parts ol { columns:2; margin:4px 0; font-size:13px; font-family:ui-monospace,monospace; }
+</style>
+<div id="main">{% include "prototype_review/_focus_main.html" %}</div>
+{% endblock %}
+{% block scripts %}
+<script>
+/* Keys for the focus screen. Optional sugar over the same buttons and links. */
+document.addEventListener('keydown', function (e) {
+  if (e.target.matches('input,textarea,select,[contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  var k = e.key === 'c' ? '1' : e.key === 'n' ? 'j' : e.key === 'p' ? 'k' : e.key;
+  if (k === 's') { var q = document.querySelector('.pane .qbox'); if (q) { e.preventDefault(); q.focus(); } return; }
+  var b = document.querySelector('.pane [data-k="' + k + '"]');
+  if (b) { e.preventDefault(); b.click(); }
+});
+</script>
+{% endblock %}

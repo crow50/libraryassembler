@@ -1,0 +1,97 @@
+{# PROTOTYPE macros shared by the three variants. #}
+
+{# One action form. Plain post + redirect everywhere; htmx attributes added for table and focus. #}
+{% macro act(item, action, variant, cls="") %}
+{% set url = url_for('review.act', item_id=item.id, action=action) %}
+<form class="act {{ cls }}" method="post" action="{{ url }}"
+  {%- if variant == 'table' %} hx-post="{{ url }}" hx-target="#item-{{ item.id }}" hx-swap="outerHTML"
+  {%- elif variant == 'focus' %} hx-post="{{ url }}" hx-target="#main" hx-swap="innerHTML"{% endif %}>
+  <input type="hidden" name="variant" value="{{ variant }}">{{ caller() }}
+</form>
+{% endmacro %}
+
+{# Series pack: confirm the best candidate of every open copy in the arrival. #}
+{% macro bulk(arr, n, variant) %}
+{% set url = url_for('review.confirm_top', key=arr.key) %}
+<form class="act" method="post" action="{{ url }}"
+  {%- if variant == 'table' %} hx-post="{{ url }}" hx-target="#grp-{{ arr.key }}" hx-swap="outerHTML"
+  {%- elif variant == 'focus' %} hx-post="{{ url }}" hx-target="#main" hx-swap="innerHTML"{% endif %}>
+  <input type="hidden" name="variant" value="{{ variant }}">
+  <button>Confirm the best candidate for all {{ n }} open copies</button>
+</form>
+{% endmacro %}
+
+{% macro resolved(item, variant) %}
+<div class="resolved">
+  <span class="tick">&#10003;</span>
+  <b>{{ item.resolution.action }}</b>: {{ item.resolution.text }}
+  <span class="muted">({{ item.resolution.via }})</span>
+  {% call act(item, 'undo', variant, 'inline') %}<button class="link" data-k="z">Undo</button>{% endcall %}
+</div>
+{% endmacro %}
+
+{% macro filesline(item) %}
+{% if item.files|length == 1 %}<span class="fname">{{ item.files[0] }}</span>
+{% else %}<details class="parts"><summary><span class="fname">{{ item.files|length }} parts</span>: {{ item.files[0] }} &hellip; {{ item.files[-1] }}</summary>
+<ol>{% for f in item.files %}<li>{{ f }}</li>{% endfor %}</ol></details>{% endif %}
+{% endmacro %}
+
+{# Evidence side by side: rows are fields, columns are embedded, parsed name, candidates. #}
+{% macro evidence(item, variant, m) %}
+<table class="matrix">
+  <thead><tr><th class="corner"></th>
+  {% for col in m.cols %}
+    <th class="{{ col.kind }}">
+      <div class="colname">{{ col.name }}</div><div class="sub">{{ col.sub }}</div>
+      {% if col.kind == 'cand' %}
+        <div class="conf">{{ (col.conf * 100)|round|int }}%, {{ col.fit }}</div>
+        {% if col.wrong_kind %}<div class="warn">a {{ col.d.kind }}, but this copy is an {{ item.kind }}</div>{% endif %}
+        {% call act(item, 'confirm', variant) %}
+          <input type="hidden" name="cand" value="{{ col.cand }}">
+          <button class="{{ 'primary' if col.cand == 0 }}" data-k="{{ col.cand + 1 }}">{{ 'Confirm' if col.cand == 0 else 'Use this' }}</button>
+        {% endcall %}
+      {% endif %}
+    </th>
+  {% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for r in m.rows %}
+    <tr><th class="rowh">{{ r.label }}</th>
+    {% for cell in r.cells %}<td class="{{ cell.cls }}">{{ cell.text if cell.text != '' and cell.text is not none else '&mdash;'|safe }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if m.extra %}<p class="muted small">{{ m.extra }} more candidate{{ 's' if m.extra > 1 }} not shown; use search.</p>{% endif %}
+{% endmacro %}
+
+{# Search and pick, enter by hand, leave unidentified. #}
+{% macro tools(item, variant, q="", results=none) %}
+<div class="tools">
+  {% if variant == 'stack' %}
+    <form class="search" method="get" action="{{ url_for('review.index') }}#item-{{ item.id }}">
+      <input type="hidden" name="variant" value="stack"><input type="hidden" name="open" value="{{ item.id }}">
+      <input class="qbox" name="q" value="{{ q }}" placeholder="Search the providers by title and author" size="38">
+      <button>Search</button>
+    </form>
+  {% else %}
+    <form class="search" hx-get="{{ url_for('review.item_search', item_id=item.id) }}" hx-target="#results-{{ item.id }}">
+      <input type="hidden" name="variant" value="{{ variant }}">
+      <input class="qbox" name="q" placeholder="Search the providers by title and author" size="38">
+      <button>Search</button>
+    </form>
+  {% endif %}
+  <div id="results-{{ item.id }}">{% if results %}{% include "prototype_review/_results.html" %}{% endif %}</div>
+  <details class="hand"><summary>Enter by hand</summary>
+    {% call act(item, 'hand', variant) %}
+      <label>Title <input name="title" required></label>
+      <label>Authors <input name="authors"></label>
+      <label>Series <input name="series"></label>
+      <label>Position <input name="pos" size="4"></label>
+      <label>Year <input name="year" size="5"></label>
+      {% if item.kind == 'audiobook' %}<label>Narrator <input name="narrator"></label>{% endif %}
+      <button>Create this media</button>
+    {% endcall %}
+  </details>
+  {% call act(item, 'leave', variant, 'inline') %}<button class="quiet" data-k="x">Leave unidentified</button>{% endcall %}
+</div>
+{% endmacro %}

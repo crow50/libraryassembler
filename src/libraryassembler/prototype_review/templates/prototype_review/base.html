@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE: review queue ({{ variant }})</title>
+{# ADR 0005: htmx is vendored in the package, never from a CDN. The stack variant loads no script of its own. #}
+{% if variant != 'stack' %}<script src="{{ url_for('review.static', filename='htmx.min.js') }}"></script>{% endif %}
+<style>
+  :root { --bg:#f6f5f1; --ink:#1d1d1b; --mut:#6b6a63; --line:#d9d6cc; --ok:#dff0dc; --okt:#1e5a1a; --diff:#fdebc4; --difft:#7a4b00; --acc:#2b4c7e; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:0 0 70px; font:15px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header.bar { position:sticky; top:0; z-index:5; background:#fff7d6; border-bottom:2px solid #e0c34a; padding:8px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header.bar b.proto { background:#e0c34a; padding:1px 8px; border-radius:3px; letter-spacing:.05em; }
+  .summary { font-weight:600; }
+  main { padding:12px 16px; max-width:1400px; margin:0 auto; }
+  button { font:inherit; padding:4px 10px; border:1px solid #9a978c; background:#fff; border-radius:4px; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.quiet { color:var(--mut); }
+  button.link { border:0; background:none; color:var(--acc); text-decoration:underline; padding:0 4px; }
+  input { font:inherit; padding:3px 6px; border:1px solid #9a978c; border-radius:4px; }
+  form.inline { display:inline; }
+  .muted { color:var(--mut); } .small { font-size:13px; }
+  .badge { font-size:12px; padding:0 6px; border-radius:9px; background:#e8e5da; margin-right:4px; }
+  .badge.audiobook { background:#d6e4f5; }
+  .reason { display:inline-block; font-size:12px; padding:0 6px; border-radius:3px; background:#f3d9d2; color:#6d2a18; cursor:help; }
+  .fname { font-family:ui-monospace,monospace; font-size:13px; }
+  .agree { background:var(--ok); color:var(--okt); } .differs { background:var(--diff); color:var(--difft); } .alone { background:#eaf0f8; color:#2b4c7e; } .empty { color:#b3b0a5; }
+  .resolved { padding:6px 10px; background:#eef4ea; border-left:4px solid #6aa35f; }
+  .tick { color:#3f8a34; font-weight:700; }
+  table.matrix { border-collapse:collapse; width:100%; background:#fff; margin:6px 0; }
+  table.matrix th, table.matrix td { border:1px solid var(--line); padding:4px 8px; text-align:left; vertical-align:top; }
+  table.matrix thead th { background:#faf9f5; min-width:150px; }
+  table.matrix .colname { font-weight:700; } table.matrix .sub { font-size:12px; color:var(--mut); font-weight:400; }
+  table.matrix .conf { font-size:12px; margin:2px 0 4px; } table.matrix .warn { font-size:12px; color:#a2231d; margin-bottom:4px; }
+  table.matrix th.rowh { width:90px; font-weight:600; background:#faf9f5; }
+  .tools { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:flex-start; margin:6px 0 2px; }
+  .tools .search { display:flex; gap:6px; } .tools .hand label { display:block; margin:4px 0; } .tools .hand label input { margin-left:6px; }
+  .results table { border-collapse:collapse; background:#fff; margin:6px 0; } .results td, .results th { border:1px solid var(--line); padding:3px 8px; text-align:left; }
+  #switcher { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); z-index:20; background:#1d1d1b; color:#fff; border-radius:22px; padding:6px 10px; display:flex; gap:12px; align-items:center; box-shadow:0 2px 10px #0006; }
+  #switcher a { color:#fff; text-decoration:none; font-size:20px; padding:0 8px; } #switcher .cur { font-size:14px; min-width:250px; text-align:center; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <b class="proto">PROTOTYPE</b>
+  <span>Review queue (#59). Sample data, in memory, nothing is written.</span>
+  {% include "prototype_review/_summary.html" %}
+  <form method="post" action="{{ url_for('review.do_reset') }}" class="inline"><input type="hidden" name="variant" value="{{ variant }}"><button class="quiet">Reset sample data</button></form>
+</header>
+<main>{% block body %}{% endblock %}</main>
+
+{# Floating variant switcher (arrows or the left/right keys). Not part of the design under test. #}
+<nav id="switcher">
+  {% set keys = variants|map(attribute=0)|list %}{% set idx = keys.index(variant) %}
+  <a id="prev" href="?variant={{ keys[(idx - 1) % keys|length] }}" title="Previous variant">&larr;</a>
+  <span class="cur"><b>{{ variant|upper }}</b> {{ variants[idx][1] }}</span>
+  <a id="next" href="?variant={{ keys[(idx + 1) % keys|length] }}" title="Next variant">&rarr;</a>
+</nav>
+<script>
+document.addEventListener('keydown', function (e) {
+  if (e.target.matches('input,textarea,select,[contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+  if (e.key === 'ArrowRight') document.getElementById('next').click();
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

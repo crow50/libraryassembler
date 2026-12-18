@@ -1,0 +1,14 @@
+{% from "prototype_review/_macros.html" import act %}
+<div class="results">
+{% if results %}
+<table>
+  <tr><th>Title</th><th>Authors</th><th>Series</th><th>Year</th>{% if item.kind == 'audiobook' %}<th>Narrator</th>{% endif %}<th>Provider</th><th></th></tr>
+  {% for w in results %}
+  <tr><td>{{ w.title }}</td><td>{{ w.authors }}</td><td>{{ w.series or '' }}{{ ' #%g'|format(w.pos) if w.pos }}</td><td>{{ w.year }}</td>
+      {% if item.kind == 'audiobook' %}<td>{{ w.narrator }}</td>{% endif %}
+      <td>{{ w.providers|join(' + ') }}</td>
+      <td>{% call act(item, 'pick', variant, 'inline') %}<input type="hidden" name="key" value="{{ w.key }}"><button>Pick</button>{% endcall %}</td></tr>
+  {% endfor %}
+</table>
+{% elif q %}<p class="muted">No {{ item.kind }} found for &ldquo;{{ q }}&rdquo;. Enter it by hand.</p>{% endif %}
+</div>

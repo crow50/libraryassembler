@@ -1,0 +1,12 @@
+{% from "prototype_review/_macros.html" import bulk %}
+{% set arr = group[0] %}{% set its = group[1] %}
+{% set n_open = its|selectattr('status', 'equalto', 'open')|selectattr('cands')|list|length %}
+<table class="grp" id="grp-{{ arr.key }}">
+  <colgroup><col style="width:22%"><col style="width:21%"><col style="width:17%"><col style="width:24%"><col style="width:16%"></colgroup>
+  {% if its|length > 1 %}
+  <thead><tr><td colspan="5" class="grphead"><b>{{ arr.source }}: {{ arr.label }}</b> <span class="muted">{{ arr.note }}</span>
+    {% if n_open > 1 %} &nbsp; {{ bulk(arr, n_open, 'table') }}{% endif %}</td></tr></thead>
+  {% endif %}
+  {% for i in its %}{% include "prototype_review/_table_item.html" %}{% endfor %}
+</table>
+{% if oob %}{% set no_oob = False %}{% include "prototype_review/_summary.html" %}{% endif %}

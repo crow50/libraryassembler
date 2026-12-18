@@ -1,0 +1,25 @@
+{# Variant B: table. One dense row per copy, evidence in columns, htmx swaps one row (a tbody) in place. #}
+{% extends "prototype_review/base.html" %}
+{% block body %}
+<style>
+  table.grp { width:100%; border-collapse:collapse; table-layout:fixed; background:#fff; margin:0 0 10px; }
+  table.grp td, table.colhead th { padding:5px 8px; vertical-align:top; border-bottom:1px solid var(--line); text-align:left; }
+  table.grp td:nth-child(1), table.colhead th:nth-child(1) { width:22%; }
+  table.grp td:nth-child(2), table.colhead th:nth-child(2) { width:21%; }
+  table.grp td:nth-child(3), table.colhead th:nth-child(3) { width:17%; }
+  table.grp td:nth-child(4), table.colhead th:nth-child(4) { width:24%; }
+  table.grp td:nth-child(5), table.colhead th:nth-child(5) { width:16%; }
+  table.colhead { width:100%; table-layout:fixed; border-collapse:collapse; background:#faf9f5; position:sticky; top:41px; z-index:4; border-bottom:2px solid var(--line); }
+  .ln { font-size:13px; padding:0 3px; margin:1px 0; overflow-wrap:anywhere; } .ln b { font-weight:600; font-size:14px; } .ln .l { color:var(--mut); font-size:11px; margin-right:4px; }
+  .ln.empty { background:none; }
+  tr.rowdone td { background:#eef4ea; }
+  tr.detail > td { background:#faf9f5; padding:8px 12px 12px; }
+  .grphead { background:#e8e5da; }
+  .acts { display:flex; flex-direction:column; gap:4px; align-items:flex-start; } .acts form { margin:0; }
+  tbody.item:hover > tr.row > td { background:#fffdf3; }
+</style>
+<table class="colhead"><tr><th>Copy</th><th>Embedded metadata</th><th>Parsed name</th><th>Best candidate</th><th></th></tr></table>
+{% for group in groups %}
+  {% include "prototype_review/_table_group.html" %}
+{% endfor %}
+{% endblock %}

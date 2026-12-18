@@ -1,0 +1,38 @@
+{% from "prototype_review/_macros.html" import act, resolved, filesline, evidence, tools %}
+{% set m = matrix(i, 1) %}
+<tbody id="item-{{ i.id }}" class="item">
+{% if i.status == 'done' %}
+  <tr class="rowdone"><td colspan="5"><span class="fname">{{ i.files[0] }}{{ ' (+%d parts)'|format(i.files|length - 1) if i.files|length > 1 }}</span> &rarr; {{ resolved(i, 'table') }}</td></tr>
+{% else %}
+  <tr class="row">
+    <td>
+      <span class="badge {{ i.kind }}">{{ i.kind }}</span>{{ filesline(i) }}
+      <div class="muted small">{{ arrivals[i.arrival].source }}</div>
+      <span class="reason" title="{{ reasons[i.reason] }}">{{ i.reason }}</span>
+      {% if i.detail %}<div class="muted small">{{ i.detail }}</div>{% endif %}
+    </td>
+    {% for j in [0, 1, 2] %}
+    <td>
+      {% if j == 2 and not i.cands %}<span class="muted">No candidate. Search or enter by hand.</span>
+      {% elif j < m.cols|length %}
+        {% for r in m.rows %}{% set cell = r.cells[j] %}{% if cell.cls != 'empty' or (j < 2 and r.label == 'Title') %}
+          <div class="ln {{ cell.cls }}">{% if r.label == 'Title' %}<b>{{ cell.text or '(none)' }}</b>{% else %}<span class="l">{{ r.label }}</span>{{ cell.text }}{% endif %}</div>
+        {% endif %}{% endfor %}
+        {% if j == 2 %}<div class="muted small">{{ (m.cols[2].conf * 100)|round|int }}% &middot; {{ m.cols[2].sub }} &middot; {{ m.cols[2].fit }}{% if i.cands|length > 1 %} &middot; +{{ i.cands|length - 1 }} more{% endif %}</div>
+          {% if m.cols[2].wrong_kind %}<div class="small" style="color:#a2231d">a {{ m.cols[2].d.kind }}, copy is an {{ i.kind }}</div>{% endif %}{% endif %}
+      {% endif %}
+    </td>
+    {% endfor %}
+    <td><div class="acts">
+      {% if i.cands %}{% call act(i, 'confirm', 'table') %}<input type="hidden" name="cand" value="0"><button class="primary">Confirm</button>{% endcall %}{% endif %}
+      {% if expanded %}<button hx-get="{{ url_for('review.item_detail', item_id=i.id, close=1) }}" hx-target="#item-{{ i.id }}" hx-swap="outerHTML">Close</button>
+      {% else %}<button hx-get="{{ url_for('review.item_detail', item_id=i.id) }}" hx-target="#item-{{ i.id }}" hx-swap="outerHTML">Evidence, search, other&hellip;</button>{% endif %}
+      {% call act(i, 'leave', 'table') %}<button class="quiet">Leave unidentified</button>{% endcall %}
+    </div></td>
+  </tr>
+  {% if expanded %}
+  <tr class="detail"><td colspan="5">{{ evidence(i, 'table', matrix(i)) }}{{ tools(i, 'table') }}</td></tr>
+  {% endif %}
+{% endif %}
+</tbody>
+{% if standalone %}{% set no_oob = False %}{% include "prototype_review/_summary.html" %}{% endif %}

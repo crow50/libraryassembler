@@ -1,0 +1,1 @@
+<span id="summary" class="summary"{% if request.headers.get('HX-Request') and not no_oob %} hx-swap-oob="true"{% endif %}>{{ c.open }} to review &middot; {{ c.done }} done &middot; {{ c.total }} copies</span>

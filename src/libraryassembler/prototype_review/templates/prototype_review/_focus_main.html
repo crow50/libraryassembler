@@ -1,0 +1,43 @@
+{% from "prototype_review/_macros.html" import act, bulk, resolved, filesline, evidence, tools %}
+{% set f = focus %}
+{% set its_all = groups|map(attribute=1)|sum(start=[]) %}
+{% set pos = its_all|map(attribute='id')|list %}
+{% set at = pos.index(f.id) %}
+<aside class="rail">
+  {% for arr, its in groups %}
+    {% if its|length > 1 %}<div class="rg">{{ arr.label }} (pack)</div>{% endif %}
+    {% for i in its %}
+      <a class="ri {{ i.status }} {{ 'cur' if i.id == f.id }}" id="rail-{{ i.id }}"
+         href="{{ url_for('review.index', variant='focus', item=i.id) }}"
+         hx-get="{{ url_for('review.index', variant='focus', item=i.id) }}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">
+        <span class="dot">{{ '&#10003;'|safe if i.status == 'done' else '&bull;'|safe }}</span>
+        <span class="t">{{ i.emb.title or i.parsed.title }}</span>
+      </a>
+    {% endfor %}
+  {% endfor %}
+</aside>
+<section class="pane" id="item-{{ f.id }}">
+  <div class="nav">
+    {% if at > 0 %}<a data-k="k" href="{{ url_for('review.index', variant='focus', item=pos[at - 1]) }}" hx-get="{{ url_for('review.index', variant='focus', item=pos[at - 1]) }}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">&larr; previous <kbd>k</kbd></a>{% else %}<span></span>{% endif %}
+    <span class="muted">copy {{ at + 1 }} of {{ pos|length }}</span>
+    {% if at < pos|length - 1 %}<a data-k="j" href="{{ url_for('review.index', variant='focus', item=pos[at + 1]) }}" hx-get="{{ url_for('review.index', variant='focus', item=pos[at + 1]) }}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">next <kbd>j</kbd> &rarr;</a>{% else %}<span></span>{% endif %}
+  </div>
+  <h2><span class="badge {{ f.kind }}">{{ f.kind }}</span>{{ filesline(f) }}</h2>
+  <div class="muted small">{{ arrivals[f.arrival].source }}: {{ arrivals[f.arrival].label }}</div>
+  {% set grp = its_all|selectattr('arrival', 'equalto', f.arrival)|list %}
+  {% set n_open = grp|selectattr('status', 'equalto', 'open')|selectattr('cands')|list|length %}
+  {% if grp|length > 1 %}<div class="packnote">Copy of a series pack ({{ grp|length }} copies). {% if n_open > 1 %}{{ bulk(arrivals[f.arrival], n_open, 'focus') }}{% endif %}</div>{% endif %}
+
+  {% if f.status == 'done' %}
+    {{ resolved(f, 'focus') }}
+    {% set nx = its_all|selectattr('status', 'equalto', 'open')|list %}
+    {% if nx %}<p><a data-k="j" href="{{ url_for('review.index', variant='focus', item=nx[0].id) }}" hx-get="{{ url_for('review.index', variant='focus', item=nx[0].id) }}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">Next open copy &rarr;</a></p>
+    {% else %}<p><b>Queue clear.</b></p>{% endif %}
+  {% else %}
+    <p><span class="reason" title="{{ reasons[f.reason] }}">{{ f.reason }}</span> {{ reasons[f.reason] }} {% if f.detail %}<span class="muted">{{ f.detail }}</span>{% endif %}</p>
+    {{ evidence(f, 'focus', matrix(f)) }}
+    {{ tools(f, 'focus', q if open_id == f.id else '', results if open_id == f.id else none) }}
+    <div class="keys"><kbd>c</kbd>/<kbd>1</kbd> confirm best &middot; <kbd>2</kbd> <kbd>3</kbd> use that candidate &middot; <kbd>s</kbd> search &middot; <kbd>x</kbd> leave unidentified &middot; <kbd>z</kbd> undo &middot; <kbd>j</kbd> <kbd>k</kbd> next / previous</div>
+  {% endif %}
+</section>
+{% if request.headers.get('HX-Request') %}{% include "prototype_review/_summary.html" %}{% endif %}
