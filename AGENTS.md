@@ -40,8 +40,8 @@ The standard is **W3C PROV-DM**, and this repo already decided how it applies: [
 
 | LibraryAssembler | PROV | Notes |
 |---|---|---|
-| Media, Copy, Part (by content hash), Release (snapshot when seen), metadata value (one field of one media, versioned) | **Entity** | Superseded values are kept, so a metadata edit gives a `wasDerivedFrom` chain. |
-| Metadata fetch or edit, release seen / rejected / blocklisted, Grab, Arrival and Ingestion, Identification, Organization move (the Journal), Undo | **Activity** | Each has an agent, a time and an outcome. The Journal is the detail table of a move. An Undo is a new activity that `wasInvalidatedBy`-links the earlier one, never a rewrite. |
+| Media, Copy, Part (by content hash), Release (snapshot when seen), metadata value (one field of one media, versioned) | **Entity** | Superseded values are kept, so a metadata edit gives a `wasDerivedFrom` chain. ADR 0008 adds two more kinds of entity: a provider's **claim** for a field (including the losing ones) and a **trust score** per provider and field. See the gaps. |
+| Metadata fetch or edit, nightly truth discovery run, release seen / rejected / blocklisted, Grab, Arrival and Ingestion, Identification, Organization move (the Journal), Undo | **Activity** | Each has an agent, a time and an outcome. The Journal is the detail table of a move. An Undo is a new activity that `wasInvalidatedBy`-links the earlier one, never a rewrite. A truth discovery run `used` the claims and `wasGeneratedBy`-produced the trust scores and chosen values (ADR 0008). |
 | Household member | **Agent** (person) | Stays in History as a name after removal. |
 | The library itself, named by component (scheduler, ingestion worker, importer) | **Agent** (software) | |
 | Metadata provider, Indexer, Download client | **Agent** (external service) | Named. Raw response bodies are cache, not provenance. |
@@ -49,34 +49,38 @@ The standard is **W3C PROV-DM**, and this repo already decided how it applies: [
 
 ### Gaps found
 
-The code predates ADR 0003, so most of the mapping is design, not implementation. Raise each as an issue before building on it.
+Checked against `main` after ADR 0008 (#61) and the prototype's removal (#53). Raise each as an issue before building on it.
 
-- **No spine yet.** `src/libraryassembler/models/` has only `Book`, `MediaItem` and `IngestionJob`: no activity, entity, agent or journal tables. ADR 0003 says the spine ships with the first journaled moves, before the first migration, so its shape is decided first.
-- **Fetched metadata is not recorded as provenance.** `MetadataService.fetch_by_isbn` (`src/services/metadata.py`) returns a dict with one `source` label for the whole record: no per-field attribution and no retrieval time. `src/libraryassembler/routes/books.py` (the fetch route and `enrich_book_metadata`) copies it straight onto `Book` columns and only echoes `source` in the response. Nothing is stored. `MediaItem.source` is one free-text string.
-- **A fetch overwrites what a person set.** Those same lines assign the provider's title, author, publisher, date, description and cover over the existing `Book` values whenever the provider returns one, and no earlier value is kept. That contradicts the rule below that a household edit always wins, and ADR 0003's kept, superseded values. Fix it before any scorer.
-- **`Book` and `MediaItem` overlap** and neither is the Media / Copy / Part model in `CONTEXT.md`. Provenance has no stable entity to attach to until that is settled.
-- **ADR 0003 puts no agent on embedded file metadata.** That is valid PROV (an entity with no recorded generation), but it means a wrong embedded value cannot be traced to a tool or publisher. Fine for v1; note it if embedded values start losing disputes.
-- **No PROV export in v1** (by ADR). Anyone adding one must use the `prov` library over the spine rows.
+- **No spine yet.** `src/libraryassembler/models/` is empty and the Alembic baseline (`0001_baseline.py`) creates nothing; ADR 0004 says the decided model's tables arrive in later revisions. ADR 0003 says the spine ships with the first journaled moves, and its shape is decided before the first migration.
+- **The prototype is gone; do not model on it.** `Book`, `MediaItem`, `IngestionJob`, `routes/books.py` and `services/metadata.py` were removed in #53. #65 records one defect they had (a metadata fetch overwrote a member's edits, and kept no earlier value). The rebuilt fetch must not repeat it.
+- **ADR 0003 and ADR 0008 do not yet agree on the entities.** ADR 0003 lists one entity, "a metadata value (one field of one media, versioned)". ADR 0008 needs three: each provider's **claim** per field (including the losers), a **trust score** per provider and field per run, and the **chosen value** `wasDerivedFrom` the claims that supported it. ADR 0003 also says raw response bodies are dropped and only extracted values kept, while ADR 0008 says the nightly job reads every stored provider record. Both fit if the extracted per-provider claims are kept, but neither ADR says so. Settle it, in an ADR 0003 amendment or an ADR 0008 note, before the first spine migration.
+- **Where a field is "disputed" is not placed.** ADR 0008 shows a disputed field on the media page. Decide whether that is stored on the chosen value or computed from the claims each time; it affects the schema.
+- **ADR 0003 puts no agent on embedded file metadata.** That is valid PROV (an entity with no recorded generation), but a wrong embedded value cannot be traced to a tool or publisher. Fine for v1. ADR 0008 makes embedded metadata a source with its own trust score, so note it if that source keeps losing.
+- **No PROV export in v1** (by ADR 0003). Anyone adding one must use the `prov` library over the spine rows.
 
 ## Truth discovery
 
-The second data standard is **truth discovery** (TruthFinder-style: weigh conflicting claims about one fact by how reliable each source has proved). Here "source" means any claimant: a metadata provider, embedded file metadata, an indexer, a household member. LibraryAssembler is the repo most likely to need it, because it pulls the same facts from several places by design.
+The second data standard is **truth discovery** (TruthFinder-style: weigh conflicting claims about one fact by how reliable each source has proved). This repo has decided it: [ADR 0008](docs/adr/0008-truth-discovery-for-conflicting-metadata.md) (#61) and the `CONTEXT.md` entries **Truth discovery** and **Disputed**. Follow those; this section only adds the rules for agents. In ADR 0008 a "source" is any claimant for a metadata field: a metadata provider, embedded file metadata, or a Calibre record. It is not the media **Source** (Usenet, torrent, upload, adoption).
 
-| Same fact, several claimants | Today | Where truth discovery fits |
+| Same fact, several claimants | Decision | Notes for agents |
 |---|---|---|
-| **Metadata values** (title, authors, series, position, narrator, edition, ISBN/ASIN) from Open Library, Google Books, Hardcover, Audnexus, embedded file metadata, a Calibre record, and the household | `fetch_by_isbn` takes the first provider that answers (Open Library, then Google Books) and the route overwrites the `Book` with it. Nothing records that another provider disagreed. No field-level precedence rule exists. `docs/research/metadata-sources.md` says no recommendation is made yet. | The core case, and the ticket that chooses providers should decide it. Store every provider's claim per field (ADR 0003 already keeps versioned values and per-field source), score each provider on how often its claims were confirmed or overridden by the household or by other agreeing providers, and pick the best-supported value. Providers do differ in kind: Open Library has no narrator, Google Books no series, so score per field, not per provider. |
-| **Identification of an arrival**: identifiers, embedded metadata, names | Fixed order, and a **Review** state when unsure. | Claims here can disagree (embedded title vs folder name). A reliability score can feed the confidence that sends an arrival to Review. The household's decision is final. |
-| **Release facts from several Indexers** (size, name; Torznab says `size` is reliable and enclosure length is not) | Not built. | Minor. Only if one release is listed by several indexers with different claims. |
-| **Calibre adoption** | ADR 0002 already decides: a Calibre book is trusted as curated, a plain folder is not. | This is a hand-set source weight. Keep it as a stated rule and do not replace it with a score. |
+| **Single-valued metadata fields**: title, authors, series and position, narrator, duration, publisher, publication date, language | **Truth discovery** (ADR 0008). Trust is per source and per field, seeded in #26's order (Hardcover, Audnexus, Open Library) and recomputed across the library by a nightly job. | Providers differ in kind, so never score a provider as a whole. A close contest marks the field **Disputed**; a disputed field does not send the copy to Review. A changed winner is applied as an activity credited to the library, and one that would rename or move files waits in the bulk preview. |
+| **Identifiers** (ISBN, ASIN, and so on) | A union (ADR 0008). | Nothing to weigh. |
+| **Covers** | Embedded cover first (#26). | Not truth discovery. |
+| **Description** | The most trusted source that has one (ADR 0008). | Not a fact to vote on. |
+| **Which media an arrival is** (Identification) | #20's signal order. ADR 0008 leaves it unchanged. | Do not feed truth discovery scores into Identification or Review. |
+| **Calibre adoption** | ADR 0002: a Calibre book is trusted as curated and creates its media without review. ADR 0008: its record is one source for field values during adoption. | Both hold: ADR 0002 decides which media exists, ADR 0008 decides how its field values compete. |
+| **Release facts from several Indexers** (size, name) | Not decided, and not in ADR 0008's field list. | Minor. Raise a ticket only if one release is listed by several indexers with different claims. |
 
 Where it does **not** apply:
 
-- **A household edit is not a claim to be weighed.** It always wins and is recorded as an edit (today's fetch route does not honour this; see the gaps). Undo reverts it. A computed score never overrides it.
+- **A member's edit is not a vote.** It always wins and a refresh never overwrites it (ADR 0008, from #26). It is recorded as a revision, and Undo reverts it. A computed score never overrides it.
 - **Format rank** (Upgrade) is the household's own ordered list. Nothing to discover.
 - **Moves, grabs and journals** have one writer each.
 
 Rules for building it:
 
-- Keep **claims** (provider, field, value, retrieved-at) separate from the **chosen value**, so a choice can be re-run when scores change. Claims are entities, the provider a software agent, `wasAttributedTo` it, using the spine above.
-- Reliability is learned from what the household accepts, edits and reverts. That needs the spine and per-field attribution first (see the gaps above). Do not build a scorer ahead of them.
-- No library is chosen or installed. Add one, or a small tested function over the claim records, in the first PR that actually computes a reliability score.
+- **Do not install a library.** ADR 0008 rejected the `truthdiscovery` package (last release March 2023, pins old Flask, scipy and others, cannot install beside the app). Write the small module (about 100 lines) it describes, tested against the paper's worked example (Yin, Han and Yu, KDD 2007), in the first PR that builds the nightly trust job.
+- Keep **claims** separate from the **chosen value**, so a choice can be re-run when trust changes. Claims are entities, each provider a software agent, `wasAttributedTo` it. Each nightly run is a PROV activity on the spine (see the mapping above).
+- Trust is learned from **agreement between sources**, which is how TruthFinder works. Nothing a member does is a vote. A library with few books learns little, so the seeded order carries it until there is evidence.
+- The thresholds (iterations, the close-contest margin, per-field similarity) are spec values that need tuning against a real library. Do not present them as settled.
