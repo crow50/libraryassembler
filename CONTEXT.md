@@ -20,6 +20,10 @@ _Avoid_: User, account (when meaning the person)
 A member who may also change household settings, connections and members, and run adoption and relocation. A plain member can undo only what a plain member could have done. The library always has at least one admin.
 _Avoid_: Owner, superuser
 
+**API key**:
+A credential a member creates so a program (a script, an agent) can act as them through the API or the MCP server. Shown once, read-only or read-write, optionally expiring, revocable, and acting with its member's role. What it does is recorded under the member, through the key's label.
+_Avoid_: Token (a Hardcover token is a household secret), password (a password signs a person in), service account
+
 **Setup code**:
 A one-time code the library prints to the console on each start until the first admin exists, never to its log file; first-run setup will not create that admin without it.
 _Avoid_: Token, PIN
