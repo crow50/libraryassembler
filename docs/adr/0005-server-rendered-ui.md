@@ -9,7 +9,7 @@ The web UI is server-rendered: Flask routes render Jinja templates, and actions 
 ## Decisions
 
 - **Pages are rendered on the server** from templates shipped in the package. State changes are form posts followed by a redirect, so every screen is a plain, bookmarkable page.
-- **Small enhancements are allowed, a client-side framework is not.** A few lines of plain JavaScript or a small vendored library may be added where a full-page reload hurts (live progress on a grab, polling a long move). Such a library is vendored in the package, never loaded from a CDN, so the app works offline on a NAS.
+- **Small enhancements are allowed, a client-side framework is not.** A few lines of plain JavaScript or htmx may be added where a full-page reload hurts (live progress on a grab, polling a long move, replacing one row after an action). htmx is the one library named here: a form or link says what to request and what to replace, and the server answers with an HTML fragment, so no JSON API is needed. It is vendored in the package, never loaded from a CDN, so the app works offline on a NAS.
 - **No JSON API is promised in v1.** Endpoints exist only where a page needs one. A public, versioned API is a separate decision, not a prerequisite for the UI.
 - **The screens are the same either way.** This choice fixes how they are built, not what they show; screen detail stays in the configuration-surface fog.
 
