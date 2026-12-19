@@ -1,0 +1,39 @@
+{# Variant A: the literal from-and-to table. One row per file, paged, a header row where the author group changes. #}
+{% from "prototype_adoption/_macros.html" import group_ctl, state, badges, pager, from_path, to_path, post %}
+{% include "prototype_adoption/_top.html" %}
+<form method="get" class="filters" hx-push-url="true">
+  {% for k, v in request.args.items() if k not in ('kind', 'warn', 'q', 'hide', 'page') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <label>Source <select name="kind"><option value="">all</option>{% for k, top in tops.items() %}<option value="{{ k }}" {{ 'selected' if f_kind == k }}>{{ top.label }}</option>{% endfor %}</select></label>
+  <label>Warning <select name="warn"><option value="">any</option>{% for w in warn_order %}<option value="{{ w }}" {{ 'selected' if f_warn == w }}>{{ w|replace('_', ' ') }} ({{ total.by_warn[w][0] }})</option>{% endfor %}</select></label>
+  <label>Path contains <input name="q" value="{{ f_q }}" size="22"></label>
+  <label><input type="checkbox" name="hide" value="1" {{ 'checked' if f_hide }}> hide left-out</label>
+  <button class="primary">Filter</button>
+  {% if f_kind or f_warn or f_q or f_hide %}<a href="{{ u(kind=None, warn=None, q=None, hide=None, page=None) }}">clear filter</a>{% endif %}
+  <span class="muted small">{{ "{:,}".format(pg.n) }} rows in {{ "{:,}".format(n_items) }} media</span>
+</form>
+{% if f_kind %}<div class="small" style="margin:6px 0"><b>{{ tops[f_kind].label }}</b> {{ state(plan, f_kind) }} {{ group_ctl(plan, f_kind, cur) }}</div>{% endif %}
+{% if f_warn %}<div class="small" style="margin:6px 0"><b>{{ f_warn|replace('_', ' ') }}</b>, {{ total.by_warn[f_warn][0] }} media:
+  {{ post('adoption.warn_toggle', {'code': f_warn, 'mode': 'exclude'}, 'Leave out all ' ~ total.by_warn[f_warn][0], cur) }}
+  {{ post('adoption.warn_toggle', {'code': f_warn, 'mode': 'include'}, 'Include them again', cur, 'quiet') }}</div>{% endif %}
+{{ pager(pg, u) }}
+<table>
+  <thead><tr><th style="width:62px">What</th><th>From</th><th>To</th><th style="width:80px">Size</th><th style="width:230px">Warnings</th></tr></thead>
+  <tbody>
+  {% set ns = namespace(last='') %}
+  {% for it, j, f in rows %}
+    {% if it.akey != ns.last %}{% set ns.last = it.akey %}
+      <tr class="ghead"><td colspan="5"><b>{{ tops[it.top].label }} / {{ it.author }}</b> {{ state(plan, it.akey) }}
+        {{ group_ctl(plan, it.akey, cur) }}</td></tr>
+    {% endif %}
+    <tr class="row {{ 'off' if not plan.selected(it) }}">
+      <td><span class="badge {{ f[0] }}">{{ f[0] }}</span></td>
+      <td class="mono">{{ from_path(tops, it, f) }}</td>
+      <td class="mono">{{ to_path(tops, it, f) }}</td>
+      <td class="sz">{{ human(f[3]) }}</td>
+      <td class="keep">{% if j == 0 %}{{ badges(it, warnings) }}{% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="muted">Nothing matches.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{{ pager(pg, u) }}
+{% include "prototype_adoption/_bottom.html" %}

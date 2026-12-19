@@ -1,0 +1,56 @@
+{# Variant B: groups first. Four source groups, each opened to its authors, each author opened to its media, each media to its files. #}
+{% from "prototype_adoption/_macros.html" import group_ctl, state, badges, pager, from_path, to_path, post %}
+{% include "prototype_adoption/_top.html" %}
+<table>
+  <thead><tr><th>Source group</th><th>Media</th><th>Files to move</th><th>With a warning</th><th>In or out</th><th></th></tr></thead>
+  <tbody>
+  {% for k, top in tops.items() %}
+    {% set its = plan.tops.get(k, []) %}
+    <tr class="{{ 'off' if k in plan.excluded }}">
+      <td class="keep"><b>{{ top.label }}</b><br><span class="mono muted">{{ top.src }} &rarr; {{ top.root }}</span></td>
+      <td>{{ "{:,}".format(its|length) }}</td>
+      <td>{{ "{:,}".format(plan.moves.get(k, 0)) }}</td>
+      <td>{{ its|selectattr('warns')|list|length }}</td>
+      <td class="keep">{{ state(plan, k) }}</td>
+      <td class="keep">{{ group_ctl(plan, k, cur) }}
+        {% if open_top == k %}<a href="{{ u(open=None, author=None, item=None, page=None) }}">close</a>{% else %}<a href="{{ u(open=k, author=None, item=None, page=None) }}">open authors &darr;</a>{% endif %}</td>
+    </tr>
+    {% if open_top == k %}
+    <tr><td colspan="6" style="background:#faf9f5">
+      <form method="get" class="filters" hx-push-url="true">
+        {% for kk, v in request.args.items() if kk not in ('q', 'page', 'author', 'item') %}<input type="hidden" name="{{ kk }}" value="{{ v }}">{% endfor %}
+        <label>Author contains <input name="q" value="{{ f_q }}" size="18"></label><button>Find</button>
+        <span class="muted small">{{ pg.n }} authors in this group</span></form>
+      {{ pager(pg, u) }}
+      <table>
+        <thead><tr><th>Author</th><th>Media</th><th>With a warning</th><th>In or out</th><th></th></tr></thead>
+        <tbody>
+        {% for ak in authors %}{% set a_items = plan.authors[ak] %}
+          <tr class="{{ 'off' if ak in plan.excluded or k in plan.excluded }}">
+            <td class="keep">{{ ak.split('/', 1)[1] }}</td><td>{{ a_items|length }}</td><td>{{ a_items|selectattr('warns')|list|length }}</td>
+            <td class="keep">{{ state(plan, ak) }}</td>
+            <td class="keep">{{ group_ctl(plan, ak, cur) }}
+              {% if akey == ak %}<a href="{{ u(author=None, item=None) }}">close</a>{% else %}<a href="{{ u(author=ak, item=None) }}">media &darr;</a>{% endif %}</td>
+          </tr>
+          {% if akey == ak %}<tr><td colspan="5" style="background:#fff"><table>
+            {% for it in author_items %}
+              <tr class="{{ 'off' if not plan.selected(it) }}">
+                <td class="mono"><b>{{ it.title }}</b><br>{{ tops[it.top].src }}/{{ it.src }}<br>&rarr; {{ tops[it.top].root }}/{{ it.dst }}</td>
+                <td class="keep">{{ it.files|length }} files {{ badges(it, warnings) }}</td>
+                <td class="keep">{{ group_ctl(plan, it.id, cur) }}
+                  <a href="{{ u(item=(None if item_id == it.id else it.id)) }}">{{ 'hide files' if item_id == it.id else 'files' }}</a></td>
+              </tr>
+              {% if item_id == it.id %}<tr><td colspan="3"><table>{% for f in it.files %}
+                <tr><td style="width:62px"><span class="badge {{ f[0] }}">{{ f[0] }}</span></td><td class="mono">{{ from_path(tops, it, f) }}</td><td class="mono">{{ to_path(tops, it, f) }}</td><td>{{ human(f[3]) }}</td></tr>
+              {% endfor %}</table></td></tr>{% endif %}
+            {% endfor %}</table></td></tr>{% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+      {{ pager(pg, u) }}
+    </td></tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+{% include "prototype_adoption/_bottom.html" %}

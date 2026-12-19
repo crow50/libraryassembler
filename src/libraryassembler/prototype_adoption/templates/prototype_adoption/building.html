@@ -1,0 +1,14 @@
+{% if not htmx and st.building %}<meta http-equiv="refresh" content="1">{% endif %}
+<header class="bar"><b class="proto">PROTOTYPE</b><span>Adoption preview (#60)</span></header>
+<main>
+  <h1>Building the preview</h1>
+  {% if st.error %}<p class="err">The scan failed: {{ st.error }}</p>
+    <form method="post" action="{{ url_for('adoption.rebuild') }}"><button>Try again</button></form>
+  {% else %}
+  <div {% if htmx %}hx-get="{{ cur }}" hx-trigger="every 600ms" hx-target="#app" hx-swap="innerHTML"{% endif %}>
+    <p>{{ st.progress[0] }}…</p>
+    <div class="prog"><i style="width:{{ (100 * st.progress[1] / st.progress[2])|round|int }}%"></i></div>
+    <p class="muted small">Nothing is moved while this runs. {% if htmx %}This page polls (htmx).{% else %}This page refreshes itself (no script).{% endif %}</p>
+  </div>
+  {% endif %}
+</main>

@@ -1,0 +1,12 @@
+{% from "prototype_adoption/_macros.html" import post %}
+<header class="bar">
+  <b class="proto">PROTOTYPE</b>
+  <span>Adoption preview (#60). Read-only: nothing is moved.</span>
+  <span><b>{{ "{:,}".format(plan.counts['files']) }}</b> files in <b>{{ "{:,}".format(plan.counts['media']) }}</b> media, built in <b>{{ '%.0f'|format(plan.timings.total * 1000) }} ms</b>
+    ({{ '%.0f'|format(plan.timings.calibre_db * 1000) }} db, {{ '%.0f'|format((plan.timings.calibre_walk + plan.timings.folders_walk) * 1000) }} walk, {{ '%.0f'|format(plan.timings.decide * 1000) }} decide)</span>
+  <span>this page: <!--RENDER--></span>
+  <form method="post" action="{{ url_for('adoption.rebuild', **request.args) }}" class="inline"><button class="sm quiet">Rebuild preview</button></form>
+</header>
+<main>
+{% include "prototype_adoption/_statement.html" %}
+{% include "prototype_adoption/_counts.html" %}

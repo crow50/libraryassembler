@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE: adoption preview (#60)</title>
+{# ADR 0005: htmx is vendored in the package, never from a CDN. ?htmx=0 loads no script at all. #}
+{% if htmx %}<script src="{{ url_for('adoption.static', filename='htmx.min.js') }}"></script>
+<meta name="htmx-config" content='{"scrollIntoViewOnBoost":false}'>{% endif %}
+<style>
+  :root { --bg:#f6f5f1; --ink:#1d1d1b; --mut:#6b6a63; --line:#d9d6cc; --ok:#dff0dc; --okt:#1e5a1a; --diff:#fdebc4; --difft:#7a4b00; --acc:#2b4c7e; --bad:#a2231d; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:0 0 150px; font:15px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header.bar { background:#fff7d6; border-bottom:2px solid #e0c34a; padding:6px 16px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:13px; }
+  header.bar b.proto { background:#e0c34a; padding:1px 8px; border-radius:3px; letter-spacing:.05em; }
+  main { padding:12px 16px; max-width:1500px; margin:0 auto; }
+  h1 { font-size:20px; margin:4px 0 8px; } h2 { font-size:16px; margin:18px 0 6px; }
+  button { font:inherit; padding:3px 10px; border:1px solid #9a978c; background:#fff; border-radius:4px; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.danger { background:#8a2a1c; color:#fff; border-color:#8a2a1c; font-weight:600; padding:6px 14px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.quiet { color:var(--mut); } button.sm { padding:0 7px; font-size:12px; }
+  input, select { font:inherit; padding:3px 6px; border:1px solid #9a978c; border-radius:4px; }
+  form.inline { display:inline; margin:0; }
+  a { color:var(--acc); } .muted { color:var(--mut); } .small { font-size:13px; } .mono { font-family:ui-monospace,monospace; font-size:12.5px; overflow-wrap:anywhere; }
+  .badge { font-size:11.5px; padding:0 6px; border-radius:9px; background:#e8e5da; margin-right:3px; white-space:nowrap; }
+  .badge.warn { background:#f6d5d0; color:#6d2a18; } .badge.info { background:#dde7f3; color:#244a78; }
+  .badge.move { background:#dff0dc; color:#1e5a1a; } .badge.leftover { background:#eceae2; color:#6b6a63; } .badge.write { background:#e9e0f3; color:#4b2b78; } .badge.missing { background:#f6d5d0; color:#6d2a18; }
+  .statement { background:#fff; border:2px solid #8a2a1c; border-radius:6px; padding:10px 16px; margin:8px 0; max-width:1100px; }
+  .statement p { margin:6px 0; font-size:16px; } .statement .stop { color:#8a2a1c; font-weight:700; }
+  .counts { display:flex; flex-wrap:wrap; gap:8px 10px; margin:8px 0; }
+  .counts .c { background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 12px; min-width:110px; }
+  .counts .c b { display:block; font-size:21px; line-height:1.15; } .counts .c span { font-size:12px; color:var(--mut); }
+  .counts .c.needs { border-color:#d4857a; background:#fdf0ee; }
+  table { border-collapse:collapse; width:100%; background:#fff; } th, td { border:1px solid var(--line); padding:3px 8px; text-align:left; vertical-align:top; }
+  thead th { background:#faf9f5; position:sticky; top:0; z-index:2; }
+  tr.ghead td { background:#e8e5da; } tr.off td { opacity:.45; text-decoration:line-through; } tr.off td.keep { opacity:1; text-decoration:none; }
+  tr.row td.sz { text-align:right; white-space:nowrap; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; background:#fff; border:1px solid var(--line); padding:6px 10px; margin:8px 0; }
+  .pager { display:flex; gap:4px; align-items:center; margin:8px 0; flex-wrap:wrap; } .pager a, .pager span.cur { padding:1px 8px; border:1px solid var(--line); border-radius:4px; background:#fff; text-decoration:none; }
+  .pager span.cur { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .ackbox { background:#fff; border:2px solid #8a2a1c; border-radius:6px; padding:10px 16px; margin:16px 0; max-width:1100px; }
+  .ackbox label { display:flex; gap:10px; align-items:flex-start; font-size:16px; margin:6px 0 10px; } .ackbox input[type=checkbox] { width:22px; height:22px; margin-top:2px; flex:none; }
+  .err { background:#fbe3df; border-left:4px solid var(--bad); padding:6px 10px; margin:6px 0; color:#6d1a14; font-weight:600; }
+  .stickybar { position:fixed; left:0; right:0; bottom:0; z-index:15; background:#fff; border-top:3px solid #8a2a1c; padding:8px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .stickybar form { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:0; } .stickybar label { display:flex; gap:8px; align-items:center; max-width:760px; }
+  .stickybar .err { flex-basis:100%; margin:0; }
+  #switcher { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); z-index:20; background:#1d1d1b; color:#fff; border-radius:22px; padding:5px 10px; display:flex; gap:10px; align-items:center; box-shadow:0 2px 10px #0006; font-size:13px; }
+  #switcher.up { bottom:72px; } #switcher a { color:#fff; text-decoration:none; font-size:20px; padding:0 8px; } #switcher .cur { min-width:250px; text-align:center; }
+  #switcher .ackpick a { font-size:12px; padding:1px 7px; border-radius:9px; } #switcher .ackpick a.on { background:#fff; color:#1d1d1b; }
+  .prog { width:420px; height:14px; background:#e8e5da; border-radius:7px; overflow:hidden; } .prog i { display:block; height:100%; background:var(--acc); }
+</style>
+</head>
+<body {% if htmx %}hx-boost="true" hx-target="#app" hx-swap="innerHTML"{% endif %}>
+<div id="app">{% include "prototype_adoption/" ~ inner %}</div>
+<script>
+document.addEventListener('keydown', function (e) {
+  if (e.target.matches('input,textarea,select,[contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  var a = e.key === 'ArrowLeft' ? document.getElementById('prev') : e.key === 'ArrowRight' ? document.getElementById('next') : null;
+  if (a) a.click();
+});
+</script>
+</body>
+</html>

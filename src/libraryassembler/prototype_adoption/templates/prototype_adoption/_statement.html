@@ -1,0 +1,11 @@
+{# The plain statement ADR 0002 requires the adoption preview to open with. #}
+<section class="statement">
+  <h1>Adopt an existing library</h1>
+  {% set live = [] %}{% for k, top in tops.items() if plan.group_state(k)[0] > 0 %}{% if top.src not in live %}{% set _ = live.append(top.src) %}{% endif %}{% endfor %}
+  <p>This <b>moves {{ "{:,}".format(t.move) }} files</b> ({{ human(t.bytes) }}) out of
+    {% for s in live %}<span class="mono">{{ s }}</span>{{ ', ' if not loop.last else '' }}{% else %}nowhere (nothing is included){% endfor %}
+    and into <span class="mono">/library/books</span> and <span class="mono">/library/audiobooks</span>.
+    They are moved, not copied.</p>
+  <p class="stop">When it finishes, those folders no longer hold these files, so Calibre and any other tool that reads them will stop working with that library.</p>
+  <p class="small">Calibre's own database is only read, never changed. Other files in a book folder are kept as leftovers, not placed. You can undo the whole adoption from History while the files are unchanged, and that puts everything back where Calibre expects it.</p>
+</section>

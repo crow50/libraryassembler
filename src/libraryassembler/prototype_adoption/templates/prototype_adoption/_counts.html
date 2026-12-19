@@ -1,0 +1,15 @@
+<section class="counts">
+  <div class="c"><b>{{ "{:,}".format(t.move) }}</b><span>files to move{% if plan.excluded %} (of {{ "{:,}".format(total.move) }}){% endif %}</span></div>
+  <div class="c"><b>{{ "{:,}".format(t.media) }}</b><span>media{% if plan.excluded %} (of {{ "{:,}".format(total.media) }}){% endif %}</span></div>
+  <div class="c"><b>{{ human(t.bytes) }}</b><span>to move</span></div>
+  <div class="c"><b>{{ "{:,}".format(t.leftover) }}</b><span>leftovers kept, not placed</span></div>
+  <div class="c"><b>{{ "{:,}".format(t.write) }}</b><span>metadata.opf written</span></div>
+  <div class="c {{ 'needs' if t.warn_items }}"><b>{{ "{:,}".format(t.warn_items) }}</b><span>media with a warning</span></div>
+  <div class="c"><b>{{ "{:,}".format(t.review) }}</b><span>likely to land in review</span></div>
+  {% if t.missing %}<div class="c needs"><b>{{ t.missing }}</b><span>listed by Calibre, not on disk</span></div>{% endif %}
+</section>
+<div class="small" style="margin:4px 0 10px">
+  {% for code in warn_order %}{% if t.by_warn[code][0] %}<a href="{{ u(variant='exceptions', warn=code, page=None, open=None, author=None, item=None) }}"><span class="badge {{ warnings[code][0] }}">{{ code|replace('_', ' ') }} {{ t.by_warn[code][0] }}</span></a>{% endif %}{% endfor %}
+  {% if plan.excluded %} &nbsp; <b>Left out:</b> {{ "{:,}".format(total.media - t.media) }} media.
+    <form method="post" action="{{ url_for('adoption.clear') }}" class="inline"><input type="hidden" name="ret" value="{{ cur }}"><button class="sm">Include everything again</button></form>{% endif %}
+</div>

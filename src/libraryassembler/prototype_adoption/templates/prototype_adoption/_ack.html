@@ -1,0 +1,8 @@
+{# The acknowledgement (ADR 0002): explicit, with the numbers of what is about to happen. #}
+<form method="post" action="{{ url_for('adoption.run') }}" class="ackform">
+  <input type="hidden" name="rev" value="{{ rev }}"><input type="hidden" name="ret" value="{{ cur }}">
+  {% if error %}<p class="err">{{ error }}</p>{% endif %}
+  <label><input type="checkbox" name="understood" {{ 'disabled' if not t.move }}>
+    <span>I understand that these <b>{{ "{:,}".format(t.move) }} files will be moved, not copied</b>, and that Calibre and the other tools reading the old folders will stop finding them. I can undo this from History.</span></label>
+  <button class="danger" {{ 'disabled' if not t.move }}>Move {{ "{:,}".format(t.move) }} files</button>
+</form>

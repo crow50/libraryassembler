@@ -1,0 +1,9 @@
+{# The acknowledgement as its own step. #}
+{% from "prototype_adoption/_macros.html" import badges %}
+<header class="bar"><b class="proto">PROTOTYPE</b><span>Adoption preview (#60), confirm step. <!--RENDER--></span></header>
+<main>
+{% include "prototype_adoption/_statement.html" %}
+{% include "prototype_adoption/_counts.html" %}
+<p><a href="{{ url_for('adoption.index', **request.args) }}">&larr; Back to the preview</a></p>
+<section class="ackbox" id="ack">{% include "prototype_adoption/_ack.html" %}</section>
+</main>

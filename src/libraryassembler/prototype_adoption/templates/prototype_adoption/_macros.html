@@ -1,0 +1,38 @@
+{% macro post(action, fields, text, cur, cls='') -%}
+<form method="post" action="{{ url_for(action) }}" class="inline" hx-push-url="false">{% for k, v in fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="ret" value="{{ cur }}"><button class="sm {{ cls }}">{{ text }}</button></form>
+{%- endmacro %}
+
+{# include / exclude / only for a top group, an author group or one item #}
+{% macro group_ctl(plan, key, cur) -%}
+  {% set out = key in plan.excluded %}
+  {% if out %}{{ post('adoption.toggle', {'key': key, 'mode': 'include'}, 'Include', cur, 'primary') }}
+  {% else %}{{ post('adoption.toggle', {'key': key, 'mode': 'exclude'}, 'Leave out', cur) }}{% endif %}
+  {% if key is string %}{{ post('adoption.toggle', {'key': key, 'mode': 'only'}, 'Only this', cur, 'quiet') }}{% endif %}
+{%- endmacro %}
+
+{% macro state(plan, key) -%}
+  {% if key is string %}{% set s = plan.group_state(key) %}{% set top = key.split('/')[0] %}
+    {% if top in plan.excluded or key in plan.excluded %}<span class="badge warn">left out</span>
+    {% elif s[0] == s[1] %}<span class="badge move">all {{ s[1] }} in</span>
+    {% else %}<span class="badge info">{{ s[0] }} of {{ s[1] }} in</span>{% endif %}
+  {%- endif %}
+{%- endmacro %}
+
+{% macro badges(it, warnings) -%}
+  {% for w in it.warns|sort %}<span class="badge {{ warnings[w][0] }}" title="{{ warnings[w][1] }}">{{ w|replace('_', ' ') }}</span>{% endfor %}
+{%- endmacro %}
+
+{% macro pager(pg, u) -%}
+<nav class="pager">
+  {% if pg.page > 1 %}<a href="{{ u(page=pg.page - 1) }}">&larr; Prev</a>{% endif %}
+  {% set ns = namespace(last=0) %}
+  {% for p in pg.window %}{% if p - ns.last > 1 %}<span class="muted">…</span>{% endif %}
+    {% if p == pg.page %}<span class="cur">{{ p }}</span>{% else %}<a href="{{ u(page=p) }}">{{ p }}</a>{% endif %}{% set ns.last = p %}
+  {% endfor %}
+  {% if pg.page < pg.pages %}<a href="{{ u(page=pg.page + 1) }}">Next &rarr;</a>{% endif %}
+  <span class="muted small">&nbsp;{{ pg.start + 1 if pg.n else 0 }}–{{ pg.end }} of {{ "{:,}".format(pg.n) }}</span>
+</nav>
+{%- endmacro %}
+
+{% macro from_path(tops, it, f) -%}{% if f[0] == 'write' %}<span class="muted">(new file, written by the library)</span>{% else %}{{ tops[it.top].src }}/{{ it.src }}/{{ f[1] }}{% endif %}{%- endmacro %}
+{% macro to_path(tops, it, f) -%}{{ tops[it.top].root }}/{{ f[2] }}{%- endmacro %}

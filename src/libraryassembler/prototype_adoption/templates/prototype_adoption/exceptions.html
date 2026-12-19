@@ -1,0 +1,53 @@
+{# Variant C: warnings first. Only the media that need a look are listed; everything else is one stated pattern and a sample. #}
+{% from "prototype_adoption/_macros.html" import group_ctl, state, badges, pager, from_path, to_path, post %}
+{% include "prototype_adoption/_top.html" %}
+<h2>What needs a look</h2>
+<table>
+  <thead><tr><th>Warning</th><th>What it means</th><th>Media</th><th>Files</th><th>Left out</th><th></th></tr></thead>
+  <tbody>
+  {% for code in warn_order %}{% set w = warnings[code] %}{% set n = total.by_warn[code] %}
+    <tr {% if f_warn == code %}style="outline:2px solid var(--acc)"{% endif %}>
+      <td><span class="badge {{ w[0] }}">{{ code|replace('_', ' ') }}</span></td><td>{{ w[1] }}</td>
+      <td>{{ "{:,}".format(n[0]) }}</td><td>{{ "{:,}".format(n[1]) }}</td><td>{{ n_marked[code] }}</td>
+      <td>{% if n[0] %}<a href="{{ u(warn=code, page=None) }}">show</a>
+        {{ post('adoption.warn_toggle', {'code': code, 'mode': 'exclude'}, 'Leave out all ' ~ n[0], cur) }}
+        {% if n_marked[code] %}{{ post('adoption.warn_toggle', {'code': code, 'mode': 'include'}, 'Include', cur, 'primary') }}{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if f_warn %}
+<h2>{{ f_warn|replace('_', ' ') }}: {{ pg.n }} media</h2>
+{{ pager(pg, u) }}
+<table>
+  <thead><tr><th>Media</th><th>From &rarr; to</th><th>Warnings</th><th></th></tr></thead>
+  <tbody>{% for it in ex_items %}
+    <tr class="{{ 'off' if not plan.selected(it) }}">
+      <td class="keep"><b>{{ it.title }}</b><br><span class="muted">{{ it.author }}</span></td>
+      <td class="mono">{{ tops[it.top].src }}/{{ it.src }}<br>&rarr; {{ tops[it.top].root }}/{{ it.dst }}<br>{{ it.files|length }} files</td>
+      <td class="keep">{{ badges(it, warnings) }}</td>
+      <td class="keep">{{ group_ctl(plan, it.id, cur) }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{{ pager(pg, u) }}
+{% endif %}
+<h2>Groups</h2>
+<table>
+  <tbody>{% for k, top in tops.items() %}<tr class="{{ 'off' if k in plan.excluded }}"><td class="keep"><b>{{ top.label }}</b></td>
+    <td class="keep">{{ state(plan, k) }}</td><td class="keep">{{ group_ctl(plan, k, cur) }}</td></tr>{% endfor %}</tbody>
+</table>
+<form method="get" class="filters" hx-push-url="true">
+  {% for kk, v in request.args.items() if kk != 'q' %}<input type="hidden" name="{{ kk }}" value="{{ v }}">{% endfor %}
+  <label>Find an author group <input name="q" value="{{ f_q }}" size="20"></label><button>Find</button></form>
+{% if found %}<table>{% for ak in found %}<tr><td>{{ tops[ak.split('/')[0]].label }} / {{ ak.split('/', 1)[1] }}</td><td>{{ state(plan, ak) }}</td><td>{{ group_ctl(plan, ak, cur) }}</td></tr>{% endfor %}</table>{% endif %}
+<h2>Everything else: {{ "{:,}".format(clean) }} media with no warning</h2>
+<p class="small">Each follows its group's pattern. <a href="{{ u(variant='flat', page=None) }}">See every file</a> to check.</p>
+<table><thead><tr><th>Pattern</th></tr></thead><tbody>
+  <tr><td class="mono">/srv/calibre/{Author}/{Title} ({id})/{Title} - {Author}.{format} &rarr; /library/books/{Author}/{Title}/{Title}.{format}</td></tr>
+  <tr><td class="mono">/srv/old/ebooks/{Author}/{Title}.epub &rarr; /library/books/{Author}/{Title}/{Title}.epub</td></tr>
+  <tr><td class="mono">/srv/old/audiobooks/{Author}/{Title}/{NN - Title}.mp3 &rarr; /library/audiobooks/{Author}/{Title}/{NN - Title}.mp3</td></tr>
+  <tr><td class="mono">Anything else in a book folder &rarr; /library/{root}/.libraryassembler/leftovers/{Author}/{Title}/. A metadata.opf is written beside each media.</td></tr>
+</tbody></table>
+<p class="small muted">A sample, spread across the library:</p>
+<table><tbody>{% for it in sample %}<tr><td class="mono">{{ tops[it.top].src }}/{{ it.src }} &rarr; {{ tops[it.top].root }}/{{ it.dst }} ({{ it.files|length }} files)</td></tr>{% endfor %}</tbody></table>
+{% include "prototype_adoption/_bottom.html" %}

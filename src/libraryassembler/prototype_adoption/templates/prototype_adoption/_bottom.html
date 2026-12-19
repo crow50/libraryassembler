@@ -1,0 +1,27 @@
+</main>
+{% if ack_mode == 'end' %}<div style="padding:0 16px;max-width:1500px;margin:0 auto"><section class="ackbox" id="ack">{% include "prototype_adoption/_ack.html" %}</section></div>
+{% elif ack_mode == 'sticky' %}
+<div class="stickybar" id="ack">
+  <span><b>{{ "{:,}".format(t.move) }}</b> files<br><span class="muted small">{{ human(t.bytes) }}</span></span>
+  <form method="post" action="{{ url_for('adoption.run') }}">
+    <input type="hidden" name="rev" value="{{ rev }}"><input type="hidden" name="ret" value="{{ cur }}">
+    {% if error %}<p class="err">{{ error }}</p>{% endif %}
+    <label><input type="checkbox" name="understood" {{ 'disabled' if not t.move }}><span>I understand these files are <b>moved, not copied</b>, and Calibre will stop finding them. I can undo from History.</span></label>
+    <button class="danger" {{ 'disabled' if not t.move }}>Move {{ "{:,}".format(t.move) }} files</button>
+  </form>
+</div>
+{% else %}
+<div class="stickybar" id="ack">
+  <span><b>{{ "{:,}".format(t.move) }}</b> files, {{ human(t.bytes) }}; {{ t.warn_items }} with a warning</span>
+  <a href="{{ url_for('adoption.confirm', **request.args) }}"><button class="primary">Done reviewing: continue to confirm &rarr;</button></a>
+</div>
+{% endif %}
+{# Floating switcher (arrows or the left/right keys). Not part of the design under test. #}
+<nav id="switcher" class="{{ 'up' if ack_mode != 'end' }}">
+  {% set keys = variants|map(attribute=0)|list %}{% set idx = keys.index(variant) %}
+  {% set reset = dict(page=None, open=None, author=None, item=None, q=None) %}
+  <a id="prev" href="{{ u(variant=keys[(idx - 1) % keys|length], **reset) }}" title="Previous variant">&larr;</a>
+  <span class="cur"><b>{{ variant|upper }}</b> {{ variants[idx][1] }}</span>
+  <a id="next" href="{{ u(variant=keys[(idx + 1) % keys|length], **reset) }}" title="Next variant">&rarr;</a>
+  <span class="ackpick">ack: {% for k, label in acks %}<a href="{{ u(ack=k) }}" class="{{ 'on' if k == ack_mode }}" title="{{ label }}">{{ k }}</a>{% endfor %}</span>
+</nav>
