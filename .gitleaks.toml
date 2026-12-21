@@ -1,0 +1,11 @@
+# Gitleaks configuration: the default rules plus LibraryAssembler's own API keys.
+# Key format (spec #69 section 8, docs/api.md): la_ + 8-character key id + _ + 32 random bytes as URL-safe base64 (43 characters).
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "libraryassembler-api-key"
+description = "LibraryAssembler API key"
+regex = '''\bla_[A-Za-z0-9]{8}_[A-Za-z0-9_-]{43}'''
+keywords = ["la_"]
