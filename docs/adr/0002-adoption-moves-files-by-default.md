@@ -17,6 +17,7 @@ Adoption (bringing an existing Calibre library or folders of media into the libr
 - **A group click undoes only itself.** Re-including a group does not bring back what was left out inside it: the row says how many are left out inside ("included, 3 authors left out inside"), and a separate "include everything in it" resets them. "Only this" leaves out every other group and author, says how many before it does, and keeps the exclusions inside the group you chose.
 - A Calibre book is trusted as curated: it creates its media without review, and joins an existing media only on a shared identifier or an exact kind, title and authors match. A plain folder has no curated record and goes through normal identification, with review when unsure.
 - One Calibre book becomes one copy per format on one book media; an audio format becomes its own audiobook media.
+- **A Calibre book with several formats puts one copy in the base folder.** One copy per folder (#21) means its copies cannot all take the plain name. The copy highest on the household's ordered format list for its kind takes the base folder, and the others take the format as the disambiguator of #21, for example `Title (azw3)`. Ties go to the lowest Calibre book id. The choice is made when the adoption runs and is not revisited, so changing the format list later renames nothing.
 
 ## Considered Options
 
