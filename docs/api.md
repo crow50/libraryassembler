@@ -1,0 +1,27 @@
+# API, API keys and MCP: decided values
+
+The v1 values for the API and MCP server, settled in the grilling round on section 8 of the v1 spec ([#69](https://github.com/crow50/libraryassembler/issues/69)), Dec 21, 2026 (household accepted every recommendation). The decisions they fill in are in section 4.15 and 4.16 of the spec and in ADR 0009.
+
+## API keys
+
+- **Format:** `la_` + an 8-character key id (letters and digits) + `_` + 32 random bytes as URL-safe base64 (43 characters), made with Python's `secrets`. The key id is stored in clear and shown on screens to identify the key.
+- **Leak detection:** the `la_` prefix lets secret scanners find a key pasted into code. `.gitleaks.toml` adds a rule for it on top of Gitleaks' defaults, used by CI and the pre-commit hook.
+- **Storage and check:** only a SHA-256 hash of the random part is stored; the library looks the key up by its id and compares hashes with `hmac.compare_digest`. No slow password hash and no pepper: 32 random bytes cannot be guessed.
+- **Scope:** read-only unless read-write is chosen at creation.
+- **Expiry:** chosen at creation from 30 days, 90 days, 1 year or never; never is the default.
+- **Last used:** each key records when it was last used; the account page shows it and flags keys unused for 90 days.
+- **Admin oversight:** admins see every member's keys (label, scope, last used, expiry, never the key) and can revoke any of them.
+
+## Requests and responses
+
+- **Paths:** `/api/v1`, the OpenAPI document at `/api/v1/openapi.json`, and the MCP server at `/mcp`, all under the base URL's sub-path. A breaking change becomes `/api/v2` beside v1.
+- **Paging:** an opaque cursor on a stable sort; 50 items by default, 200 at most.
+- **Rate limit:** per key, with Flask-Limiter, 120 requests a minute by default, in-memory storage (one process, ADR 0004). Going over is refused with a reason code and a `Retry-After` header. Interactive search still obeys each indexer's query limits from Prowlarr (#46). Failed keys are still slowed per client address.
+- **Errors:** a refusal is an RFC 9457 problem details response (`application/problem+json`), with the reason code and its details as extension members.
+- **CORS:** no CORS headers in v1, so web pages on other origins cannot call the API from a browser. Scripts, agents and MCP clients are unaffected.
+
+## Serving and documents
+
+- **One process, one port:** uvicorn with a single worker (ADR 0004). A small Starlette app mounts the MCP server's streamable-HTTP endpoint at `/mcp` and the Flask app at `/` through the `a2wsgi` adapter.
+- **MCP SDK:** the official `mcp` Python package, pinned at 2.4.0 (released Dec 18, 2026) and upgraded deliberately.
+- **OpenAPI:** generated from the code with `spectree` (Apache-2.0) on plain Flask routes. Its Pydantic request and response models are also used for the MCP tools' inputs and outputs, so the API and MCP share one definition. A test validates the served document and checks every API route appears in it. Rejected: a hand-kept document (drifts); APIFlask and flask-openapi3 (they replace Flask's app class).
