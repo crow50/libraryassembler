@@ -19,7 +19,7 @@ LibraryAssembler is built new on the decided model; the prototype's tables and A
 
 - **PostgreSQL required.** Rejected: a household would have to run a second service, and a library of 1k to 100k files fits SQLite.
 - **SQLite only, no portability work.** Rejected: the arr apps now offer PostgreSQL as an upgrade because SQLite allows one writer at a time, and moving an existing install to it later is a manual, error-prone job. Keeping the schema portable from the start is cheap now and expensive later.
-- **Both engines tested from v1.** Rejected for v1: roughly doubles database testing before there is demand.
+- **Both engines tested from v1.** First rejected for v1 (roughly doubles database testing before there is demand); superseded on Dec 21, 2026: the test suite runs on both engines in CI from the first implementation slice (spec #69).
 - **A separate worker process or an external queue (Celery, Redis).** Rejected for v1: the arr apps run as one process, and SQLite's single writer fits it; durable state in the database keeps the split open.
 - **Evolving the prototype tables in place.** Rejected: the decided model (media, copy, part, grab, release, journal, provenance) shares almost nothing with `Book` and `MediaItem`, there is no real data, and nothing outside the repo consumes the old API.
 
