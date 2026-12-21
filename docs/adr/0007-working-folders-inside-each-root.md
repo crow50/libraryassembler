@@ -11,7 +11,7 @@ Each library root holds one hidden working folder, `.libraryassembler/`, with an
 - **One working folder per root.** Staging, uploads, leftovers and the recycle area are subfolders of `{Root}/.libraryassembler/`. Organizing, recycling and restoring are then always renames on one filesystem, which keeps moves atomic (#24) and lets torrents hardlink (#21).
 - **Uploads ask for the kind first**, as requests do, so an upload lands in that kind's root. Identification can still move it to another root, using the copy-verify-remove fallback when the roots are on different filesystems.
 - **The drop folder is not a working folder.** It is one optional household setting for both kinds, off by default, and may sit on another filesystem; its files are copied, checked, then removed. Saving it checks that the folder exists and is readable.
-- **Reader apps are told to skip it.** The folder name starts with a dot and contains an empty `.ignore`. Jellyfin documents `.ignore` for excluding a directory; Audiobookshelf has `.ignore` and dot-path handling in its scanner but documents neither, so the spec confirms it against current source.
+- **Reader apps are told to skip it.** The folder name starts with a dot and contains an empty `.ignore`. Jellyfin documents `.ignore` for excluding a directory; Audiobookshelf documents neither, but its scanner source skips both: any path with a dot-named folder, and any folder holding a `.ignore` file (`server/utils/fileUtils.js`, read on Dec 21, 2026 at commit b92e751).
 - **Saving a root validates it** (exists, writable, accepts a test hardlink) and creates the working folder; a failed check refuses the save.
 
 ## Considered Options
