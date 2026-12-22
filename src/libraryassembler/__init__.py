@@ -21,6 +21,9 @@ def create_app(config: AppConfig | None = None) -> Flask:
 
     init_database(app)
     init_ui(app)
+    from . import version  # imported here so `python -m libraryassembler.version` runs without a warning
+
+    version.init_app(app)
     api.init_app(app)
     register_blueprints(app)
 

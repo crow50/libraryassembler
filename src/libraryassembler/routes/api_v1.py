@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app
 from spectree import Response
 
-from .. import health
+from .. import health, version
 from ..api.schemas import HealthResponse, ProblemDetails
 from ..api.spec import PREFIX, spec
 from ..database import get_session
@@ -17,7 +17,7 @@ bp = Blueprint("api_v1", __name__, url_prefix=PREFIX)
                force_resp_serialize=True, operation_id="getHealth")
 def get_health():
     """Say whether the library and its database answer."""
-    return HealthResponse(status=health.check(get_session()).status)
+    return HealthResponse(status=health.check(get_session()).status, version=version.current().text)
 
 
 @bp.get("/openapi.json")

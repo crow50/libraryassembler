@@ -11,6 +11,7 @@ MAX_LIMIT = 200
 
 class HealthResponse(BaseModel):
     status: str = Field(description="ok when the library answers and its database does")
+    version: str = Field(description="The running version: the commit's date and short id, or unknown")
 
 
 class ProblemDetails(BaseModel):

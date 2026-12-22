@@ -10,12 +10,21 @@ import json
 import pytest
 from libraryassembler import reasons
 from libraryassembler.api.problems import ApiRefusal, InvalidRequest
-from libraryassembler.api.schemas import HealthResponse, PageParams
+from libraryassembler.api.schemas import PageParams
 from libraryassembler.api.spec import PREFIX, spec
 from openapi_spec_validator import validate
+from pydantic import BaseModel
 from spectree import Response
 
 PROBLEM = "application/problem+json"
+
+
+class Echo(BaseModel):
+    """A stand-in response model for the throwaway routes these tests add."""
+
+    status: str
+
+
 SKIPPED_METHODS = {"HEAD", "OPTIONS"}
 
 
@@ -52,7 +61,7 @@ def test_health_answers_under_the_versioned_path(client):
 
     assert response.status_code == 200
     assert response.mimetype == "application/json"
-    assert response.get_json() == {"status": "ok"}
+    assert response.get_json()["status"] == "ok"
 
 
 def test_the_old_unversioned_health_path_is_gone(client):
@@ -99,9 +108,9 @@ def test_a_route_that_is_decorated_is_in_the_document_with_its_path_parameters(m
     app = make_app("decorated")
 
     @app.get("/api/v1/things/<int:thing_id>")
-    @spec.validate(resp=Response(HTTP_200=HealthResponse), operation_id="getThing", force_resp_serialize=True)
+    @spec.validate(resp=Response(HTTP_200=Echo), operation_id="getThing", force_resp_serialize=True)
     def get_thing(thing_id: int):
-        return HealthResponse(status=str(thing_id))
+        return Echo(status=str(thing_id))
 
     client = app.test_client()
     document = client.get("/api/v1/openapi.json").get_json()
@@ -121,9 +130,9 @@ def test_the_document_is_rebuilt_for_each_application(make_app):
     second = make_app("second")
 
     @second.get("/api/v1/extra")
-    @spec.validate(resp=Response(HTTP_200=HealthResponse), operation_id="getExtra", force_resp_serialize=True)
+    @spec.validate(resp=Response(HTTP_200=Echo), operation_id="getExtra", force_resp_serialize=True)
     def extra():
-        return HealthResponse(status="x")
+        return Echo(status="x")
 
     assert "/api/v1/extra" in second.test_client().get("/api/v1/openapi.json").get_json()["paths"]
 
@@ -169,12 +178,12 @@ def refusing_app(make_app):
         raise RuntimeError("secret detail that must not reach the client")
 
     @app.get("/api/v1/_test/list")
-    @spec.validate(query=PageParams, resp=Response(HTTP_200=HealthResponse), force_resp_serialize=True)
+    @spec.validate(query=PageParams, resp=Response(HTTP_200=Echo), force_resp_serialize=True)
     def listing(query: PageParams):
-        return HealthResponse(status=str(query.limit))
+        return Echo(status=str(query.limit))
 
     @app.get("/api/v1/_test/wrong")
-    @spec.validate(resp=Response(HTTP_200=HealthResponse), force_resp_serialize=True)
+    @spec.validate(resp=Response(HTTP_200=Echo), force_resp_serialize=True)
     def wrong():
         return {"unexpected": True}
 
@@ -329,7 +338,7 @@ def test_the_problem_details_work_under_a_sub_path(refusing_app):
 
     client = TestClient(asgi.compose(refusing_app, base_path="/library"))
 
-    assert client.get("/library/api/v1/health").json() == {"status": "ok"}
+    assert client.get("/library/api/v1/health").json()["status"] == "ok"
     refused = client.get("/library/api/v1/_test/scope")
     assert refused.status_code == 403
     assert refused.headers["content-type"].startswith(PROBLEM)

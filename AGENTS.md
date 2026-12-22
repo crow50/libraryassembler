@@ -95,3 +95,7 @@ Pages, the API and (slice 14) the MCP server are thin fronts over one service la
 - **A refusal raises `ApiRefusal(code, details)`** with a code from the closed list in `reasons.py`, which becomes RFC 9457 problem details. Never invent a free-text error for a refusal.
 - **A list uses `PageParams` and `paginate`** from `libraryassembler.api.paging`: an ascending sort that ends in a unique column, 50 items by default and 200 at most.
 - **A form post redirects with its message** through `ui.redirect_with_flash`, so a confirmation or refusal is visible on the next page.
+
+## Running version
+
+The app shows its running version, as Plant Dashboard does: the commit's date and short id, for example `2026-12-22 (80c69d8)`. It is in the layout's footer, in the API's `/api/v1/health` answer and from `libraryassembler --version`. It is set at build time and never typed in: every build runs `libraryassembler stamp-version`, which writes `_build_info.json` (git-ignored, shipped in the package) from the commit being built, using `GITHUB_SHA` in CI. CI does this before the tests, a Docker image build must do it, and so must blue's `redeploy.sh`. A build that is not stamped and is not a git checkout reports `unknown`, which is a build to fix. When the Settings page exists (slice 2), the version belongs in Settings > System as well.
