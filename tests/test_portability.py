@@ -25,7 +25,10 @@ SQLITE_ONLY = {
     "WITHOUT ROWID": re.compile(r"\bWITHOUT\s+ROWID\b", re.IGNORECASE),
     "sqlite_master": re.compile(r"\bsqlite_(master|schema|version)\b", re.IGNORECASE),
     "GLOB": re.compile(r"\bGLOB\b"),
-    "strftime / datetime('now')": re.compile(r"\bstrftime\s*\(|\bdatetime\s*\(\s*'now'", re.IGNORECASE),
+    # SQLite's date functions, as SQL text or through func. Python's own datetime.strftime is not one of them.
+    "strftime / datetime('now')": re.compile(
+        r"(?<![.\w])strftime\s*\(|\bfunc\.strftime\b|(?<![.\w])datetime\s*\(\s*'now'", re.IGNORECASE
+    ),
     "SQLite dialect import": re.compile(r"dialects(\.|\s+import\s+)sqlite|sqlalchemy\.dialects import sqlite"),
 }
 ALLOWED: dict[str, set[str]] = {}  # relative path -> names from SQLITE_ONLY that file may use
@@ -74,6 +77,7 @@ def test_the_scan_has_files_to_look_at():
         ("SELECT sqlite_version()", "sqlite_master"),
         ("WHERE path GLOB '*.epub'", "GLOB"),
         ("SELECT strftime('%Y', added)", "strftime / datetime('now')"),
+        ("func.strftime('%Y', Copy.added)", "strftime / datetime('now')"),
         ("DEFAULT (datetime('now'))", "strftime / datetime('now')"),
         ("from sqlalchemy.dialects.sqlite import JSON", "SQLite dialect import"),
         ("from sqlalchemy.dialects import sqlite", "SQLite dialect import"),
@@ -87,6 +91,8 @@ def test_the_scan_recognises_sqlite_only_sql(source, name):
     "source",
     [
         "# pragma: no cover",
+        "moment.strftime('%Y-%m-%d %H:%M UTC')",
+        "datetime.now(timezone.utc)",
         "SELECT body FROM notes ORDER BY body",
         "url.get_backend_name() == 'sqlite'",
         "database_url=f'sqlite:///{path}'",
