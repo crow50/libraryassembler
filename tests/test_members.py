@@ -414,13 +414,14 @@ def test_each_new_refusal_has_a_status_and_a_sentence():
         assert reasons.get(code).sentence
 
 
-def test_a_page_that_does_not_catch_a_refusal_shows_it_as_a_page_with_its_status(make_app):
+def test_a_page_that_does_not_catch_a_refusal_shows_it_as_a_page_with_its_status(make_app, open_routes):
     app = make_app("refusal")
 
     @app.get("/boom")
     def boom():
         roles.require(Role.MEMBER, Area.CONNECTIONS)
 
+    open_routes(app)
     response = app.test_client().get("/boom")
 
     assert response.status_code == 403
@@ -428,13 +429,14 @@ def test_a_page_that_does_not_catch_a_refusal_shows_it_as_a_page_with_its_status
     assert response.mimetype == "text/html"
 
 
-def test_the_api_says_the_same_refusal_as_problem_details(make_app):
+def test_the_api_says_the_same_refusal_as_problem_details(make_app, open_routes):
     app = make_app("refusal-api")
 
     @app.get("/api/v1/boom")
     def boom():
         roles.require(Role.MEMBER, Area.CONNECTIONS)
 
+    open_routes(app)
     response = app.test_client().get("/api/v1/boom")
 
     assert response.status_code == 403

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Sign in{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+<form method="post" action="{{ request.script_root }}/sign-in">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  <p>
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" autocomplete="username" autocapitalize="none" required autofocus>
+  </p>
+  <p>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+  </p>
+  <p>
+    <label><input name="remember" type="checkbox"> Keep me signed in for 30 days on this browser</label>
+  </p>
+  <p><button type="submit">Sign in</button></p>
+</form>
+{% endblock %}

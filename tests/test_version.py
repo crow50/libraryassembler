@@ -182,20 +182,20 @@ def known_version(monkeypatch):
     monkeypatch.setattr(version, "current", lambda: Version("2026-12-22", "80c69d8"))
 
 
-def test_every_page_ends_with_the_version_in_the_footer(client, known_version):
-    html = client.get("/").get_data(as_text=True)
+def test_every_page_ends_with_the_version_in_the_footer(signed_in_client, known_version):
+    html = signed_in_client.get("/").get_data(as_text=True)
 
     assert '<footer class="build-info"><small>Version 2026-12-22 (80c69d8)</small></footer>' in html
     assert html.index("Local service is running.") < html.index("Version 2026-12-22")
 
 
-def test_the_footer_is_outside_the_main_content_and_after_it(client, known_version):
-    html = client.get("/").get_data(as_text=True)
+def test_the_footer_is_outside_the_main_content_and_after_it(signed_in_client, known_version):
+    html = signed_in_client.get("/").get_data(as_text=True)
 
     assert html.index("</main>") < html.index("<footer")
 
 
-def test_a_refusal_page_or_error_page_made_on_the_layout_would_carry_it_too(make_app, known_version):
+def test_a_refusal_page_or_error_page_made_on_the_layout_would_carry_it_too(make_app, known_version, open_routes):
     app = make_app("footer")
 
     @app.get("/_test/page")
@@ -203,6 +203,8 @@ def test_a_refusal_page_or_error_page_made_on_the_layout_would_carry_it_too(make
         from flask import render_template_string
 
         return render_template_string('{% extends "base.html" %}{% block content %}<p>x</p>{% endblock %}')
+
+    open_routes(app)
 
     assert "Version 2026-12-22 (80c69d8)" in app.test_client().get("/_test/page").get_data(as_text=True)
 

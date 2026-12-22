@@ -104,7 +104,7 @@ def test_the_in_step_check_names_a_route_that_is_missing_from_the_document(make_
     assert undocumented_routes(app, document) == ["GET /api/v1/forgotten"]
 
 
-def test_a_route_that_is_decorated_is_in_the_document_with_its_path_parameters(make_app):
+def test_a_route_that_is_decorated_is_in_the_document_with_its_path_parameters(make_app, open_routes):
     app = make_app("decorated")
 
     @app.get("/api/v1/things/<int:thing_id>")
@@ -112,6 +112,7 @@ def test_a_route_that_is_decorated_is_in_the_document_with_its_path_parameters(m
     def get_thing(thing_id: int):
         return Echo(status=str(thing_id))
 
+    open_routes(app)
     client = app.test_client()
     document = client.get("/api/v1/openapi.json").get_json()
 
@@ -157,7 +158,7 @@ def test_no_cors_headers_are_sent(client):
 
 
 @pytest.fixture
-def refusing_app(make_app):
+def refusing_app(make_app, open_routes):
     app = make_app("refusals")
 
     @app.get("/api/v1/_test/scope")
@@ -191,7 +192,7 @@ def refusing_app(make_app):
     def not_api():
         raise ApiRefusal("api_switched_off")
 
-    return app
+    return open_routes(app)
 
 
 def test_a_refused_request_returns_problem_details_with_a_reason_code_from_the_list(refusing_app):
@@ -314,13 +315,14 @@ def test_a_response_that_does_not_match_its_model_is_a_server_error_not_sent_hal
     assert response.mimetype == PROBLEM
 
 
-def test_a_crash_outside_the_api_is_not_swallowed(make_app):
+def test_a_crash_outside_the_api_is_not_swallowed(make_app, open_routes):
     app = make_app("outside")
 
     @app.get("/boom")
     def boom():
         raise RuntimeError("boom")
 
+    open_routes(app)
     with pytest.raises(RuntimeError, match="boom"):
         app.test_client().get("/boom")
 

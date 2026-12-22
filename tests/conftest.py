@@ -78,6 +78,11 @@ def expected_database() -> str:
     return EXPECTED_DATABASE or _server_backend()
 
 
+#: The cheapest argon2id the library accepts, so a suite that makes hundreds of members stays fast. What a household
+#: runs is the library's own default; ``test_passwords`` checks that one.
+FAST_HASHING = {"time_cost": 1, "memory_cost": 8, "parallelism": 1}
+
+
 def _config(database_url: str) -> AppConfig:
     return AppConfig(database_url=database_url, testing=True, sql_echo=False, secret_key="test-secret")
 
@@ -86,6 +91,7 @@ def _config(database_url: str) -> AppConfig:
 def app(new_database_url):
     """Provides a Flask app with an initialized test database."""
     app = create_app(_config(new_database_url("test")))
+    app.config["PASSWORD_HASH_PARAMS"] = FAST_HASHING
 
     with app.app_context():
         init_db()
@@ -105,6 +111,7 @@ def make_app(new_database_url):
 
     def _make(name: str = "isolated") -> Flask:
         app = create_app(_config(new_database_url(name)))
+        app.config["PASSWORD_HASH_PARAMS"] = FAST_HASHING
         built.append(app)
         return app
 
@@ -138,3 +145,93 @@ def client(app):
 def runner(app):
     """Provides a Flask test CLI runner."""
     return app.test_cli_runner()
+
+
+# --- members and signing in ---------------------------------------------------------------------------------------
+
+PASSWORD = "correct horse battery staple"
+
+
+@pytest.fixture
+def ready_app(make_app):
+    """An app on a migrated database with no application context left open, as a running server has."""
+    app = make_app("ready")
+    with app.app_context():
+        init_db()
+    return app
+
+
+@pytest.fixture
+def add_member():
+    """Add a member the way the command line does, and commit. ``add_member(app, "Sam", role="member")``."""
+    from libraryassembler.database import session_scope
+    from libraryassembler.members import Acting, Role, passwords, service
+
+    def _add(app, name: str = "Ana", *, role: str = "admin", password: str = PASSWORD):
+        with app.app_context(), session_scope(app) as session:
+            with app.test_request_context():
+                password_hash = passwords.hash_password(password)
+            member = service.create_member(session, Acting.command_line(), name=name, role=Role(role),
+                                           password_hash=password_hash)
+            session.flush()
+            return member.id
+
+    return _add
+
+
+@pytest.fixture
+def csrf_token():
+    """The form token the server hands this browser: read from a page that has a form. ``csrf_token(client)``."""
+    import re
+
+    def _token(client, path: str = "/sign-in") -> str:
+        html = client.get(path, follow_redirects=True).get_data(as_text=True)
+        match = re.search(r'name="csrf_token" value="([^"]+)"', html)
+        assert match, f"{path} has no form with a token"
+        return match.group(1)
+
+    return _token
+
+
+@pytest.fixture
+def sign_in(csrf_token):
+    """Sign a test client in through the real form. ``sign_in(client, "Ana", remember=True)``."""
+
+    def _sign_in(client, name: str = "Ana", password: str = PASSWORD, *, remember: bool = False, **headers):
+        data = {"csrf_token": csrf_token(client), "name": name, "password": password}
+        if remember:
+            data["remember"] = "on"
+        return client.post("/sign-in", data=data, headers=headers)
+
+    return _sign_in
+
+
+@pytest.fixture
+def signed_in_client(ready_app, add_member, sign_in):
+    """A test client signed in as Ana, an admin."""
+    add_member(ready_app, "Ana", role="admin")
+    client = ready_app.test_client()
+    assert sign_in(client).status_code == 303
+    return client
+
+
+@pytest.fixture
+def open_routes():
+    """Let anybody call the throwaway routes a test adds to an app, as if signing in and the form token did not exist.
+
+    Everything not public is closed to the signed-out, and every form needs its token, so a test that adds a route
+    to see what the layout, the database or the problem details do with it calls this once the routes are defined.
+    Tests of signing in and of the token do not use it.
+    """
+    from libraryassembler.members import sessions
+
+    def _open(app: Flask) -> Flask:
+        for endpoint, view in list(app.view_functions.items()):
+            # Only the test's own routes: the library's views are shared by every app, and marking one would leak.
+            if endpoint == "static" or sessions.is_public(view) or view.__module__.startswith("libraryassembler"):
+                continue
+            view.public = True
+            view.token_exempt = True
+        return app
+
+    return _open

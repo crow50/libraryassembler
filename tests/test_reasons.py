@@ -123,8 +123,12 @@ EXPECTED = {
     Outcome.REFUSED_UNDO: ["undo_file_changed", "undo_place_taken", "undo_admin_only"],
     Outcome.API: [
         "api_key_revoked", "api_key_expired", "api_scope_too_small", "api_switched_off", "api_rate_limited",
+        "api_key_missing",
     ],
-    Outcome.ACCOUNT: ["role_admin_only", "member_last_admin", "member_name_taken", "member_name_invalid"],
+    Outcome.ACCOUNT: [
+        "role_admin_only", "member_last_admin", "member_name_taken", "member_name_invalid", "password_too_short",
+        "password_too_common", "sign_in_refused", "csrf_refused",
+    ],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }
 

@@ -8,11 +8,13 @@ from .. import health, version
 from ..api.schemas import HealthResponse, ProblemDetails
 from ..api.spec import PREFIX, spec
 from ..database import get_session
+from ..members.sessions import public
 
 bp = Blueprint("api_v1", __name__, url_prefix=PREFIX)
 
 
 @bp.get("/health")
+@public
 @spec.validate(resp=Response(HTTP_200=HealthResponse, HTTP_500=ProblemDetails), tags=["system"],
                force_resp_serialize=True, operation_id="getHealth")
 def get_health():
@@ -21,6 +23,7 @@ def get_health():
 
 
 @bp.get("/openapi.json")
+@public
 def openapi_document():
     """The OpenAPI document of this API. It is not in the document itself."""
     return current_app.json.response(spec.spec)

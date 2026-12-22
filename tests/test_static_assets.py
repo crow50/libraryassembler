@@ -230,8 +230,8 @@ def test_no_static_file_loads_anything_from_another_host():
 # --- the vendored libraries are served, with their licences -----------------------------------------------------
 
 
-def test_the_landing_page_takes_its_stylesheet_from_the_package(client):
-    html = client.get("/").get_data(as_text=True)
+def test_the_landing_page_takes_its_stylesheet_from_the_package(signed_in_client):
+    html = signed_in_client.get("/").get_data(as_text=True)
 
     assert 'href="/static/vendor/water.css/water.css"' in html
     assert "jsdelivr" not in html

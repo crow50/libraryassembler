@@ -49,6 +49,11 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `member_last_admin` | account | `member` (text), `action` (text) | {member} is the last admin and cannot be {action}. Make another member an admin first. |
 | `member_name_taken` | account | `name` (text) | There is already a member called “{name}”. |
 | `member_name_invalid` | account | `problem` (text) | A member's name {problem}. |
+| `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
+| `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
+| `sign_in_refused` | account | none | The name or the password is not right. |
+| `csrf_refused` | account | none | The form could not be checked: its security token was missing or out of date. Reload the page and try again. |
+| `api_key_missing` | api | none | This call needs an API key in the Authorization header. The API does not accept a signed-in browser session or a proxy header. |
 | `manual_blocked_by_member` | blocklisted, manual | `member` (text), `note` (text, optional) | {member} blocked this release.[[ Note: “{note}”.]] |
 | `manual_block_removed` | manual | `member` (text) | {member} removed this release from the blocklist. |
 | `manual_forced_pick` | manual | `member` (text) | {member} chose this release by hand, overriding the rules. |

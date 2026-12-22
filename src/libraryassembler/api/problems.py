@@ -90,6 +90,8 @@ def init_app(app: Flask) -> None:
         headers = {}
         if error.code == "api_rate_limited":
             headers["Retry-After"] = str(int(error.details["retry_after"]))
+        if error.status == 401:
+            headers["WWW-Authenticate"] = "Bearer"
         return problem_response(error.status, error.detail, code=error.code, details=error.details, headers=headers)
 
     @app.errorhandler(InvalidRequest)

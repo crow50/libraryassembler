@@ -6,3 +6,5 @@ starlette
 a2wsgi
 spectree[pydantic]
 pydantic
+argon2-cffi
+flask-wtf
