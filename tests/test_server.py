@@ -5,6 +5,7 @@ front, not Flask on its own.
 """
 from __future__ import annotations
 
+import json
 import socket
 import threading
 import time
@@ -56,7 +57,7 @@ def test_a_page_from_flask_comes_through_the_starlette_front(front):
 
 
 def test_flask_json_routes_come_through_too(front):
-    response = front().get("/api/health")
+    response = front().get("/api/v1/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
@@ -80,7 +81,7 @@ def test_under_a_sub_path_a_page_comes_through_and_links_carry_the_prefix(front)
 
 
 def test_under_a_sub_path_flask_routes_answer_below_it(front):
-    response = front("https://home.example/library").get("/library/api/health")
+    response = front("https://home.example/library").get("/library/api/v1/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
@@ -90,7 +91,7 @@ def test_under_a_sub_path_nothing_answers_outside_it(front):
     client = front("https://home.example/library")
 
     assert client.get("/").status_code == 404
-    assert client.get("/api/health").status_code == 404
+    assert client.get("/api/v1/health").status_code == 404
 
 
 def test_the_sub_path_without_its_trailing_slash_leads_to_the_page(front):
@@ -103,7 +104,7 @@ def test_the_sub_path_without_its_trailing_slash_leads_to_the_page(front):
 def test_a_deeper_sub_path_works_the_same(front):
     client = front("http://nas.local:8080/apps/books/")
 
-    assert client.get("/apps/books/api/health").json() == {"status": "ok"}
+    assert client.get("/apps/books/api/v1/health").json() == {"status": "ok"}
     assert 'href="/apps/books/wanted"' in client.get("/apps/books/").text
 
 
@@ -252,7 +253,7 @@ def test_serve_starts_uvicorn_once_with_one_worker_on_the_configured_address(uvi
     assert kwargs["port"] == 8123
     assert kwargs["workers"] == 1
     assert kwargs["proxy_headers"] is False
-    assert TestClient(app).get("/library/api/health").status_code == 200
+    assert TestClient(app).get("/library/api/v1/health").status_code == 200
 
 
 def test_serve_with_more_than_one_worker_never_starts_uvicorn(uvicorn_calls):
@@ -334,8 +335,8 @@ def test_over_a_real_socket_one_port_serves_pages_the_api_and_the_reserved_mcp_p
     with urllib.request.urlopen(f"{base}/") as page:
         assert page.status == 200
         assert "Local service is running." in page.read().decode()
-    with urllib.request.urlopen(f"{base}/api/health") as health:
-        assert health.read() == b'{"status":"ok"}\n'
+    with urllib.request.urlopen(f"{base}/api/v1/health") as health:
+        assert json.loads(health.read()) == {"status": "ok"}
     with pytest.raises(urllib.error.HTTPError) as mcp:
         urllib.request.urlopen(f"{base}/mcp")
     assert mcp.value.code == 501

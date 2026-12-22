@@ -21,7 +21,7 @@ def test_app_uses_the_configuration_it_is_given(tmp_path):
 
 
 def test_healthcheck_reports_ok_as_json(client):
-    response = client.get("/api/health")
+    response = client.get("/api/v1/health")
 
     assert response.status_code == 200
     assert response.is_json

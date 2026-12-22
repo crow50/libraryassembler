@@ -85,3 +85,13 @@ Rules for building it:
 - Keep **claims** separate from the **chosen value**, so a choice can be re-run when trust changes. Claims are entities, each provider a software agent, `wasAttributedTo` it. Each nightly run is a PROV activity on the spine (see the mapping above).
 - Trust is learned from **agreement between sources**, which is how TruthFinder works. Nothing a member does is a vote. A library with few books learns little, so the seeded order carries it until there is evidence.
 - The thresholds (iterations, the close-contest margin, per-field similarity) are spec values that need tuning against a real library. Do not present them as settled.
+
+## Service layer
+
+Pages, the API and (slice 14) the MCP server are thin fronts over one service layer ([ADR 0009](docs/adr/0009-api-mcp-and-agent-integration.md), spec rule 13). Business logic lives in service functions, in the module of the glossary component they belong to (for example `health.py`); there is no top-level `services/` package (ADR 0004). A service takes the session it works in, so it does not depend on which front called it.
+
+- **A route parses input, calls a service and renders.** Routes live in `src/libraryassembler/routes/`. They do not import SQLAlchemy or models, do not call `.execute()`, `.commit()` and the like, and stay short. `tests/test_service_layer.py` fails on any of that. If a route needs more, the logic is a service.
+- **A feature is not done until its API endpoint and a test exist.** An endpoint is a route under `/api/v1` decorated with `spec.validate` (`libraryassembler.api.spec`), with Pydantic models for its query, body and response, so it is in the OpenAPI document; `tests/test_api_v1.py` fails if a `/api/v1` route is missing from it.
+- **A refusal raises `ApiRefusal(code, details)`** with a code from the closed list in `reasons.py`, which becomes RFC 9457 problem details. Never invent a free-text error for a refusal.
+- **A list uses `PageParams` and `paginate`** from `libraryassembler.api.paging`: an ascending sort that ends in a unique column, 50 items by default and 200 at most.
+- **A form post redirects with its message** through `ui.redirect_with_flash`, so a confirmation or refusal is visible on the next page.

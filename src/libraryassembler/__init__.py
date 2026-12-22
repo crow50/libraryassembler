@@ -4,6 +4,7 @@ from __future__ import annotations
 import click
 from flask import Flask
 
+from . import api
 from .config import AppConfig
 from .database import init_app as init_database, init_db
 from .routes import register_blueprints
@@ -20,6 +21,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
 
     init_database(app)
     init_ui(app)
+    api.init_app(app)
     register_blueprints(app)
 
     @app.cli.command("init-db")
