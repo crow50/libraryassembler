@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — First start{% endblock %}
+{% block content %}
+<h1>First start</h1>
+<p>This library has no admin yet. Make the first one here. The setup code was printed to the console the server was
+started from, never to its log file, and it works once.</p>
+<p><strong>Restoring from a backup?</strong> Do not set up a new admin on top of one: restore it from the command
+line before the first start, as <code>docs/restore.md</code> describes.</p>
+<form method="post" action="{{ request.script_root }}/setup">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p>
+    <label for="code">Setup code</label>
+    <input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+           required autofocus>
+  </p>
+  <p>
+    <label for="name">Your name</label>
+    <input id="name" name="name" type="text" autocomplete="username" maxlength="100" required>
+  </p>
+  <p>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" required>
+    <small>At least 12 characters, and not a common password. No other rules.</small>
+  </p>
+  <p><button type="submit">Make the first admin</button></p>
+</form>
+{% endblock %}

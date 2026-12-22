@@ -40,7 +40,7 @@ def serve(config: AppConfig | None = None, *, workers: int = 1) -> None:
     ensure_single_worker(workers)
     config = config or AppConfig.from_env()
     uvicorn.run(
-        create_asgi_app(config),
+        create_asgi_app(config, announce_setup=True),
         host=config.host,
         port=config.port,
         workers=1,

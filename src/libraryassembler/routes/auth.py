@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, g, redirect, render_template, request
 
 from ..database import get_session
-from ..members import auth, sessions
+from ..members import auth, sessions, setup
 from ..refusal import Refusal
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
 
@@ -21,6 +21,8 @@ def sign_in():
     """The sign-in form. Somebody already signed in goes on to where they were heading."""
     if g.member is not None:
         return redirect(_after_sign_in(), code=303)
+    if setup.is_open(get_session()):
+        return redirect(request.script_root + "/setup", code=303)  # nobody can sign in yet: there is no member
     return render_template("sign_in.html", next=sessions.safe_next(request.args.get("next")))
 
 

@@ -77,12 +77,21 @@ def compose(flask_app: Flask, *, base_path: str = "") -> Starlette:
     return Starlette(routes=routes)
 
 
-def create_asgi_app(config: AppConfig | None = None) -> Starlette:
-    """Build the Flask app from ``config`` and compose it under the base URL's sub-path."""
+def create_asgi_app(config: AppConfig | None = None, *, announce_setup: bool = False) -> Starlette:
+    """Build the Flask app from ``config`` and compose it under the base URL's sub-path.
+
+    A server that is starting passes ``announce_setup``: with no admin yet, it prints a setup code to the console
+    (spec 4.1). Building an app for any other purpose prints nothing.
+    """
     from . import create_app
+    from .members import setup
 
     config = config or AppConfig.from_env()
-    return compose(create_app(config), base_path=base_path(config.base_url))
+    flask_app = create_app(config)
+    if announce_setup:
+        shown = config.base_url.strip().rstrip("/") or f"http://{config.host}:{config.port}"
+        setup.announce(flask_app, address=shown)
+    return compose(flask_app, base_path=base_path(config.base_url))
 
 
 __all__ = ["base_path", "compose", "create_asgi_app"]
