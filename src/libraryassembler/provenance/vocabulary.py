@@ -1,0 +1,101 @@
+"""The closed sets of the provenance spine: what kinds of things it records, as plain strings in the database.
+
+The database holds these as text and checks none of them, so adding a kind is a code change and never a migration.
+The models check each value against these sets when it is assigned. A value, once recorded, is kept forever: never
+rename or reuse one (the same rule as the reason codes in ``reasons.py``).
+"""
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class AgentKind(StrEnum):
+    """Who or what an activity is attributed to (PROV agents). ADR 0003 and ADR 0009."""
+
+    MEMBER = "member"  # a household member; stays in history as a name after removal
+    LIBRARY = "library"  # the library itself, named by component: scheduler, ingestion worker, importer, follows
+    SERVICE = "service"  # an external service, named: a metadata provider, an indexer, a download client
+    API_KEY = "api_key"  # a software agent named by an API key's label; acts on behalf of its member
+
+
+class ActivityKind(StrEnum):
+    """What happened (PROV ``prov:type`` of an activity). From spec 4.3 and the mapping in AGENTS.md."""
+
+    METADATA_FETCH = "metadata_fetch"
+    METADATA_EDIT = "metadata_edit"
+    TRUTH_DISCOVERY_RUN = "truth_discovery_run"  # the nightly job (ADR 0008)
+    RELEASE_SEEN = "release_seen"
+    RELEASE_REJECTED = "release_rejected"
+    RELEASE_BLOCKLISTED = "release_blocklisted"
+    GRAB = "grab"
+    ARRIVAL = "arrival"
+    IDENTIFICATION = "identification"
+    ITEM_TRANSITION = "item_transition"
+    MOVE = "move"  # an organization move; its journal entry is the detail
+    UNDO = "undo"
+    SETTINGS_CHANGE = "settings_change"
+    FOLLOW_WANT = "follow_want"
+
+
+class ActivityOutcome(StrEnum):
+    """How an activity ended. The reason code, when there is one, says why."""
+
+    PENDING = "pending"  # started and not ended: a move whose journal is written but not yet done
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    REJECTED = "rejected"  # judged and turned down, such as a release
+    REFUSED = "refused"  # not done because it was not allowed, such as an undo or an API call
+
+
+class Through(StrEnum):
+    """How an activity was made (ADR 0009). History reads "by Sam, through key agent-laptop"."""
+
+    WEB = "web"
+    API = "api"
+    MCP = "mcp"
+    CLI = "cli"
+    BACKGROUND = "background"  # the library on its own schedule, through none of the four
+
+
+class AssociationRole(StrEnum):
+    """What an agent was to an activity (PROV wasAssociatedWith)."""
+
+    RESPONSIBLE = "responsible"  # answerable for it: the member, or the library credited with background work
+    DELEGATE = "delegate"  # acted for the responsible agent: an API key's software agent
+    SERVICE = "service"  # an external service that took part: the provider, indexer or client
+
+
+class EntityKind(StrEnum):
+    """What a recorded thing is (PROV entities), from ADR 0003.
+
+    ADR 0008 adds a provider's claim, a trust score and a chosen value; they are not here until ADR 0003 and ADR 0008
+    are reconciled (see AGENTS.md, Gaps found). They need no migration: add them to this set.
+    """
+
+    MEDIA = "media"
+    COPY = "copy"
+    PART = "part"  # identified by content hash
+    FIELD_VALUE = "field_value"  # one field of one media, versioned; superseded values are kept
+    RELEASE = "release"  # a snapshot of an indexer's candidate when it was seen
+    SETTING = "setting"
+
+
+class JournalMethod(StrEnum):
+    RENAME = "rename"
+    HARDLINK = "hardlink"
+    COPY = "copy"
+
+
+class JournalState(StrEnum):
+    INTENDED = "intended"  # written before the move; a restart finding it decides what to do (spec 4.9)
+    DONE = "done"
+    FAILED = "failed"
+
+
+def check(enum: type[StrEnum], value: str) -> str:
+    """``value`` if it is in the closed set, else a ValueError that names the set."""
+    try:
+        return enum(value).value
+    except ValueError:
+        allowed = ", ".join(member.value for member in enum)
+        raise ValueError(f"{value!r} is not a {enum.__name__}; the set is closed: {allowed}") from None

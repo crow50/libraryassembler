@@ -5,13 +5,52 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+from datetime import datetime, timezone
+
 from flask import Flask, current_app, g, has_app_context
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import DateTime, Engine, MetaData, create_engine, event
+from sqlalchemy.engine.interfaces import Dialect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.types import TypeDecorator
+
+#: Every constraint gets a name derived from what it constrains, so a migration can drop it on any engine and a
+#: later migration can find it. Set before the first table exists, because renaming constraints later is painful.
+NAMING_CONVENTION = {
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
 
 
 class Base(DeclarativeBase):
     """Base class for SQLAlchemy models."""
+
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class UTCDateTime(TypeDecorator):
+    """A moment, always stored and returned as an aware UTC datetime, on every engine.
+
+    PostgreSQL keeps the zone and SQLite does not, so a plain ``DateTime(timezone=True)`` returns aware values on
+    one and naive on the other. This type refuses a naive datetime going in and gives back UTC coming out.
+    """
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            raise ValueError("a moment must carry its time zone; use datetime.now(timezone.utc)")
+        return value.astimezone(timezone.utc)
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
 _EXTENSION_KEY = "libraryassembler_database"
@@ -19,7 +58,18 @@ _EXTENSION_KEY = "libraryassembler_database"
 
 def init_engine(database_url: str, *, echo: bool = False) -> Engine:
     """Initialise a SQLAlchemy engine for the provided database URL."""
-    return create_engine(database_url, echo=echo, future=True)
+    engine = create_engine(database_url, echo=echo, future=True)
+    if engine.dialect.name == "sqlite":
+        # SQLite ignores foreign keys unless asked, per connection. PostgreSQL always enforces them, so ask, or a
+        # test on SQLite would pass on a row the other engine rejects.
+        event.listen(engine, "connect", _enforce_foreign_keys)
+    return engine
+
+
+def _enforce_foreign_keys(dbapi_connection: Any, connection_record: Any) -> None:
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 
 def _get_state(app: Flask | None = None) -> dict[str, Any]:
@@ -130,6 +180,8 @@ def init_db() -> None:
 
 __all__ = [
     "Base",
+    "NAMING_CONVENTION",
+    "UTCDateTime",
     "get_engine",
     "get_session",
     "init_app",
