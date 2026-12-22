@@ -42,3 +42,22 @@ Item = TypeVar("Item")
 class Page(BaseModel, Generic[Item]):
     items: list[Item]
     next_cursor: str | None = Field(default=None, description="Pass as cursor for the next page; null on the last")
+
+
+class MemberOut(BaseModel):
+    name: str
+    role: str = Field(description="admin or member; the role the key acts with, as it is now")
+
+
+class KeyOut(BaseModel):
+    key_id: str = Field(description="The 8 characters after la_, which identify the key. Never the key itself")
+    label: str
+    scope: str = Field(description="read_only or read_write")
+    expires_at: str | None = Field(default=None, description="When the key stops working, UTC; null for never")
+
+
+class MeResponse(BaseModel):
+    """Who the call is made as: the member and the key."""
+
+    member: MemberOut
+    key: KeyOut

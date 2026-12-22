@@ -28,6 +28,34 @@ stays in History as a name.</p>
   </li>
   {% endfor %}
 </ul>
+<h2>API keys of the household</h2>
+{% if keys %}
+<table>
+  <thead><tr><th>Member</th><th>Label</th><th>Key id</th><th>Scope</th><th>Last used</th><th>Expires</th><th></th></tr></thead>
+  <tbody>
+  {% for key in keys %}
+  <tr>
+    <td>{{ key.member_name }}</td>
+    <td>{{ key.label }}</td>
+    <td><code>{{ key.key_id }}</code></td>
+    <td>{{ key.scope.value|replace("_", "-") }}</td>
+    <td>{% if key.last_used_at %}{{ key.last_used_at.strftime("%Y-%m-%d") }}{% else %}never{% endif %}{% if key.stale %} <strong>(unused for 90 days)</strong>{% endif %}</td>
+    <td>{% if key.expires_at %}{{ key.expires_at.strftime("%Y-%m-%d") }}{% else %}never{% endif %}</td>
+    <td>
+      {% if key.state == "active" %}
+      <form class="inline-form" method="post" action="{{ request.script_root }}/settings/members/keys/{{ key.pk }}/revoke">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Revoke</button>
+      </form>
+      {% else %}{{ key.state }}{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Nobody has made a key.</p>
+{% endif %}
 <h2>Add a member</h2>
 <form method="post" action="{{ request.script_root }}/settings/members">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

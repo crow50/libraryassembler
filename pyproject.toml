@@ -19,6 +19,7 @@ dependencies = [
     "pydantic>=2.11",
     "argon2-cffi>=23.1",
     "Flask-WTF>=1.2",
+    "Flask-Limiter>=3.8",
 ]
 
 [project.optional-dependencies]

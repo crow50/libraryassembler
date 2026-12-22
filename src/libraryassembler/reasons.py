@@ -326,6 +326,10 @@ _REASONS = [
             "There is already a member called “{name}”."),
     _reason("member_name_invalid", {OUT.ACCOUNT}, [Detail("problem")],
             "A member's name {problem}."),
+    _reason("api_key_label_invalid", {OUT.ACCOUNT}, [Detail("problem")],
+            "An API key's label {problem}."),
+    _reason("api_key_choice_invalid", {OUT.ACCOUNT}, [Detail("field")],
+            "The {field} chosen for the key is not one of the choices."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],
@@ -346,6 +350,9 @@ _REASONS = [
     _reason("csrf_refused", {OUT.ACCOUNT}, [],
             "The form could not be checked: its security token was missing or out of date. Reload the page and "
             "try again."),
+    _reason("api_key_invalid", {OUT.API}, [],
+            "The API key was not recognised. Send the whole key, starting with la_, as a Bearer token in the "
+            "Authorization header."),
     _reason("api_key_missing", {OUT.API}, [],
             "This call needs an API key in the Authorization header. The API does not accept a signed-in "
             "browser session or a proxy header."),

@@ -22,7 +22,7 @@ from ..provenance import recording
 from ..provenance.recording import Actor, ApiKey, NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, AgentKind, EntityKind, Through
 from ..refusal import Refusal
-from . import passwords, throttle
+from . import keys, passwords, throttle
 from .models import NAME_LENGTH, Member, name_key
 from .roles import Area, Role, require
 
@@ -187,6 +187,7 @@ def remove_member(session: Session, acting: Acting, member_id: int, now: datetim
     member.session_counter += 1
     session.flush()
     _record(session, acting.actor, acting.through, ActivityKind.MEMBER_REMOVED, member, previous=previous, when=when)
+    keys.void_member_keys(session, acting.actor, acting.through, member.id, when)
     return member
 
 
@@ -199,10 +200,12 @@ def reset_password(session: Session, acting: Acting, member_id: int, new_passwor
     require(acting.role, Area.MEMBERS)
     member = get(session, member_id)
     password_hash = passwords.hash_new(new_password)
+    when = now or _now()
     member.password_hash = password_hash
     member.session_counter += 1
     session.flush()
-    _record_event(session, acting.actor, acting.through, ActivityKind.PASSWORD_RESET, member, now or _now())
+    _record_event(session, acting.actor, acting.through, ActivityKind.PASSWORD_RESET, member, when)
+    keys.void_member_keys(session, acting.actor, acting.through, member.id, when)  # every API key is void (ADR 0009)
     return member
 
 

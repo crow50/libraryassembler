@@ -93,7 +93,8 @@ def test_the_page_works_with_no_javascript(two_browsers):
 
     assert html.count("<script") == 1 and "/static/vendor/htmx/htmx.min.js" in html  # enhancement only
     assert not [word for word in html.split() if word.startswith("on") and word.endswith("=")]
-    assert html.count("<form") == html.count('method="post"') == 3  # the header's sign-out, the password, everywhere
+    # the header's sign-out, the password, everywhere, and making a key
+    assert html.count("<form") == html.count('method="post"') == 4
     assert html.count("<form") == html.count('name="csrf_token"')
     for field in ("current_password", "new_password"):
         assert f'<label for="{field}">' in html and f'id="{field}"' in html
@@ -102,7 +103,9 @@ def test_the_page_works_with_no_javascript(two_browsers):
 def test_the_page_has_a_place_for_api_keys(two_browsers):
     app, laptop, phone = two_browsers
 
-    assert 'id="api-keys"' in laptop.get("/account").get_data(as_text=True)
+    html = laptop.get("/account").get_data(as_text=True)
+
+    assert 'id="api-keys"' in html and "You have no keys." in html
 
 
 # --- changing the password -------------------------------------------------------------------------------------

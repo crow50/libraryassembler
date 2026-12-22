@@ -41,6 +41,9 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "proxy_member_unknown": 403,
     "csrf_refused": 400,
     "api_key_missing": 401,
+    "api_key_invalid": 401,
+    "api_key_label_invalid": 400,
+    "api_key_choice_invalid": 400,
 }
 
 

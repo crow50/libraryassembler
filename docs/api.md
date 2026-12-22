@@ -12,13 +12,21 @@ The v1 values for the API and MCP server, settled in the grilling round on secti
 - **Last used:** each key records when it was last used; the account page shows it and flags keys unused for 90 days.
 - **Admin oversight:** admins see every member's keys (label, scope, last used, expiry, never the key) and can revoke any of them.
 
+## Authenticating a call (built in slice 1)
+
+- **How:** `Authorization: Bearer la_...` and nothing else. The session cookie, a key in the query string or a cookie, and the trusted proxy header are never credentials for the API, so no form token (CSRF) applies to it.
+- **Closed by default:** every route under `/api/v1` needs a key unless it is marked public in the code. The open ones are `GET /api/v1/health` and `GET /api/v1/openapi.json`.
+- **What a key is:** the member's role is read at each call, so a key follows promotion and demotion. A read-only key may use GET, HEAD and OPTIONS; anything else needs a read-write key. A key is voided when its member is removed or an admin resets their password; a member changing their own password does not void it.
+- **Refusals:** no key `api_key_missing` and a key that is not recognised `api_key_invalid` (401, with `WWW-Authenticate: Bearer`), revoked `api_key_revoked` and expired `api_key_expired` (401), scope `api_scope_too_small` (403), rate `api_rate_limited` (429, `Retry-After`). A wrong, revoked or expired key counts against the client address; after 5, `attempts_slowed` (429, `Retry-After`) with a doubling delay up to 15 minutes, and a key from that address is refused until it ends, valid or not. A call with no key at all is not counted. The address is the connecting one, or `X-Forwarded-For` only from a proxy listed in the configuration.
+- **`GET /api/v1/me`** says whom a key acts as: the member and their current role, and the key's id, label, scope and expiry (never the key).
+
 ## Requests and responses
 
 - **Paths:** `/api/v1`, the OpenAPI document at `/api/v1/openapi.json`, and the MCP server at `/mcp`, all under the base URL's sub-path. A breaking change becomes `/api/v2` beside v1.
 - **Paging:** an opaque cursor on a stable sort; 50 items by default, 200 at most. A `limit` outside 1 to 200 or a cursor the API did not issue is a bad request, not clamped. Lists sort ascending on columns that end in a unique one, and the cursor is the last item's sort key, so rows added or removed between pages cause no repeats or gaps.
 - **Rate limit:** per key, with Flask-Limiter, 120 requests a minute by default, in-memory storage (one process, ADR 0004). Going over is refused with a reason code and a `Retry-After` header. Interactive search still obeys each indexer's query limits from Prowlarr (#46). Failed keys are still slowed per client address.
 - **Errors:** a refusal is an RFC 9457 problem details response (`application/problem+json`), with the reason code and its details as extension members.
-  - A refusal is a problem document with `type` set to `urn:libraryassembler:reason:<code>`, `title` the HTTP status phrase, `status`, `detail` (the reason's sentence), `reason` (the code) and `details` (what the reason declares). The reason decides the status (`STATUS_FOR_REASON` in `api/problems.py`): a revoked or expired key is 401, a scope too small or an admin-only undo 403, the rate limit 429 with `Retry-After`, an undo whose file changed or place was taken 409, and the API switched off 503.
+  - A refusal is a problem document with `type` set to `urn:libraryassembler:reason:<code>`, `title` the HTTP status phrase, `status`, `detail` (the reason's sentence), `reason` (the code) and `details` (what the reason declares). The reason decides the status (`STATUS_FOR_REASON` in `api/problems.py`): a revoked or expired key is 401, a scope too small or an admin-only undo 403, the rate limit and a slowed address 429 with `Retry-After`, an undo whose file changed or place was taken 409, and the API switched off 503.
   - Anything else under `/api/v1` that goes wrong (an unknown path, a wrong method, a bad query or cursor, a crash) is a problem document too, `type` `about:blank` and no `reason`. A bad request lists `errors` (`loc`, `msg`, `type`, never the input). A crash says nothing about its cause.
 - **CORS:** no CORS headers in v1, so web pages on other origins cannot call the API from a browser. Scripts, agents and MCP clients are unaffected.
 

@@ -5,10 +5,12 @@ import click
 from flask import Flask
 
 from . import api, members
+from .api import limits
 from .config import AppConfig
 from .database import init_app as init_database, init_db
 from .members import web as members_web
 from .routes import register_blueprints
+from .routes.api_v1 import bp as api_v1_bp
 from .ui import init_app as init_ui
 
 
@@ -29,6 +31,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
     api.init_app(app)
     register_blueprints(app)
     members_web.init_app(app)
+    limits.init_app(app, api_v1_bp)
 
     @app.cli.command("init-db")
     def init_db_command() -> None:

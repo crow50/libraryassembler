@@ -7,7 +7,7 @@ from __future__ import annotations
 from flask import Blueprint, render_template, request
 
 from ..database import get_session
-from ..members import service, web
+from ..members import keys, service, web
 from ..members.passwords import hash_new
 from ..members.roles import Role
 from ..refusal import Refusal
@@ -36,7 +36,7 @@ def settings():
 def members_page():
     """Who is in the household, with what each admin may do about them."""
     return render_template("members.html", members=service.members_for_admin(get_session(), web.acting()),
-                           roles=list(Role))
+                           roles=list(Role), keys=keys.all_keys(get_session(), web.acting()))
 
 
 @bp.post("/settings/members")
@@ -71,6 +71,13 @@ def reset_password(member_id: int):
         return _back(refusal.detail, REFUSAL)
     web.keep_signed_in(member)
     return _back(f"{member.name}'s password is reset and they are signed out everywhere.")
+
+
+@bp.post("/settings/members/keys/<int:pk>/revoke")
+def revoke_key(pk: int):
+    """Revoke any member's key. An admin sees the label, scope, last use and expiry, never the key."""
+    info = keys.revoke_key(get_session(), web.acting(), pk)
+    return _back(f"{info.member_name}'s key “{info.label}” is revoked.")
 
 
 @bp.get("/settings/members/<int:member_id>/remove")
