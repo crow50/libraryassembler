@@ -128,7 +128,7 @@ EXPECTED = {
     Outcome.ACCOUNT: [
         "role_admin_only", "member_last_admin", "member_name_taken", "member_name_invalid", "password_too_short",
         "password_too_common", "password_current_wrong", "setup_code_invalid", "setup_closed", "sign_in_refused",
-        "attempts_slowed", "csrf_refused",
+        "attempts_slowed", "proxy_member_unknown", "csrf_refused",
     ],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }

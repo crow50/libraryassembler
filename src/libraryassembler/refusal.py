@@ -38,6 +38,7 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "setup_closed": 409,
     "sign_in_refused": 401,
     "attempts_slowed": 429,
+    "proxy_member_unknown": 403,
     "csrf_refused": 400,
     "api_key_missing": 401,
 }

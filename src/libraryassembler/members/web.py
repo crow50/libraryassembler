@@ -18,7 +18,7 @@ from ..database import get_session
 from ..provenance.vocabulary import Through
 from ..refusal import Refusal
 from ..ui import page_refusal
-from . import proxies, sessions
+from . import proxies, service, sessions
 from .models import Member
 from .service import Acting
 
@@ -78,11 +78,39 @@ def init_app(app: Flask) -> CSRFProtect:
         if request.method in app.config["WTF_CSRF_METHODS"] and not getattr(view, "token_exempt", False):
             csrf.protect()
         g.member = sessions.load(get_session())
+        refusal = _sign_in_through_proxy(view)
+        if refusal is not None:
+            return refusal
         if g.member is None and view is not None and not sessions.is_public(view):
             return redirect(_sign_in_url(), code=303)
         return None
 
     return csrf
+
+
+def _sign_in_through_proxy(view):
+    """Sign in the member a trusted proxy names, for a page request. Off until proxies are listed (spec 4.1).
+
+    The header counts only when the connecting address is one of the listed proxies (the forwarded address is not
+    consulted, since the header could be forged along with it), and it only ever signs in a member who exists.
+    A page the proxy has put a name on is that member's, whatever session the browser held before. The API never
+    comes here: it takes a key and nothing else.
+    """
+    proxy_list = current_app.config["TRUSTED_PROXIES"]
+    if not proxy_list or not proxies.is_trusted(request.remote_addr, proxy_list):
+        return None
+    name = proxies.username_from_header(request.headers.get(current_app.config["PROXY_HEADER"]))
+    if name is None:
+        return None
+    member = service.find(get_session(), name)
+    if member is None:
+        # A name that is no member's is refused wherever a member is needed. The pages that need nobody (sign-in, and
+        # setup while there is no admin) stay open: a person can still use their own name and password there.
+        return None if sessions.is_public(view) else page_refusal(Refusal("proxy_member_unknown", {"name": name}))
+    if g.member is None or g.member.id != member.id:
+        sessions.start(member, remember=False)
+        g.member = member
+    return None
 
 
 def _sign_in_url() -> str:

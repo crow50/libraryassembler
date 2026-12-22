@@ -339,6 +339,8 @@ _REASONS = [
             "The library already has an admin, so first-run setup is closed."),
     _reason("sign_in_refused", {OUT.ACCOUNT}, [],
             "The name or the password is not right."),
+    _reason("proxy_member_unknown", {OUT.ACCOUNT}, [Detail("name", T, max_length=100)],
+            "The proxy signed in “{name}”, who is not a member of this household. Ask an admin to add them."),
     _reason("attempts_slowed", {OUT.ACCOUNT, OUT.API}, [Detail("retry_after", U)],
             "Too many failed attempts. Try again in {retry_after}."),
     _reason("csrf_refused", {OUT.ACCOUNT}, [],

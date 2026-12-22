@@ -12,6 +12,7 @@ trusted proxy is the client. Anything to the left of it was supplied by the clie
 from __future__ import annotations
 
 import ipaddress
+import re
 from collections.abc import Iterable
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
@@ -31,6 +32,27 @@ def parse(entries: Iterable[str]) -> tuple[Network, ...]:
             raise ValueError(f"trusted_proxies has {entry!r}, which is not an IP address or a range like "
                              "10.0.0.0/24") from None
     return tuple(networks)
+
+
+_HEADER_NAME = re.compile(r"[A-Za-z0-9]+(-[A-Za-z0-9]+)*")
+
+
+def check_header_name(name: str) -> str:
+    """The header a proxy sends the signed-in username in, or ``ValueError`` if the setting is not a header name."""
+    if not _HEADER_NAME.fullmatch(name or ""):
+        raise ValueError(f"proxy_header {name!r} is not an HTTP header name such as Remote-User")
+    return name
+
+
+def username_from_header(value: str | None) -> str | None:
+    """The username a proxy sent. Servers hand a header over as Latin-1, so UTF-8 bytes are put back together."""
+    if value is None or not value.strip():
+        return None
+    try:
+        value = value.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        pass
+    return value.strip()
 
 
 def _address(text: str | None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
@@ -68,4 +90,4 @@ def client_address(remote_addr: str | None, forwarded_for: str | None, proxies: 
     return str(connecting)  # every entry was a proxy: nobody beyond them is named
 
 
-__all__ = ["Network", "client_address", "is_trusted", "parse"]
+__all__ = ["Network", "check_header_name", "client_address", "is_trusted", "parse", "username_from_header"]
