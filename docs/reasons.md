@@ -1,0 +1,50 @@
+# Reasons
+
+<!-- Generated from src/libraryassembler/reasons.py: edit the code, then run `python -m libraryassembler.reasons > docs/reasons.md`. A test keeps this file in step. -->
+
+The closed list of reasons from section 7 of the v1 spec ([#69](https://github.com/crow50/libraryassembler/issues/69)), with the code names fixed in slice 0 ([#78](https://github.com/crow50/libraryassembler/issues/78)). Each reason is recorded on the provenance spine as its code plus the details it declares, and the sentence is built when shown. The API carries the code and its details in a refusal (docs/api.md).
+
+In a sentence, `{name}` is replaced by the detail of that name, and a part in double square brackets is left out when a detail inside it is missing. Details marked *optional* may be absent; quotes are clipped to 200 characters. Sizes, moments (UTC) and durations are shown in words.
+
+| Code | Outcomes | Details | Sentence |
+|---|---|---|---|
+| `release_name_ambiguous` | release_rejected | `release_name` (text) | The release name “{release_name}” does not make clear which media it is, so it was skipped instead of guessed. |
+| `release_name_mismatch` | release_rejected | `release_name` (text), `expected` (text) | The release name “{release_name}” does not match “{expected}”. |
+| `release_wrong_kind` | release_rejected | `value` (text), `expected` (text) | The release is of kind “{value}”, but kind “{expected}” was wanted. |
+| `release_password_protected` | release_rejected | `release_name` (text) | The release “{release_name}” is password protected, so its files could not be read. |
+| `release_size_implausible` | release_rejected | `size` (size), `min_size` (size), `max_size` (size) | The release is {size}, outside the plausible range of {min_size} to {max_size}. |
+| `release_format_not_listed` | release_rejected | `value` (text), `kind` (text), `expected` (list) | The release is {value}, which is not on the {kind} format list ({expected}). |
+| `release_edition_not_met` | release_rejected | `field` (text), `value` (text), `expected` (text) | The release says {field} “{value}”, but this media was asked for with {field} “{expected}”. |
+| `release_on_blocklist` | release_rejected | `blocked_at` (date), `blocked_by` (text) | The release is on the blocklist, added {blocked_at} by {blocked_by}. |
+| `release_not_an_upgrade` | release_rejected | `value` (text), `held` (text) | A {value} copy ranks no higher than the {held} copy already held, so it is not an upgrade. |
+| `grab_client_refused` | grab_failed | `client` (text), `client_message` (text, optional) | {client} refused to add the release.[[ It said: “{client_message}”.]] |
+| `grab_usenet_failure` | grab_failed, blocklisted | `client` (text), `client_message` (text, optional) | {client} reported that the Usenet download failed.[[ It said: “{client_message}”.]] |
+| `grab_torrent_error` | grab_failed, blocklisted | `client` (text), `client_message` (text, optional) | {client} reported an error, or files are missing, for the torrent.[[ It said: “{client_message}”.]] |
+| `grab_stalled` | grab_failed, blocklisted | `timeout` (duration) | The download made no progress for {timeout}, the stall timeout, so it was removed. |
+| `grab_metadata_never_resolved` | grab_failed, blocklisted | `timeout` (duration) | The torrent's metadata was not found within {timeout}, so it was removed. |
+| `grab_verification_mismatch` | grab_failed, blocklisted | `value` (text), `expected` (text) | The downloaded files say “{value}”, not the wanted “{expected}”. |
+| `attention_retry_cap_reached` | needs_attention | `cap` (number) | The retry cap of {cap} failed downloads was reached, so the library stopped searching. It is still wanted. |
+| `attention_path_mapping_missing` | needs_attention | `client` (text), `path` (text) | {client} finished a download at “{path}”, which no path mapping covers. Add one and the library carries on. |
+| `attention_ambiguous_recovery` | needs_attention | `source` (text), `destination` (text) | After a restart the library could not tell whether moving “{source}” to “{destination}” had finished. Nothing was deleted; check both places. |
+| `connection_paused` | connection | `connection` (text), `backoff` (duration), `next_try` (date) | {connection} is paused for {backoff} after a failure; the next try is at {next_try}. |
+| `connection_off_authentication_failed` | connection | `connection` (text) | {connection} was switched off because it refused the library's credentials. |
+| `connection_off_suspended` | connection | `connection` (text) | {connection} was switched off because the service reports the account as suspended. |
+| `connection_off_gone_from_prowlarr` | connection | `connection` (text) | {connection} was switched off because Prowlarr no longer lists it. |
+| `connection_off_failed_test_on_save` | connection | `connection` (text), `error` (text, optional) | {connection} was saved switched off because its test failed.[[ It said: “{error}”.]] |
+| `connection_client_unreachable` | connection | `connection` (text), `error` (text, optional) | {connection} cannot be reached.[[ It said: “{error}”.]] |
+| `connection_completed_folder_unreachable` | connection | `connection` (text), `path` (text) | The completed folder “{path}” of {connection} cannot be reached through its path mapping. |
+| `ingest_unreadable_or_corrupt` | ingestion_item_failed | `path` (text), `error` (text, optional) | “{path}” cannot be read or is corrupt.[[ The reader said: “{error}”.]] |
+| `ingest_unsupported_format` | ingestion_item_failed | `path` (text), `value` (text) | “{path}” is a {value} file, a format the library does not support. |
+| `ingest_destination_unworkable` | ingestion_item_failed | `path` (text), `problem` (text) | No workable destination was found for “{path}”: {problem}. |
+| `ingest_retries_used_up` | ingestion_item_failed | `attempts` (number), `error` (text, optional) | Organizing failed {attempts} times and was given up on.[[ The last error was: “{error}”.]] |
+| `undo_file_changed` | refused_undo | `path` (text) | The file at “{path}” has changed since it was moved, so the move was not undone. |
+| `undo_place_taken` | refused_undo | `path` (text) | The original place “{path}” is now occupied, so nothing was moved back. |
+| `undo_admin_only` | refused_undo | `action` (text) | {action} can be undone only by an admin. |
+| `api_key_revoked` | api | `key_id` (text), `revoked_at` (date) | The API key {key_id} was revoked on {revoked_at}. |
+| `api_key_expired` | api | `key_id` (text), `expired_at` (date) | The API key {key_id} expired on {expired_at}. |
+| `api_scope_too_small` | api | `key_id` (text), `scope` (text), `required` (text) | The API key {key_id} is {scope} and cannot do this; it would need to be {required}. |
+| `api_switched_off` | api | none | An admin has switched the API off. |
+| `api_rate_limited` | api | `limit` (number), `window` (duration), `retry_after` (duration) | The API key made more than {limit} requests in {window}; try again in {retry_after}. |
+| `manual_blocked_by_member` | blocklisted, manual | `member` (text), `note` (text, optional) | {member} blocked this release.[[ Note: “{note}”.]] |
+| `manual_block_removed` | manual | `member` (text) | {member} removed this release from the blocklist. |
+| `manual_forced_pick` | manual | `member` (text) | {member} chose this release by hand, overriding the rules. |
