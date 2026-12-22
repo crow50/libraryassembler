@@ -7,6 +7,7 @@ from flask import Flask
 from .config import AppConfig
 from .database import init_app as init_database, init_db
 from .routes import register_blueprints
+from .ui import init_app as init_ui
 
 
 def create_app(config: AppConfig | None = None) -> Flask:
@@ -18,6 +19,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
     app.config["APP_CONFIG"] = config
 
     init_database(app)
+    init_ui(app)
     register_blueprints(app)
 
     @app.cli.command("init-db")

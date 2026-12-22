@@ -1,0 +1,106 @@
+"""What every server-rendered page shares: the menu, the role check behind it, and flash messages (ADR 0005).
+
+A state change is a form post followed by a redirect, so the message about it has to survive the redirect and be
+seen on the page it lands on. ``redirect_with_flash`` does both, and the layout (``templates/base.html``) shows the
+message at the top of the page, above everything else. The pages work with no script at all; htmx only enhances.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from urllib.parse import urlsplit, urlunsplit
+
+from flask import Flask, flash, redirect, request
+from werkzeug.wrappers import Response
+
+#: The two kinds of message a state change can leave: it worked, or it was refused (spec section 5). A refusal
+#: says why in the sentence of a reason from the closed list (``reasons.py``), never in free text.
+CONFIRMATION = "confirmation"
+REFUSAL = "refusal"
+FLASH_CATEGORIES = (CONFIRMATION, REFUSAL)
+
+#: The id of the flash area in the layout. A redirect that carries it as an anchor scrolls the message into view,
+#: which the #60 prototype lacked: a refusal landed below the fold and nobody saw it.
+FLASH_ANCHOR = "flash"
+
+
+@dataclass(frozen=True, slots=True)
+class MenuItem:
+    label: str
+    #: Where the page lives, from the application root (the base URL's sub-path is added when the link is drawn).
+    path: str
+    #: Shown only to an admin. Admin-only entries are hidden, not greyed out (spec section 5).
+    admin_only: bool = False
+
+
+#: Spec section 5: "Menu: Library, Wanted, Add, Activity, Review, Follows, plus Settings for admins." Home is the
+#: library. The other pages arrive with their slices; until then their links lead nowhere yet, and a slice that
+#: builds one only has to answer at the path named here.
+MENU = (
+    MenuItem("Library", "/"),
+    MenuItem("Wanted", "/wanted"),
+    MenuItem("Add", "/add"),
+    MenuItem("Activity", "/activity"),
+    MenuItem("Review", "/review"),
+    MenuItem("Follows", "/follows"),
+    MenuItem("Settings", "/settings", admin_only=True),
+)
+
+
+def is_admin() -> bool:
+    """The one role check behind every admin-only entry.
+
+    There are no members yet, so nobody is an admin and the admin-only entries stay hidden. Slice 1 (members and
+    roles) replaces this with the signed-in member's role; nothing else in the menu or the templates changes.
+    """
+    return False
+
+
+def visible_menu() -> list[MenuItem]:
+    admin = is_admin()
+    return [item for item in MENU if admin or not item.admin_only]
+
+
+def _is_current(item: MenuItem) -> bool:
+    path = request.path.removeprefix(request.script_root) or "/"
+    return path == item.path if item.path == "/" else path == item.path or path.startswith(item.path + "/")
+
+
+def redirect_with_flash(location: str, message: str, category: str = CONFIRMATION) -> Response:
+    """Leave ``message`` for the next page and redirect to ``location``, anchored on the flash area.
+
+    Messages travel in the signed session cookie, which browsers cap at about 4 KB, so keep them to a sentence.
+    """
+    if category not in FLASH_CATEGORIES:
+        raise ValueError(f"a flash message is a confirmation or a refusal, not {category!r}")
+    flash(message, category)
+    parts = urlsplit(location)
+    if not parts.fragment:
+        location = urlunsplit(parts._replace(fragment=FLASH_ANCHOR))
+    return redirect(location, code=303)
+
+
+def init_app(app: Flask) -> None:
+    """Give every template the menu and what it needs to draw it."""
+
+    @app.context_processor
+    def layout_context() -> dict:
+        return {
+            "menu": visible_menu(),
+            "is_current": _is_current,
+            "flash_anchor": FLASH_ANCHOR,
+            "app_name": app.config.get("APP_NAME", "LibraryAssembler"),
+        }
+
+
+__all__ = [
+    "CONFIRMATION",
+    "FLASH_ANCHOR",
+    "FLASH_CATEGORIES",
+    "MENU",
+    "MenuItem",
+    "REFUSAL",
+    "init_app",
+    "is_admin",
+    "redirect_with_flash",
+    "visible_menu",
+]
