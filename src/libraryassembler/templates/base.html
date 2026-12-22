@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/water.css/water.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  {#- htmx only enhances: a fragment swap or a poll where a full reload would hurt. Every screen has to work
+      with this line removed (spec rule 4). -#}
+  <script src="{{ url_for('static', filename='vendor/htmx/htmx.min.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to the page</a>
+  <header>
+    <nav aria-label="Main menu">
+      <strong class="app-name">{{ app_name }}</strong>
+      <ul class="menu">
+        {% for item in menu %}
+        <li><a href="{{ request.script_root }}{{ item.path }}"{% if is_current(item) %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </header>
+  <main id="content">
+    {#- Messages left by the form post that redirected here. They come first, so a refusal is never below the fold,
+        and the redirect's #flash anchor brings them into view. -#}
+    <div id="{{ flash_anchor }}" class="flash-area">
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="flash flash-{{ category }}" role="{{ 'alert' if category == 'refusal' else 'status' }}">{{ message }}</p>
+      {% endfor %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

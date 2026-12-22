@@ -1,24 +1,6 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>{{ app_name }} — Home</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/water.css/water.css') }}">
-</head>
-<body>
-  <main>
-    <h1>{{ app_name }}</h1>
-    <p>Local service is running.</p>
-
-    <h2>API Endpoints</h2>
-    <ul>
-      <li><a href="{{ url_for('health.healthcheck') }}">{{ url_for('health.healthcheck') }}</a></li>
-    </ul>
-
-    <h2>Quick Start</h2>
-    <pre><code>libraryassembler init-db
-libraryassembler serve</code></pre>
-  </main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Home{% endblock %}
+{% block content %}
+<h1>{{ app_name }}</h1>
+<p>Local service is running.</p>
+{% endblock %}

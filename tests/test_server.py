@@ -76,7 +76,7 @@ def test_under_a_sub_path_a_page_comes_through_and_links_carry_the_prefix(front)
 
     assert response.status_code == 200
     assert "Local service is running." in response.text
-    assert 'href="/library/api/health"' in response.text
+    assert 'href="/library/wanted"' in response.text
 
 
 def test_under_a_sub_path_flask_routes_answer_below_it(front):
@@ -104,7 +104,7 @@ def test_a_deeper_sub_path_works_the_same(front):
     client = front("http://nas.local:8080/apps/books/")
 
     assert client.get("/apps/books/api/health").json() == {"status": "ok"}
-    assert 'href="/apps/books/api/health"' in client.get("/apps/books/").text
+    assert 'href="/apps/books/wanted"' in client.get("/apps/books/").text
 
 
 def test_flask_is_told_the_base_url(config_for):
@@ -346,7 +346,7 @@ def test_over_a_real_socket_the_sub_path_applies(running):
 
     with urllib.request.urlopen(f"{base}/library/") as page:
         assert page.status == 200
-        assert 'href="/library/api/health"' in page.read().decode()
+        assert 'href="/library/wanted"' in page.read().decode()
     with pytest.raises(urllib.error.HTTPError) as outside:
         urllib.request.urlopen(f"{base}/")
     assert outside.value.code == 404

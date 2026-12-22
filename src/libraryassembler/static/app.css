@@ -1,0 +1,48 @@
+/* LibraryAssembler's own styles, on top of the vendored water.css. Nothing here loads from another host. */
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--selection, #9e9e9e);
+}
+nav .menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+nav .menu a[aria-current="page"] {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+/* A message left by the form that redirected here: always the first thing in the page. */
+.flash-area:empty {
+  display: none;
+}
+.flash {
+  margin: 1rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 0.35rem solid var(--text-main, #363636);
+  background: var(--background, #efefef);
+}
+.flash-confirmation {
+  border-left-color: #2e7d32;
+}
+.flash-refusal {
+  border-left-color: #c62828;
+  font-weight: bold;
+}
