@@ -38,12 +38,13 @@ def fill(app, names, *, start_id=1):
         ])
 
 
-def walk(app, params_for, order_by, *, limit):
+def walk(app, params_for, order_by, *, limit, descending=False):
     """Read every page; return the names page by page."""
     pages, cursor = [], None
     while True:
         with session_scope(app) as session:
-            rows, cursor = paging.paginate(session, select(things), order_by, PageParams(limit=limit, cursor=cursor))
+            rows, cursor = paging.paginate(session, select(things), order_by, PageParams(limit=limit, cursor=cursor),
+                                           descending=descending)
             pages.append([row.name for row in rows])
         if cursor is None:
             return pages
@@ -147,6 +148,43 @@ def test_a_sort_on_a_date_pages_the_same_way(app, table):
                 break
 
     assert seen == list(range(1, 10))
+
+
+# --- newest first -------------------------------------------------------------------------------------------------
+
+
+def test_walking_newest_first_gives_every_row_once_in_reverse_order(app, table):
+    names = [f"thing {i:03}" for i in range(11)]
+    fill(app, names)
+
+    pages = walk(app, None, [things.c.added, things.c.id], limit=4, descending=True)
+
+    assert [len(page) for page in pages] == [4, 4, 3]
+    assert [name for page in pages for name in page] == list(reversed(names))
+
+
+def test_walking_newest_first_over_rows_that_share_a_moment_neither_skips_nor_repeats(app, table):
+    with session_scope(app) as session:
+        session.execute(insert(things), [{"id": i, "name": f"t{i}", "added": EPOCH} for i in range(1, 9)])
+
+    pages = walk(app, None, [things.c.added, things.c.id], limit=3, descending=True)
+
+    assert [name for page in pages for name in page] == [f"t{i}" for i in range(8, 0, -1)]
+
+
+def test_a_row_added_after_the_cursor_does_not_disturb_the_older_pages_newest_first(app, table):
+    fill(app, [f"thing {i}" for i in range(8)])
+    with session_scope(app) as session:
+        first, cursor = paging.paginate(session, select(things), [things.c.added, things.c.id],
+                                        PageParams(limit=3), descending=True)
+    fill(app, ["newcomer"], start_id=100)
+
+    with session_scope(app) as session:
+        second, _ = paging.paginate(session, select(things), [things.c.added, things.c.id],
+                                    PageParams(limit=3, cursor=cursor), descending=True)
+
+    assert [row.id for row in first] == [8, 7, 6]
+    assert [row.id for row in second] == [5, 4, 3]
 
 
 # --- the cursor ---------------------------------------------------------------------------------------------------

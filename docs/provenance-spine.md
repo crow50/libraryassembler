@@ -32,7 +32,6 @@ The shape of the spine (ADR 0003, ADR 0009, spec 4.3), as migrated in `0002_prov
 - **ADR 0003 and ADR 0008 still disagree on the entities** (AGENTS.md, Gaps found). ADR 0008 needs a provider's claim per field, a trust score per source and field, and a chosen value derived from the claims, and it keeps every provider record the nightly job reads, which ADR 0003 drops. The schema does not decide that: `entity` is generic, so `claim`, `trust_score` and the chosen value are new `EntityKind` values with `attribution` to the provider, and need no migration. Settle it in an ADR before the first claim is recorded.
 - **Where a field is "disputed" is not placed** (computed from the claims, or stored on the chosen value). Either fits `entity.attributes`.
 - **Embedded file metadata has no agent**, as ADR 0003 says: an entity with no generation. If ADR 0008's embedded-metadata source needs trust, it needs an agent for the source; `attribution` can hold it.
-- **No History reads yet.** #83.
 
 ## Recording
 
@@ -44,3 +43,11 @@ Every component writes to the spine through `provenance/recording.py` and nowher
 - **It never commits.** The record joins the transaction of the change it describes, so both are kept or both are rolled back.
 - **Secrets are refused, not trusted to the caller.** A secret setting's change is recorded as changed, with no old or new value. Any attribute or detail named like a secret (password, token, api key, credential, authorization), or holding a whole API key, raises `ValueError`.
 - **Renaming an agent is not recorded here.** An agent keeps the name it was first recorded under; what happens to a renamed member is slice 1's to decide.
+
+## History
+
+The reads pages and the API answer from the spine are in `provenance/history.py` (#83). They are service functions, read-only, newest first, paged with the API's cursor helper.
+
+- `media_history`, `copy_history` and `release_history`: what happened to it, when, and by whom ("Sam, through key agent-laptop"). A release's items carry the sentence of the reason it was rejected or blocklisted.
+- `field_origin`: where a field's current value came from (a person, a provider, the library, or the file) and the values it was derived from. A value with no generating activity is embedded file metadata, recorded as read (ADR 0003). A reverted value is skipped.
+- `activity_log`: everything, for admins, filtered by member, kind of event and date. A member filter includes what their API keys did.

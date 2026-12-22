@@ -64,18 +64,24 @@ def paginate(
     params: PageParams,
     *,
     key: Callable[[Row], Sequence[Any]] | None = None,
+    descending: bool = False,
 ) -> tuple[list[Row], str | None]:
     """Run ``statement`` for one page: the rows, and the cursor of the next page (``None`` on the last).
 
-    ``order_by`` are ascending columns, the last one unique, and ``statement`` must select them. ``key`` reads a
-    row's sort key when the rows are not plain column rows.
+    ``order_by`` are columns, the last one unique, all ascending or, with ``descending``, all descending (newest
+    first), and ``statement`` must select them. ``key`` reads a row's sort key when the rows are not plain column
+    rows.
     """
     read_key = key or (lambda row: [row._mapping[column] for column in order_by])
     if params.cursor:
         after = decode_cursor(params.cursor, len(order_by))
-        marker = tuple_(*order_by) > tuple_(*after) if len(order_by) > 1 else order_by[0] > after[0]
+        if len(order_by) > 1:
+            marker = tuple_(*order_by) < tuple_(*after) if descending else tuple_(*order_by) > tuple_(*after)
+        else:
+            marker = order_by[0] < after[0] if descending else order_by[0] > after[0]
         statement = statement.where(marker)
-    rows = list(session.execute(statement.order_by(*order_by).limit(params.limit + 1)))
+    ordering = [column.desc() for column in order_by] if descending else list(order_by)
+    rows = list(session.execute(statement.order_by(*ordering).limit(params.limit + 1)))
     if len(rows) <= params.limit:
         return rows, None
     page = rows[: params.limit]
