@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Remove {{ member.name }}{% endblock %}
+{% block content %}
+<h1>Remove {{ member.name }}?</h1>
+<p>{{ member.name }} is signed out everywhere and can no longer sign in. What they did stays in History under their
+name. This cannot be undone, but they can be added again as a new member.</p>
+<form method="post" action="{{ request.script_root }}/settings/members/{{ member.id }}/remove">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit">Remove {{ member.name }}</button>
+  <a href="{{ request.script_root }}/settings/members">Keep them</a>
+</form>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<ul>
+  <li><a href="{{ request.script_root }}/settings/members">Members</a>: who is in the household, their roles and passwords.</li>
+</ul>
+<p>The other settings pages arrive with the settings slice.</p>
+{% endblock %}

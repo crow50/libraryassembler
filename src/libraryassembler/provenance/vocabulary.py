@@ -38,6 +38,8 @@ class ActivityKind(StrEnum):
     MEMBER_ADDED = "member_added"  # also the first admin, made on the setup page
     MEMBER_ROLE_CHANGED = "member_role_changed"
     MEMBER_REMOVED = "member_removed"
+    PASSWORD_RESET = "password_reset"  # an admin, or the command line, set a member's password
+    PASSWORD_CHANGED = "password_changed"  # a member changed their own
 
 
 class ActivityOutcome(StrEnum):
