@@ -18,6 +18,11 @@ dependencies = [
 dev = [
     "pytest>=8.0",
 ]
+# The driver for PostgreSQL. ADR 0004 keeps the schema portable and CI runs the tests on both engines, but the
+# household default is SQLite, which needs nothing extra.
+postgres = [
+    "psycopg[binary]>=3.2",
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
