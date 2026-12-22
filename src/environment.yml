@@ -4,3 +4,5 @@ alembic
 uvicorn
 starlette
 a2wsgi
+spectree[pydantic]
+pydantic

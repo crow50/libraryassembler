@@ -15,9 +15,11 @@ The v1 values for the API and MCP server, settled in the grilling round on secti
 ## Requests and responses
 
 - **Paths:** `/api/v1`, the OpenAPI document at `/api/v1/openapi.json`, and the MCP server at `/mcp`, all under the base URL's sub-path. A breaking change becomes `/api/v2` beside v1.
-- **Paging:** an opaque cursor on a stable sort; 50 items by default, 200 at most.
+- **Paging:** an opaque cursor on a stable sort; 50 items by default, 200 at most. A `limit` outside 1 to 200 or a cursor the API did not issue is a bad request, not clamped. Lists sort ascending on columns that end in a unique one, and the cursor is the last item's sort key, so rows added or removed between pages cause no repeats or gaps.
 - **Rate limit:** per key, with Flask-Limiter, 120 requests a minute by default, in-memory storage (one process, ADR 0004). Going over is refused with a reason code and a `Retry-After` header. Interactive search still obeys each indexer's query limits from Prowlarr (#46). Failed keys are still slowed per client address.
 - **Errors:** a refusal is an RFC 9457 problem details response (`application/problem+json`), with the reason code and its details as extension members.
+  - A refusal is a problem document with `type` set to `urn:libraryassembler:reason:<code>`, `title` the HTTP status phrase, `status`, `detail` (the reason's sentence), `reason` (the code) and `details` (what the reason declares). The reason decides the status (`STATUS_FOR_REASON` in `api/problems.py`): a revoked or expired key is 401, a scope too small or an admin-only undo 403, the rate limit 429 with `Retry-After`, an undo whose file changed or place was taken 409, and the API switched off 503.
+  - Anything else under `/api/v1` that goes wrong (an unknown path, a wrong method, a bad query or cursor, a crash) is a problem document too, `type` `about:blank` and no `reason`. A bad request lists `errors` (`loc`, `msg`, `type`, never the input). A crash says nothing about its cause.
 - **CORS:** no CORS headers in v1, so web pages on other origins cannot call the API from a browser. Scripts, agents and MCP clients are unaffected.
 
 ## Serving and documents
