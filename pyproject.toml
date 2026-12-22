@@ -12,12 +12,19 @@ dependencies = [
     "Flask>=3.0",
     "SQLAlchemy>=2.0",
     "alembic>=1.13",
+    "uvicorn>=0.30",
+    "starlette>=0.40",
+    "a2wsgi>=1.10",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
+    "httpx2>=2.0",
 ]
+
+[project.scripts]
+libraryassembler = "libraryassembler.cli:cli"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

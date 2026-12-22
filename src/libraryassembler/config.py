@@ -61,6 +61,13 @@ class AppConfig:
     sql_echo: bool = field(default_factory=lambda: _bool_from_env(os.getenv("SQLALCHEMY_ECHO")))
     environment: str = field(default_factory=lambda: os.getenv("FLASK_ENV", os.getenv("ENVIRONMENT", "development")))
     testing: bool = field(default_factory=lambda: _bool_from_env(os.getenv("TESTING")))
+    # Where the server listens and the address households reach it at. ADR 0006 puts these in config.toml and
+    # lets no environment variable override them, so they have no environment source here: slice 2 fills them
+    # from the file. ``base_url`` may carry a sub-path ("https://home.example/library"), which then prefixes
+    # every route (see ``asgi.base_path``).
+    host: str = "127.0.0.1"
+    port: int = 8000
+    base_url: str = ""
 
     @classmethod
     def from_env(cls) -> "AppConfig":
@@ -76,6 +83,7 @@ class AppConfig:
             SQLALCHEMY_ECHO=self.sql_echo,
             ENV=self.environment,
             TESTING=self.testing,
+            BASE_URL=self.base_url,
         )
 
 

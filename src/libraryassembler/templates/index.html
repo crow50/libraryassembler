@@ -13,12 +13,12 @@
 
     <h2>API Endpoints</h2>
     <ul>
-      <li><a href="/api/health">/api/health</a></li>
+      <li><a href="{{ url_for('health.healthcheck') }}">{{ url_for('health.healthcheck') }}</a></li>
     </ul>
 
     <h2>Quick Start</h2>
-    <pre><code>flask --app src/libraryassembler/app init-db
-flask --app src/libraryassembler/app run</code></pre>
+    <pre><code>libraryassembler init-db
+libraryassembler serve</code></pre>
   </main>
 </body>
 </html>
