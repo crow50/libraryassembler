@@ -32,4 +32,15 @@ The shape of the spine (ADR 0003, ADR 0009, spec 4.3), as migrated in `0002_prov
 - **ADR 0003 and ADR 0008 still disagree on the entities** (AGENTS.md, Gaps found). ADR 0008 needs a provider's claim per field, a trust score per source and field, and a chosen value derived from the claims, and it keeps every provider record the nightly job reads, which ADR 0003 drops. The schema does not decide that: `entity` is generic, so `claim`, `trust_score` and the chosen value are new `EntityKind` values with `attribution` to the provider, and need no migration. Settle it in an ADR before the first claim is recorded.
 - **Where a field is "disputed" is not placed** (computed from the claims, or stored on the chosen value). Either fits `entity.attributes`.
 - **Embedded file metadata has no agent**, as ADR 0003 says: an entity with no generation. If ADR 0008's embedded-metadata source needs trust, it needs an agent for the source; `attribution` can hold it.
-- **No recording API and no History reads yet.** #82 and #83.
+- **No History reads yet.** #83.
+
+## Recording
+
+Every component writes to the spine through `provenance/recording.py` and nowhere else (#82).
+
+- **Who:** an `Actor` is the responsible agent and, for a program, the API key it went through (`Actor.member`, `Actor.member_through_key`, `Actor.library("scheduler")`); a `service(...)` names a provider, indexer or client that took part. Agents are created on first sight and never changed or deleted.
+- **What:** `record(...)` writes an activity that is over as soon as it happens; `start(...)` and `finish(...)` bracket one that takes time. A move starts with its `Journal`, before the file is touched, and `finish` marks the journal done or failed with the outcome. `record_settings_change`, `record_metadata_edit` and `start_move` are the shapes components use most.
+- **Why:** a `Cause` is a code from the closed list, the kind of outcome it is for, and its details; it is checked by `reasons.record`.
+- **It never commits.** The record joins the transaction of the change it describes, so both are kept or both are rolled back.
+- **Secrets are refused, not trusted to the caller.** A secret setting's change is recorded as changed, with no old or new value. Any attribute or detail named like a secret (password, token, api key, credential, authorization), or holding a whole API key, raises `ValueError`.
+- **Renaming an agent is not recorded here.** An agent keeps the name it was first recorded under; what happens to a renamed member is slice 1's to decide.
