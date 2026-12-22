@@ -60,7 +60,7 @@ def test_flask_json_routes_come_through_too(front):
     response = front().get("/api/v1/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok"
 
 
 def test_flask_answers_not_found_for_what_it_does_not_have(front):
@@ -84,7 +84,7 @@ def test_under_a_sub_path_flask_routes_answer_below_it(front):
     response = front("https://home.example/library").get("/library/api/v1/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok"
 
 
 def test_under_a_sub_path_nothing_answers_outside_it(front):
@@ -104,7 +104,7 @@ def test_the_sub_path_without_its_trailing_slash_leads_to_the_page(front):
 def test_a_deeper_sub_path_works_the_same(front):
     client = front("http://nas.local:8080/apps/books/")
 
-    assert client.get("/apps/books/api/v1/health").json() == {"status": "ok"}
+    assert client.get("/apps/books/api/v1/health").json()["status"] == "ok"
     assert 'href="/apps/books/wanted"' in client.get("/apps/books/").text
 
 
@@ -336,7 +336,7 @@ def test_over_a_real_socket_one_port_serves_pages_the_api_and_the_reserved_mcp_p
         assert page.status == 200
         assert "Local service is running." in page.read().decode()
     with urllib.request.urlopen(f"{base}/api/v1/health") as health:
-        assert json.loads(health.read()) == {"status": "ok"}
+        assert json.loads(health.read())["status"] == "ok"
     with pytest.raises(urllib.error.HTTPError) as mcp:
         urllib.request.urlopen(f"{base}/mcp")
     assert mcp.value.code == 501

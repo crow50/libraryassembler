@@ -46,3 +46,11 @@ nav .menu a[aria-current="page"] {
   border-left-color: #c62828;
   font-weight: bold;
 }
+
+/* The running version, small and last on every page. */
+.build-info {
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--selection, #9e9e9e);
+  opacity: 0.75;
+}

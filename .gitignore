@@ -33,3 +33,6 @@ env/
 ENV/
 env.bak/
 *.db
+
+# Written at build time by `python -m libraryassembler.version stamp`; never edited or committed
+src/libraryassembler/_build_info.json

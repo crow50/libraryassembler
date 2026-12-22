@@ -50,6 +50,11 @@ jobs:
         run: |
           flake8 src tests
 
+      # The running version is the commit being built, stamped at build time and never typed in.
+      - name: Stamp the version
+        run: |
+          libraryassembler stamp-version
+
       - name: Run tests
         env:
           # Which engine this leg is for. The tests fail if they end up on another one.
