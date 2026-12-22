@@ -37,14 +37,14 @@ source venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-Create the database and start the app:
+Create the database and start the server:
 
 ```bash
-flask --app libraryassembler.app init-db
-flask --app libraryassembler.app run
+libraryassembler init-db
+libraryassembler serve
 ```
 
-Then check it: `curl http://127.0.0.1:5000/api/health` answers `{"status": "ok"}`, and `http://127.0.0.1:5000/` is the landing page. The Flask development server is for development and tests; the single-process server that runs the app for a household is ticket [#77](https://github.com/crow50/libraryassembler/issues/77).
+Then check it: `curl http://127.0.0.1:8000/api/health` answers `{"status":"ok"}`, and `http://127.0.0.1:8000/` is the landing page. `serve` runs the whole app, the web pages, the API and the reserved MCP path, as one process on one port, with a single worker ([ADR 0004](docs/adr/0004-sqlite-default-portable-by-construction.md)); it refuses to start with more. The host, port and base URL are placeholders until `config.toml` exists (see below). The Flask development server (`flask --app libraryassembler.app run`) is for development and tests only.
 
 ### The data directory and configuration
 

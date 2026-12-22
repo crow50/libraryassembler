@@ -8,9 +8,9 @@ Thank you for your interest in contributing to LibraryAssembler! To ensure a smo
 Start by cloning the repository to your local machine. Use the following commands:
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/LibraryAssembler.git
+git clone https://github.com/crow50/libraryassembler.git
 # Navigate to the project directory
-cd LibraryAssembler
+cd libraryassembler
 ```
 
 ### 2. Set Up a Virtual Environment
@@ -28,9 +28,9 @@ python -m venv env
 env\Scripts\activate
 ```
 
-Then, install the required dependencies:
+Then install the package with its development tools:
 ```bash
-pip install -r requirements.txt
+pip install -e ".[dev]"
 ```
 
 ### 3. Run Tests
@@ -77,7 +77,7 @@ git push origin feature/your-feature-name
 ## Opening a Pull Request
 To merge your changes into the main project, submit a pull request:
 
-1. Navigate to the [GitHub Repository](https://github.com/yourusername/LibraryAssembler).
+1. Navigate to the [GitHub Repository](https://github.com/crow50/libraryassembler).
 2. Click on the **New Pull Request** button.
 3. Select your branch and provide a clear title and description for your pull request.
 4. Submit your pull request.
@@ -92,7 +92,7 @@ The review process ensures high-quality contributions and alignment with project
 3. **Feedback Handling:** Be prompt and responsive when addressing review comments.
 
 ### Note
-For significant changes, consider discussing them with the maintainers before you start. Use the [Discussions](https://github.com/yourusername/LibraryAssembler/discussions) or issues tracker to propose ideas early.
+For significant changes, consider discussing them with the maintainers before you start. Use the [Discussions](https://github.com/crow50/libraryassembler/discussions) or issues tracker to propose ideas early.
 
 ---
 
