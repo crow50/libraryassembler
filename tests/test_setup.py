@@ -18,7 +18,8 @@ from libraryassembler.refusal import Refusal
 from sqlalchemy import select
 
 PASSWORD = "correct horse battery staple"
-COMMON = min(passwords._common())  # a password on the list, read from it so no password is spelled out here
+# A password on the list, read from it so that none is spelled out here (Gitleaks flags a spelled-out one).
+COMMON = min(entry for entry in passwords._common() if len(entry) >= passwords.MIN_LENGTH)
 CODE_SHAPE = re.compile(r"\b[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}\b")
 
 
