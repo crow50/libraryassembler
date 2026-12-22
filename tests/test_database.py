@@ -17,7 +17,7 @@ def _create_notes_table(app):
 
 def _notes(app) -> list[str]:
     with session_scope(app) as session:
-        return list(session.execute(text("SELECT body FROM notes ORDER BY rowid")).scalars())
+        return list(session.execute(text("SELECT body FROM notes ORDER BY body")).scalars())
 
 
 def test_a_scope_commits_its_work_when_it_finishes(make_app):

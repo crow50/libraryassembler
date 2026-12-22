@@ -39,6 +39,14 @@ Before making any changes, ensure all existing tests pass. Run the following com
 pytest
 ```
 
+The tests run on SQLite by default, with nothing to set up. LibraryAssembler keeps its schema portable to PostgreSQL (ADR 0004), and CI runs the whole suite on both engines, so a change that passes locally on SQLite can still fail there. To run the suite on PostgreSQL yourself, install the driver and point the tests at a server whose user may create databases (each test makes and drops a database of its own, so use a throwaway server):
+```bash
+pip install -e ".[dev,postgres]"
+docker run -d --name la-test-pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18
+LIBRARYASSEMBLER_TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55432/postgres pytest
+```
+`LIBRARYASSEMBLER_TEST_DATABASE_URL` is read by the tests only, never by the application. Write SQL that runs on both engines: `tests/test_portability.py` fails on SQLite-only SQL such as `rowid`, `PRAGMA` or `AUTOINCREMENT`.
+
 ## Making Changes
 
 ### 1. Create a New Branch
