@@ -272,7 +272,10 @@ def test_a_key_acts_on_behalf_of_a_member_not_of_another_key(session):
         Agent(kind=AgentKind.API_KEY, reference="EfGh5678", name="two", created_at=NOW, acted_on_behalf_of=key)
 
 
-@pytest.mark.parametrize("reference", ["la_AbCd1234_" + "x" * 43, "short", "toolong123", "has space", ""])
+@pytest.mark.parametrize(
+    "reference",
+    [pytest.param("la_AbCd1234_" + "x" * 43, id="a-whole-key"), "short", "toolong123", "has space", ""],
+)
 def test_a_key_is_recorded_by_its_id_never_by_the_key(session, reference):
     member = a_member()
     session.add(Agent(kind=AgentKind.API_KEY, reference=reference, name="leaky", created_at=NOW,
