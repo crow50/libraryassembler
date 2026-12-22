@@ -9,8 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from urllib.parse import urlsplit, urlunsplit
 
-from flask import Flask, flash, redirect, request
+from flask import Flask, flash, g, make_response, redirect, render_template, request
 from werkzeug.wrappers import Response
+
+from .members.roles import Area, may
+from .refusal import Refusal
 
 #: The two kinds of message a state change can leave: it worked, or it was refused (spec section 5). A refusal
 #: says why in the sentence of a reason from the closed list (``reasons.py``), never in free text.
@@ -46,13 +49,19 @@ MENU = (
 )
 
 
-def is_admin() -> bool:
-    """The one role check behind every admin-only entry.
+def current_member():
+    """The signed-in member for this request, or ``None``. Sign-in (slice 1) puts them on ``g.member``."""
+    return g.get("member")
 
-    There are no members yet, so nobody is an admin and the admin-only entries stay hidden. Slice 1 (members and
-    roles) replaces this with the signed-in member's role; nothing else in the menu or the templates changes.
+
+def is_admin() -> bool:
+    """The one role check behind every admin-only entry: the signed-in member may act in household settings.
+
+    Nobody signed in is nobody's admin, so the admin-only entries stay hidden. The pages, the API and the menu all
+    ask ``members.roles.may``; this only finds the role of the member at the page.
     """
-    return False
+    member = current_member()
+    return member is not None and may(member.role, Area.HOUSEHOLD_SETTINGS)
 
 
 def visible_menu() -> list[MenuItem]:
@@ -79,6 +88,11 @@ def redirect_with_flash(location: str, message: str, category: str = CONFIRMATIO
     return redirect(location, code=303)
 
 
+def page_refusal(refusal: Refusal) -> Response:
+    """Say a refusal as a page, with its sentence and the status its reason has. For a route that did not catch it."""
+    return make_response(render_template("refusal.html", refusal=refusal), refusal.status)
+
+
 def init_app(app: Flask) -> None:
     """Give every template the menu and what it needs to draw it."""
 
@@ -99,8 +113,10 @@ __all__ = [
     "MENU",
     "MenuItem",
     "REFUSAL",
+    "current_member",
     "init_app",
     "is_admin",
+    "page_refusal",
     "redirect_with_flash",
     "visible_menu",
 ]

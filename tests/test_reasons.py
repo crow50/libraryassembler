@@ -124,6 +124,7 @@ EXPECTED = {
     Outcome.API: [
         "api_key_revoked", "api_key_expired", "api_scope_too_small", "api_switched_off", "api_rate_limited",
     ],
+    Outcome.ACCOUNT: ["role_admin_only", "member_last_admin", "member_name_taken", "member_name_invalid"],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }
 

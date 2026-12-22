@@ -14,7 +14,7 @@ from typing import Any
 from flask import Flask, Response, request
 from werkzeug.exceptions import HTTPException
 
-from .. import reasons
+from ..refusal import STATUS_FOR_REASON, Refusal
 from .spec import PREFIX
 
 CONTENT_TYPE = "application/problem+json"
@@ -22,36 +22,13 @@ CONTENT_TYPE = "application/problem+json"
 #: Headers of an HTTP error that mean something to a client (a 405 says which methods are allowed).
 _CARRIED_HEADERS = {"Allow", "Retry-After", "WWW-Authenticate"}
 
-#: The HTTP status a reason is refused with. Only reasons an API call can meet are here; a route that refuses with
-#: any other reason must say its status.
-STATUS_FOR_REASON: Mapping[str, int] = {
-    "api_key_revoked": 401,
-    "api_key_expired": 401,
-    "api_scope_too_small": 403,
-    "api_switched_off": 503,
-    "api_rate_limited": 429,
-    "undo_admin_only": 403,
-    "undo_file_changed": 409,
-    "undo_place_taken": 409,
-}
 
-
-class ApiRefusal(Exception):
+class ApiRefusal(Refusal):
     """Refuse the request, with a reason from the closed list.
 
-    Raise it from a route or a service; the handler turns it into the problem document. An unknown code, a detail
-    the reason does not declare or a missing one fails here, where it is written, not when a client reads it.
+    Raise it from a route or a service; the handler turns it into the problem document. A plain ``Refusal`` raised by
+    a service is answered the same way.
     """
-
-    def __init__(self, code: str, details: Mapping[str, Any] | None = None, *, status: int | None = None) -> None:
-        reason = reasons.get(code)
-        self.code = code
-        self.details = reason.prepare(details)
-        self.detail = reason.say(self.details)
-        self.status = status if status is not None else STATUS_FOR_REASON.get(code)
-        if self.status is None:
-            raise ValueError(f"reason {code!r} has no HTTP status in STATUS_FOR_REASON; pass status=")
-        super().__init__(self.detail)
 
 
 class InvalidRequest(Exception):
@@ -104,8 +81,12 @@ def validation_errors(errors: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 def init_app(app: Flask) -> None:
-    @app.errorhandler(ApiRefusal)
-    def refusal(error: ApiRefusal) -> Response:
+    @app.errorhandler(Refusal)
+    def refusal(error: Refusal):
+        if not isinstance(error, ApiRefusal) and not _is_api_request():
+            from ..ui import page_refusal  # a page, not the API: said as a page (imported here, ui is above api)
+
+            return page_refusal(error)
         headers = {}
         if error.code == "api_rate_limited":
             headers["Retry-After"] = str(int(error.details["retry_after"]))

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Not done{% endblock %}
+{% block content %}
+<h1>Not done</h1>
+<p class="flash flash-refusal" role="alert">{{ refusal.detail }}</p>
+<p><a href="{{ request.script_root }}/">Back to the library</a></p>
+{% endblock %}

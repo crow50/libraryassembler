@@ -4,7 +4,7 @@ from __future__ import annotations
 import click
 from flask import Flask
 
-from . import api
+from . import api, members
 from .config import AppConfig
 from .database import init_app as init_database, init_db
 from .routes import register_blueprints
@@ -24,6 +24,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
     from . import version  # imported here so `python -m libraryassembler.version` runs without a warning
 
     version.init_app(app)
+    members.init_app(app)
     api.init_app(app)
     register_blueprints(app)
 

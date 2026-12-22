@@ -40,6 +40,7 @@ class Outcome(StrEnum):
     INGESTION_ITEM_FAILED = "ingestion_item_failed"  # one item of an arrival that could not be organized
     REFUSED_UNDO = "refused_undo"  # an undo that was not done
     API = "api"  # an API or MCP call that was refused
+    ACCOUNT = "account"  # a member, role, sign-in, password or API-key action that was refused (spec 4.1, 4.15)
     MANUAL = "manual"  # something a member decided by hand
 
 
@@ -316,6 +317,16 @@ _REASONS = [
     _reason("api_rate_limited", {OUT.API}, [Detail("limit", N), Detail("window", U), Detail("retry_after", U)],
             "The API key made more than {limit} requests in {window}; try again in {retry_after}."),
 
+    # Members, roles and sign-in (4.1). Not in section 7's list: slice 1 adds them, as the module's note says.
+    _reason("role_admin_only", {OUT.ACCOUNT}, [Detail("area")],
+            "Only an admin may change {area}."),
+    _reason("member_last_admin", {OUT.ACCOUNT}, [Detail("member"), Detail("action")],
+            "{member} is the last admin and cannot be {action}. Make another member an admin first."),
+    _reason("member_name_taken", {OUT.ACCOUNT}, [Detail("name")],
+            "There is already a member called “{name}”."),
+    _reason("member_name_invalid", {OUT.ACCOUNT}, [Detail("problem")],
+            "A member's name {problem}."),
+
     # Manual (4.6)
     _reason("manual_blocked_by_member", {OUT.MANUAL, OUT.BLOCKLISTED},
             [Detail("member"), Detail("note", T, optional=True, max_length=QUOTE_LENGTH)],
@@ -376,7 +387,7 @@ def render_markdown() -> str:
         "",
         "The closed list of reasons from section 7 of the v1 spec ([#69](https://github.com/crow50/libraryassembler/"
         "issues/69)), with the code names fixed in slice 0 ([#78](https://github.com/crow50/libraryassembler/"
-        "issues/78)). Each reason is recorded on the provenance spine as its code plus the details it declares, and "
+        "issues/78)), and the account group that slice 1 adds for members, roles, sign-in and API keys. Each reason is recorded on the provenance spine as its code plus the details it declares, and "
         "the sentence is built when shown. The API carries the code and its details in a refusal "
         "(docs/api.md).",
         "",

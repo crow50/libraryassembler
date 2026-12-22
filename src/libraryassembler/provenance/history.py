@@ -168,6 +168,14 @@ def release_history(session: Session, release_id: str, params: PageParams | None
     return _page(session, _touching([(EntityKind.RELEASE, release_id)]), params or PageParams())
 
 
+def member_history(session: Session, member_id: int | str, params: PageParams | None = None) -> Page:
+    """What happened to a member, newest first: added, made an admin or a plain member, removed.
+
+    It answers for a removed member too, by the name they had, because the spine keeps the agent and the entities.
+    """
+    return _page(session, _touching([(EntityKind.MEMBER, str(member_id))]), params or PageParams())
+
+
 def activity_log(
     session: Session,
     *,
@@ -273,5 +281,6 @@ __all__ = [
     "copy_history",
     "field_origin",
     "media_history",
+    "member_history",
     "release_history",
 ]

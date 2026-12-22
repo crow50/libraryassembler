@@ -35,6 +35,9 @@ class ActivityKind(StrEnum):
     UNDO = "undo"
     SETTINGS_CHANGE = "settings_change"
     FOLLOW_WANT = "follow_want"
+    MEMBER_ADDED = "member_added"  # also the first admin, made on the setup page
+    MEMBER_ROLE_CHANGED = "member_role_changed"
+    MEMBER_REMOVED = "member_removed"
 
 
 class ActivityOutcome(StrEnum):
@@ -78,6 +81,7 @@ class EntityKind(StrEnum):
     FIELD_VALUE = "field_value"  # one field of one media, versioned; superseded values are kept
     RELEASE = "release"  # a snapshot of an indexer's candidate when it was seen
     SETTING = "setting"
+    MEMBER = "member"  # a household member as they were then (name and role); each change is a new version
 
 
 class JournalMethod(StrEnum):

@@ -8,7 +8,7 @@ The shape of the spine (ADR 0003, ADR 0009, spec 4.3), as migrated in `0002_prov
 |---|---|---|
 | `agent` | Agent | `kind` (member, library, service, api_key), `reference` (the stable id inside the kind: a member's id, a component or service name, an API key's 8-character id), `name` as shown in History, `acted_on_behalf_of_id`, `created_at`. Unique on kind and reference. |
 | `activity` | Activity | `kind`, `started_at`, `ended_at`, `outcome` (pending, succeeded, failed, rejected, refused), `through` (web, api, mcp, cli, background), `reason_code` and `reason_details` (from the closed list in `reasons.py`), `invalidated_by_id` (the undo). |
-| `entity` | Entity | `kind` (media, copy, part, field_value, release, setting), `subject_id` (the thing's own id, as text), `attributes` (JSON: what was recorded as it was then), `created_at`, `generated_by_id`, `invalidated_by_id`. |
+| `entity` | Entity | `kind` (media, copy, part, field_value, release, setting, member), `subject_id` (the thing's own id, as text), `attributes` (JSON: what was recorded as it was then), `created_at`, `generated_by_id`, `invalidated_by_id`. |
 | `association` | wasAssociatedWith | activity, agent and `role` (responsible, delegate, service). |
 | `usage` | used | activity and entity. |
 | `derivation` | wasDerivedFrom | generated entity, used entity, and the activity if known. |
@@ -42,7 +42,8 @@ Every component writes to the spine through `provenance/recording.py` and nowher
 - **Why:** a `Cause` is a code from the closed list, the kind of outcome it is for, and its details; it is checked by `reasons.record`.
 - **It never commits.** The record joins the transaction of the change it describes, so both are kept or both are rolled back.
 - **Secrets are refused, not trusted to the caller.** A secret setting's change is recorded as changed, with no old or new value. Any attribute or detail named like a secret (password, token, api key, credential, authorization), or holding a whole API key, raises `ValueError`.
-- **Renaming an agent is not recorded here.** An agent keeps the name it was first recorded under; what happens to a renamed member is slice 1's to decide.
+- **Renaming an agent is not recorded here.** An agent keeps the name it was first recorded under. Members cannot be renamed in v1 (slice 1), so the question does not arise; a removed member's name is taken again only by a new member with a new id.
+- **Members are entities too (slice 1).** Adding a member, changing their role and removing them each record a `member` entity (name, role, removed) derived from the member's previous version, so `history.member_history` can answer for a member who is gone. No password or hash is ever recorded.
 
 ## History
 
