@@ -54,6 +54,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `setup_code_invalid` | account | none | The setup code is not right, or it has been used. Look at the console the server was started from; each start prints a new one. |
 | `setup_closed` | account | none | The library already has an admin, so first-run setup is closed. |
 | `sign_in_refused` | account | none | The name or the password is not right. |
+| `attempts_slowed` | api, account | `retry_after` (duration) | Too many failed attempts. Try again in {retry_after}. |
 | `csrf_refused` | account | none | The form could not be checked: its security token was missing or out of date. Reload the page and try again. |
 | `api_key_missing` | api | none | This call needs an API key in the Authorization header. The API does not accept a signed-in browser session or a proxy header. |
 | `manual_blocked_by_member` | blocklisted, manual | `member` (text), `note` (text, optional) | {member} blocked this release.[[ Note: “{note}”.]] |

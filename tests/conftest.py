@@ -83,8 +83,8 @@ def expected_database() -> str:
 FAST_HASHING = {"time_cost": 1, "memory_cost": 8, "parallelism": 1}
 
 
-def _config(database_url: str) -> AppConfig:
-    return AppConfig(database_url=database_url, testing=True, sql_echo=False, secret_key="test-secret")
+def _config(database_url: str, **overrides) -> AppConfig:
+    return AppConfig(database_url=database_url, testing=True, sql_echo=False, secret_key="test-secret", **overrides)
 
 
 @pytest.fixture
@@ -109,8 +109,8 @@ def make_app(new_database_url):
     """
     built: list[Flask] = []
 
-    def _make(name: str = "isolated") -> Flask:
-        app = create_app(_config(new_database_url(name)))
+    def _make(name: str = "isolated", **overrides) -> Flask:
+        app = create_app(_config(new_database_url(name), **overrides))
         app.config["PASSWORD_HASH_PARAMS"] = FAST_HASHING
         built.append(app)
         return app
@@ -153,12 +153,22 @@ PASSWORD = "correct horse battery staple"
 
 
 @pytest.fixture
-def ready_app(make_app):
+def make_ready_app(make_app):
+    """Build apps on a migrated database, with any configuration: ``make_ready_app(trusted_proxies=("10.0.0.5",))``."""
+
+    def _make(name: str = "ready", **overrides) -> Flask:
+        app = make_app(name, **overrides)
+        with app.app_context():
+            init_db()
+        return app
+
+    return _make
+
+
+@pytest.fixture
+def ready_app(make_ready_app):
     """An app on a migrated database with no application context left open, as a running server has."""
-    app = make_app("ready")
-    with app.app_context():
-        init_db()
-    return app
+    return make_ready_app()
 
 
 @pytest.fixture

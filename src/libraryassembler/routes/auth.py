@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, g, redirect, render_template, request
 
 from ..database import get_session
-from ..members import auth, sessions, setup
+from ..members import auth, sessions, setup, web
 from ..refusal import Refusal
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
 
@@ -31,7 +31,8 @@ def sign_in():
 def sign_in_submit():
     """Check the name and password; on success start the session, else say so on the form again."""
     try:
-        member = auth.sign_in(get_session(), request.form.get("name", ""), request.form.get("password", ""))
+        member = auth.sign_in(get_session(), request.form.get("name", ""), request.form.get("password", ""),
+                              address=web.client_address())
     except Refusal as refusal:
         return redirect_with_flash(request.script_root + "/sign-in", refusal.detail, REFUSAL)
     sessions.start(member, remember=request.form.get("remember") == "on")

@@ -88,7 +88,7 @@ def init_app(app: Flask) -> None:
 
             return page_refusal(error)
         headers = {}
-        if error.code == "api_rate_limited":
+        if error.code in ("api_rate_limited", "attempts_slowed"):
             headers["Retry-After"] = str(int(error.details["retry_after"]))
         if error.status == 401:
             headers["WWW-Authenticate"] = "Bearer"

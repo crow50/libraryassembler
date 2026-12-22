@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from urllib.parse import urlencode
 
-from flask import Flask, g, redirect, request
+from flask import Flask, current_app, g, redirect, request
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from ..api.problems import ApiRefusal
@@ -17,11 +17,17 @@ from ..api.spec import PREFIX
 from ..database import get_session
 from ..refusal import Refusal
 from ..ui import page_refusal
-from . import sessions
+from . import proxies, sessions
 
 
 def is_api_request() -> bool:
     return request.path == PREFIX or request.path.startswith(PREFIX + "/")
+
+
+def client_address() -> str:
+    """The address of whoever is making this request: the proxy's forwarded one only when a listed proxy sent it."""
+    return proxies.client_address(request.remote_addr, request.headers.get("X-Forwarded-For"),
+                                  current_app.config["TRUSTED_PROXIES"])
 
 
 def token_exempt(view: Callable) -> Callable:
@@ -69,4 +75,4 @@ def _sign_in_url() -> str:
     return f"{request.script_root}/sign-in" + (f"?{urlencode(query)}" if query else "")
 
 
-__all__ = ["init_app", "is_api_request"]
+__all__ = ["client_address", "init_app", "is_api_request", "token_exempt"]
