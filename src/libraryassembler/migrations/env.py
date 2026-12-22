@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from alembic import context
 
+from libraryassembler import provenance  # noqa: F401  (importing the models puts their tables on Base.metadata)
 from libraryassembler.database import Base
 
 target_metadata = Base.metadata

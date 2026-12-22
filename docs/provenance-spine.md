@@ -1,0 +1,35 @@
+# The provenance spine: schema decisions
+
+The shape of the spine (ADR 0003, ADR 0009, spec 4.3), as migrated in `0002_provenance_spine` and modelled in `src/libraryassembler/provenance/`. The tables are the source of truth for provenance; a PROV document would be a projection of them (AGENTS.md). Vocabulary is W3C PROV-DM.
+
+## Tables
+
+| Table | PROV | Holds |
+|---|---|---|
+| `agent` | Agent | `kind` (member, library, service, api_key), `reference` (the stable id inside the kind: a member's id, a component or service name, an API key's 8-character id), `name` as shown in History, `acted_on_behalf_of_id`, `created_at`. Unique on kind and reference. |
+| `activity` | Activity | `kind`, `started_at`, `ended_at`, `outcome` (pending, succeeded, failed, rejected, refused), `through` (web, api, mcp, cli, background), `reason_code` and `reason_details` (from the closed list in `reasons.py`), `invalidated_by_id` (the undo). |
+| `entity` | Entity | `kind` (media, copy, part, field_value, release, setting), `subject_id` (the thing's own id, as text), `attributes` (JSON: what was recorded as it was then), `created_at`, `generated_by_id`, `invalidated_by_id`. |
+| `association` | wasAssociatedWith | activity, agent and `role` (responsible, delegate, service). |
+| `usage` | used | activity and entity. |
+| `derivation` | wasDerivedFrom | generated entity, used entity, and the activity if known. |
+| `attribution` | wasAttributedTo | entity and agent. |
+| `journal_entry` | (detail of a move) | one per move activity: source, destination, temporary path, method (rename, hardlink, copy), expected size, content hash (SHA-256 hex), state (intended, done, failed). |
+
+## Decisions
+
+- **Relations with at most one are columns, the rest are tables.** An entity has at most one generation and one invalidation, an agent at most one delegation, an activity at most one undo, so those are columns. Association, usage, derivation and attribution are many-to-many, so they are tables. There is one write path for each fact.
+- **Delegation is on the agent.** A key's software agent acts on behalf of one member for its whole life. The database enforces it: an `api_key` agent must name a member, and no other kind may. The model also refuses a delegate that is not a member, and a `reference` that is not an 8-character key id, so the key itself can never be stored there. Removing a member removes nothing: foreign keys restrict, and the agent row keeps the name.
+- **The key's responsibility is two associations.** An API call records the member as `responsible` and the key's agent as `delegate`, and `through` is `api`. History reads "by Sam, through key agent-laptop" from those.
+- **Background work needs a fifth way.** ADR 0009 lists web, api, mcp and cli. The nightly job and the pollers are made through none of them, so `through` also has `background`, credited to a `library` agent as `responsible`.
+- **The closed sets are in code, not in the database.** Kinds, outcomes, roles and methods are checked by the models against `provenance/vocabulary.py`, and the database has no CHECK on them, so adding one is a code change and never a migration. Reason codes are the same (`reasons.py`). The database does enforce what is structural: delegation, time order, no self-reference, details only with a reason, and foreign keys on both engines (SQLite is told to).
+- **Entities are generic, linked by id.** An entity row stands for a thing and says what was recorded about it; the thing's own table (media, copy, part) comes with its slice. `subject_id` is text so any id fits. A superseded value is a new entity derived from the old one, never an overwrite.
+- **Times are UTC on both engines.** `UTCDateTime` refuses a naive datetime and returns aware UTC, because SQLite would otherwise drop the zone that PostgreSQL keeps.
+- **Constraint names follow one convention** (`pk_`, `fk_`, `uq_`, `ck_`, `ix_` plus table and columns), set before the first table, so a later migration can find and drop any of them.
+- **Everything is kept forever.** There are no deletes and no cascades. Volume is on the order of a million small rows at household scale (ADR 0003).
+
+## Not decided here
+
+- **ADR 0003 and ADR 0008 still disagree on the entities** (AGENTS.md, Gaps found). ADR 0008 needs a provider's claim per field, a trust score per source and field, and a chosen value derived from the claims, and it keeps every provider record the nightly job reads, which ADR 0003 drops. The schema does not decide that: `entity` is generic, so `claim`, `trust_score` and the chosen value are new `EntityKind` values with `attribution` to the provider, and need no migration. Settle it in an ADR before the first claim is recorded.
+- **Where a field is "disputed" is not placed** (computed from the claims, or stored on the chosen value). Either fits `entity.attributes`.
+- **Embedded file metadata has no agent**, as ADR 0003 says: an entity with no generation. If ADR 0008's embedded-metadata source needs trust, it needs an agent for the source; `attribution` can hold it.
+- **No recording API and no History reads yet.** #82 and #83.

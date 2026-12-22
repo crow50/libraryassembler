@@ -31,7 +31,10 @@ SQLITE_ONLY = {
     ),
     "SQLite dialect import": re.compile(r"dialects(\.|\s+import\s+)sqlite|sqlalchemy\.dialects import sqlite"),
 }
-ALLOWED: dict[str, set[str]] = {}  # relative path -> names from SQLITE_ONLY that file may use
+ALLOWED: dict[str, set[str]] = {
+    # SQLite needs foreign keys switched on for each connection; PostgreSQL always enforces them.
+    "src/libraryassembler/database.py": {"PRAGMA statement"},
+}  # relative path -> names from SQLITE_ONLY that file may use
 
 
 def _checked_files() -> list[Path]:
