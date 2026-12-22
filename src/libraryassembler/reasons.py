@@ -387,7 +387,8 @@ def render_markdown() -> str:
         "",
         "The closed list of reasons from section 7 of the v1 spec ([#69](https://github.com/crow50/libraryassembler/"
         "issues/69)), with the code names fixed in slice 0 ([#78](https://github.com/crow50/libraryassembler/"
-        "issues/78)), and the account group that slice 1 adds for members, roles, sign-in and API keys. Each reason is recorded on the provenance spine as its code plus the details it declares, and "
+        "issues/78)), and the account group that slice 1 adds for members, roles, sign-in and API keys. "
+        "Each reason is recorded on the provenance spine as its code plus the details it declares, and "
         "the sentence is built when shown. The API carries the code and its details in a refusal "
         "(docs/api.md).",
         "",
