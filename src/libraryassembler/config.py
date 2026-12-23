@@ -75,9 +75,13 @@ class AppConfig:
     # as "10.0.0.0/24". ADR 0006 puts them in config.toml; until slice 2 reads that file, this is the only way to set
     # them, and nothing outside the code can. A bad entry stops startup and names itself.
     trusted_proxies: tuple[str, ...] = ()
+    # The header a trusted proxy (Authelia, Authentik) puts the signed-in username in. Used only when
+    # ``trusted_proxies`` is not empty, so the household's default is off (spec 4.1 and section 8).
+    proxy_header: str = "Remote-User"
 
     def __post_init__(self) -> None:
         proxies.parse(self.trusted_proxies)
+        proxies.check_header_name(self.proxy_header)
 
     @classmethod
     def from_env(cls) -> "AppConfig":
@@ -95,6 +99,7 @@ class AppConfig:
             TESTING=self.testing,
             BASE_URL=self.base_url,
             TRUSTED_PROXIES=proxies.parse(self.trusted_proxies),
+            PROXY_HEADER=self.proxy_header,
             # The session cookie (spec 4.1): not readable by scripts, not sent along with another site's forms, and
             # secure when the household serves the library over https. Its name is the library's own, because the
             # household's proxy may put several apps on one host and cookies are shared across paths.

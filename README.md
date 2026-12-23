@@ -54,6 +54,10 @@ The app keeps its state in one **data directory**: `$LIBRARYASSEMBLER_HOME` if s
 
 Startup configuration is decided to live in a `config.toml` at the root of the data directory, written once and never rewritten, with household settings held in the database ([ADR 0006](docs/adr/0006-settings-in-one-place-secrets-in-the-database.md)). That file is not implemented yet (it belongs to slice 2 of the spec). Until then the app reads a few environment variables (`DATABASE_URL`, `SECRET_KEY`, `LIBRARYASSEMBLER_HOME`, and others listed in `src/libraryassembler/config.py`); they are a stopgap, not the design.
 
+### Signing in through a proxy (optional)
+
+If the household runs Authelia or Authentik in front of the library, the proxy can sign members in: it names the username in a header (`Remote-User` by default), and the library signs in the member of that name. It is off until proxy addresses are listed (`trusted_proxies`, with `proxy_header` for another header name), it believes the header only from those addresses, it never creates a member, and it never signs in an API call. Every member keeps a password too. Signing out of the library does not sign you out of the proxy: you are signed in again on the next page. Until `config.toml` exists (slice 2) these two settings can only be set in code, in `AppConfig`.
+
 ### Tests and lint
 
 ```bash
