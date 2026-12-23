@@ -49,6 +49,8 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `member_last_admin` | account | `member` (text), `action` (text) | {member} is the last admin and cannot be {action}. Make another member an admin first. |
 | `member_name_taken` | account | `name` (text) | There is already a member called “{name}”. |
 | `member_name_invalid` | account | `problem` (text) | A member's name {problem}. |
+| `api_key_label_invalid` | account | `problem` (text) | An API key's label {problem}. |
+| `api_key_choice_invalid` | account | `field` (text) | The {field} chosen for the key is not one of the choices. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |
@@ -58,6 +60,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `proxy_member_unknown` | account | `name` (text) | The proxy signed in “{name}”, who is not a member of this household. Ask an admin to add them. |
 | `attempts_slowed` | api, account | `retry_after` (duration) | Too many failed attempts. Try again in {retry_after}. |
 | `csrf_refused` | account | none | The form could not be checked: its security token was missing or out of date. Reload the page and try again. |
+| `api_key_invalid` | api | none | The API key was not recognised. Send the whole key, starting with la_, as a Bearer token in the Authorization header. |
 | `api_key_missing` | api | none | This call needs an API key in the Authorization header. The API does not accept a signed-in browser session or a proxy header. |
 | `manual_blocked_by_member` | blocklisted, manual | `member` (text), `note` (text, optional) | {member} blocked this release.[[ Note: “{note}”.]] |
 | `manual_block_removed` | manual | `member` (text) | {member} removed this release from the blocklist. |

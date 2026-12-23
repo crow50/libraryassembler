@@ -27,8 +27,59 @@
   <p><button type="submit">Sign out everywhere</button></p>
 </form>
 
-<h2>API keys</h2>
-<div id="api-keys">
-  <p>Keys let a script or an agent act as you. Creating them is not available in this version yet.</p>
+<h2 id="api-keys">API keys</h2>
+{% if new_key %}
+<div class="new-key" role="status">
+  <p><strong>Copy this key now.</strong> It is shown once and cannot be shown again; the library keeps only a
+  hash of it.</p>
+  <p><code id="new-key" class="key">{{ new_key }}</code></p>
 </div>
+{% endif %}
+<p>A key lets a script or an agent act as you, with your role at the moment it is used. A read-only key can only
+read. Send it as <code>Authorization: Bearer &lt;key&gt;</code>. See <code>/api/v1/openapi.json</code>.</p>
+{% if keys %}
+<table>
+  <thead><tr><th>Label</th><th>Key id</th><th>Scope</th><th>Last used</th><th>Expires</th><th></th></tr></thead>
+  <tbody>
+  {% for key in keys %}
+  <tr>
+    <td>{{ key.label }}</td>
+    <td><code>{{ key.key_id }}</code></td>
+    <td>{{ key.scope.value|replace("_", "-") }}</td>
+    <td>{% if key.last_used_at %}{{ key.last_used_at.strftime("%Y-%m-%d") }}{% else %}never{% endif %}{% if key.stale %} <strong>(unused for 90 days)</strong>{% endif %}</td>
+    <td>{% if key.expires_at %}{{ key.expires_at.strftime("%Y-%m-%d") }}{% else %}never{% endif %}</td>
+    <td>
+      {% if key.state == "active" %}
+      <form class="inline-form" method="post" action="{{ request.script_root }}/account/keys/{{ key.pk }}/revoke">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Revoke</button>
+      </form>
+      {% else %}{{ key.state }}{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>You have no keys.</p>
+{% endif %}
+<h3>Make a key</h3>
+<form method="post" action="{{ request.script_root }}/account/keys">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p><label for="key-label">Label</label> <input id="key-label" name="label" type="text" maxlength="100" required>
+    <small>What it is for, such as agent-laptop. It is what History shows.</small></p>
+  <p>
+    <label for="key-scope">Scope</label>
+    <select id="key-scope" name="scope">
+      {% for scope in scopes %}<option value="{{ scope.value }}">{{ scope.value|replace("_", "-") }}</option>{% endfor %}
+    </select>
+  </p>
+  <p>
+    <label for="key-expiry">Expires</label>
+    <select id="key-expiry" name="expiry">
+      {% for expiry in expiries|reverse %}<option value="{{ expiry }}">{{ {"30d": "after 30 days", "90d": "after 90 days", "1y": "after a year", "never": "never"}[expiry] }}</option>{% endfor %}
+    </select>
+  </p>
+  <p><button type="submit">Make a key</button></p>
+</form>
 {% endblock %}

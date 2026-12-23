@@ -72,6 +72,17 @@ ul.members li {
   margin: 0.25rem 0;
 }
 
+.new-key {
+  margin: 1rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 0.35rem solid #2e7d32;
+  background: var(--background, #efefef);
+}
+.key {
+  word-break: break-all;
+  user-select: all;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

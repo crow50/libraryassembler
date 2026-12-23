@@ -5,7 +5,7 @@ from alembic import context
 
 # Importing the models puts their tables on Base.metadata.
 from libraryassembler import members, provenance  # noqa: F401
-from libraryassembler.members import throttle  # noqa: F401
+from libraryassembler.members import keys, throttle  # noqa: F401
 from libraryassembler.database import Base
 
 target_metadata = Base.metadata

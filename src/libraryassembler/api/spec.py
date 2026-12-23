@@ -30,7 +30,32 @@ def _refuse_bad_response(request: Any, response: Any, error: Exception | None, i
         raise RuntimeError(f"a response did not match its model: {adapter.validation_errors(error)}")
 
 
-spec = SpecTree(
+class _LibrarySpec(SpecTree):
+    """SpecTree that can build its document more than once.
+
+    Spectree lifts a model's nested ``$defs`` into the document's components by *deleting* them from its cached
+    schema, so the first application built in a process gets the nested models and every later one loses them, and
+    its document points at definitions that are not there. Every test builds an application, and so would a restart
+    that built two. This reads the definitions without deleting them and leaves them out of the copy it returns.
+    """
+
+    def _get_model_definitions(self) -> dict[str, Any]:
+        definitions: dict[str, Any] = {}
+        for name, schema in self.models.items():
+            for key, value in schema.get("$defs", {}).items():
+                definitions.setdefault(self.nested_naming_strategy(name, key), value)
+        return definitions
+
+    def _generate_spec(self) -> dict[str, Any]:
+        document = super()._generate_spec()
+        schemas = document.get("components", {}).get("schemas", {})
+        for name, schema in list(schemas.items()):
+            if "$defs" in schema:
+                schemas[name] = {key: value for key, value in schema.items() if key != "$defs"}
+        return document
+
+
+spec = _LibrarySpec(
     "flask",
     title="LibraryAssembler API",
     version="v1",

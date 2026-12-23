@@ -41,6 +41,8 @@ class ActivityKind(StrEnum):
     PASSWORD_RESET = "password_reset"  # an admin, or the command line, set a member's password
     PASSWORD_CHANGED = "password_changed"  # a member changed their own
     SIGNED_OUT_EVERYWHERE = "signed_out_everywhere"  # a member ended every session of their own
+    API_KEY_CREATED = "api_key_created"
+    API_KEY_REVOKED = "api_key_revoked"  # by its member, by an admin, or voided with a member's removal or reset
 
 
 class ActivityOutcome(StrEnum):
@@ -85,6 +87,7 @@ class EntityKind(StrEnum):
     RELEASE = "release"  # a snapshot of an indexer's candidate when it was seen
     SETTING = "setting"
     MEMBER = "member"  # a household member as they were then (name and role); each change is a new version
+    API_KEY = "api_key"  # a key as it was then, by its id: label, scope, expiry, revoked. Never the key itself
 
 
 class JournalMethod(StrEnum):

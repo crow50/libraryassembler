@@ -9,16 +9,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from urllib.parse import urlencode
 
-from flask import Flask, current_app, g, redirect, request
+from flask import Flask, current_app, g, redirect, request, session
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
-from ..api.problems import ApiRefusal
 from ..api.spec import PREFIX
 from ..database import get_session
 from ..provenance.vocabulary import Through
 from ..refusal import Refusal
 from ..ui import page_refusal
-from . import proxies, service, sessions
+from . import keys, proxies, service, sessions
 from .models import Member
 from .service import Acting
 
@@ -28,8 +27,31 @@ def is_api_request() -> bool:
 
 
 def acting() -> Acting:
-    """Who is making this request: the signed-in member, at a page. Only for a route that is not public."""
+    """Who is making this request: the signed-in member at a page, or the key's member through the API.
+
+    For a route that is not public. Through a key it is the member who answers, and the key's label the software
+    agent acting for them (``provenance/recording.py``).
+    """
+    if g.get("api_key") is not None:
+        return Acting.of(g.member, through=Through.API, key=g.api_key.recorded_key)
     return Acting.of(g.member, through=Through.WEB)
+
+
+def current_key() -> keys.Authenticated:
+    """The key this API call came through. Only for an API route that is not public."""
+    return g.api_key
+
+
+def hold_new_key(key: str) -> None:
+    """Keep a key just made for its one showing on the page the form redirects to (see ``keys.Reveals``)."""
+    token = current_app.extensions[keys.REVEALS_KEY].put(g.member.id, key)
+    session["new_key"] = token
+
+
+def take_new_key() -> str | None:
+    """The key this member just made, once. Reading it spends it."""
+    token = session.pop("new_key", None)
+    return current_app.extensions[keys.REVEALS_KEY].take(token, g.member.id)
 
 
 def keep_signed_in(member: Member) -> None:
@@ -71,9 +93,10 @@ def init_app(app: Flask) -> CSRFProtect:
         view = app.view_functions.get(request.endpoint) if request.endpoint else None
         if request.endpoint == "static":
             return None  # the package's own styles and scripts, which the sign-in page needs too
+        g.api_key = None
         if is_api_request():
             if view is not None and not sessions.is_public(view):
-                raise ApiRefusal("api_key_missing")
+                _authenticate_api_call()
             return None
         if request.method in app.config["WTF_CSRF_METHODS"] and not getattr(view, "token_exempt", False):
             csrf.protect()
@@ -86,6 +109,16 @@ def init_app(app: Flask) -> CSRFProtect:
         return None
 
     return csrf
+
+
+def _authenticate_api_call() -> None:
+    """Know who an API call is made as from its key, and nothing else: not the session cookie, not the proxy header.
+
+    The member is the key's, with their role as it is now. A read-only key may only read.
+    """
+    auth = keys.authenticate(get_session(), request.headers.get("Authorization"), client_address())
+    g.api_key, g.member = auth, auth.member
+    keys.require_scope(auth, request.method)
 
 
 def _sign_in_through_proxy(view):
@@ -118,4 +151,5 @@ def _sign_in_url() -> str:
     return f"{request.script_root}/sign-in" + (f"?{urlencode(query)}" if query else "")
 
 
-__all__ = ["acting", "client_address", "keep_signed_in", "init_app", "is_api_request", "token_exempt"]
+__all__ = ["acting", "client_address", "current_key", "hold_new_key", "init_app", "is_api_request", "keep_signed_in",
+           "take_new_key", "token_exempt"]

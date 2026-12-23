@@ -322,11 +322,11 @@ def running(config_for):
     """Run the composed app under a real uvicorn server on a free port, and stop it afterwards."""
     started = []
 
-    def _run(base_url: str = "") -> str:
+    def _run(base_url: str = "", announce_setup: bool = False) -> str:
         port = _free_port()
         config = config_for(base_url)
         _migrate(config)
-        application = asgi.create_asgi_app(config)
+        application = asgi.create_asgi_app(config, announce_setup=announce_setup)
         instance = uvicorn.Server(uvicorn.Config(application, host="127.0.0.1", port=port, log_level="warning",
                                                  proxy_headers=False))
         thread = threading.Thread(target=instance.run, daemon=True)
@@ -366,3 +366,47 @@ def test_over_a_real_socket_the_sub_path_applies(running):
     with pytest.raises(urllib.error.HTTPError) as outside:
         urllib.request.urlopen(f"{base}/")
     assert outside.value.code == 404
+
+
+def test_over_a_real_socket_slice_1_works_from_setup_to_a_refused_revoked_key(running, capsys):
+    """Setup, an API key made on the account page, a program using it, and the refusal once it is revoked: through
+    the real front, with nothing faked between the socket and the database."""
+    import http.cookiejar
+    import re
+    import urllib.parse
+
+    base = running(announce_setup=True)
+    code = re.search(r"Setup code: (\S+)", capsys.readouterr().out).group(1)
+    browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+    def page(path: str) -> str:
+        return browser.open(f"{base}{path}").read().decode()
+
+    def post(path: str, form: str, **data) -> str:
+        token = re.search(r'name="csrf_token" value="([^"]+)"', page(form)).group(1)
+        body = urllib.parse.urlencode({"csrf_token": token, **data}).encode()
+        return browser.open(urllib.request.Request(f"{base}{path}", data=body)).read().decode()
+
+    def api(path: str, key: str | None):
+        request = urllib.request.Request(f"{base}{path}", headers={"Authorization": f"Bearer {key}"} if key else {})
+        try:
+            with urllib.request.urlopen(request) as response:
+                return response.status, json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read())
+
+    assert "First start" in page("/")
+    home = post("/setup", "/setup", code=code, name="Ana", password="correct horse battery staple")
+    assert "Welcome, Ana" in home
+    shown = post("/account/keys", "/account", label="agent-laptop", scope="read_only", expiry="never")
+    key = re.search(r"la_[A-Za-z0-9]{8}_[A-Za-z0-9_-]{43}", shown).group(0)  # the page the redirect led to
+    assert key not in page("/account")  # and it is not shown again
+
+    assert api("/api/v1/me", None)[0] == 401
+    status, body = api("/api/v1/me", key)
+    assert (status, body["member"], body["key"]["label"]) == (200, {"name": "Ana", "role": "admin"}, "agent-laptop")
+
+    revoke = re.search(r"/account/keys/(\d+)/revoke", page("/account")).group(0)
+    post(revoke, "/account")
+    status, body = api("/api/v1/me", key)
+    assert (status, body["reason"]) == (401, "api_key_revoked")

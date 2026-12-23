@@ -8,3 +8,4 @@ spectree[pydantic]
 pydantic
 argon2-cffi
 flask-wtf
+flask-limiter
