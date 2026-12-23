@@ -36,6 +36,7 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "setup_code_invalid": 403,
     "setup_closed": 409,
     "sign_in_refused": 401,
+    "attempts_slowed": 429,
     "csrf_refused": 400,
     "api_key_missing": 401,
 }

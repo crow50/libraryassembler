@@ -8,6 +8,8 @@ from pathlib import Path
 import secrets
 from typing import TYPE_CHECKING
 
+from .members import proxies
+
 if TYPE_CHECKING:  # pragma: no cover
     from flask import Flask
 
@@ -69,6 +71,13 @@ class AppConfig:
     host: str = "127.0.0.1"
     port: int = 8000
     base_url: str = ""
+    # The proxies whose ``X-Forwarded-For`` and (slice 1) sign-in header the library believes: addresses or ranges such
+    # as "10.0.0.0/24". ADR 0006 puts them in config.toml; until slice 2 reads that file, this is the only way to set
+    # them, and nothing outside the code can. A bad entry stops startup and names itself.
+    trusted_proxies: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        proxies.parse(self.trusted_proxies)
 
     @classmethod
     def from_env(cls) -> "AppConfig":
@@ -85,6 +94,7 @@ class AppConfig:
             ENV=self.environment,
             TESTING=self.testing,
             BASE_URL=self.base_url,
+            TRUSTED_PROXIES=proxies.parse(self.trusted_proxies),
             # The session cookie (spec 4.1): not readable by scripts, not sent along with another site's forms, and
             # secure when the household serves the library over https. Its name is the library's own, because the
             # household's proxy may put several apps on one host and cookies are shared across paths.

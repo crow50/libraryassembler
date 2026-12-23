@@ -68,11 +68,15 @@ def get(session: Session, member_id: int) -> Member:
     return member
 
 
+def normalise_name(name: str) -> str:
+    """A name as typed, in one Unicode form and without the spaces around it. Not yet checked: see ``clean_name``."""
+    return unicodedata.normalize("NFC", name or "").strip()
+
+
 def find(session: Session, name: str) -> Member | None:
     """The member who is still here with this name, in any case, or ``None``."""
     return session.scalars(
-        select(Member).where(Member.name_key == name_key(unicodedata.normalize("NFC", name).strip()),
-                             Member.removed_at.is_(None))
+        select(Member).where(Member.name_key == name_key(normalise_name(name)), Member.removed_at.is_(None))
     ).first()
 
 
@@ -95,7 +99,7 @@ def has_admin(session: Session) -> bool:
 
 def clean_name(name: str) -> str:
     """A member's name as it is kept: Unicode NFC, trimmed, 1 to 100 characters that can be shown. Else a refusal."""
-    cleaned = unicodedata.normalize("NFC", name or "").strip()
+    cleaned = normalise_name(name)
     if not cleaned:
         raise Refusal("member_name_invalid", {"problem": "cannot be empty"})
     if len(cleaned) > NAME_LENGTH:
@@ -228,5 +232,6 @@ __all__ = [
     "has_admin",
     "latest_entity",
     "members",
+    "normalise_name",
     "remove_member",
 ]
