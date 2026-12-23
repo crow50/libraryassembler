@@ -44,7 +44,9 @@ libraryassembler init-db
 libraryassembler serve
 ```
 
-Then check it: `curl http://127.0.0.1:8000/` returns the landing page. `serve` runs the whole app, the web pages, the API and the reserved MCP path, as one process on one port, with a single worker ([ADR 0004](docs/adr/0004-sqlite-default-portable-by-construction.md)); it refuses to start with more. The host, port and base URL are placeholders until `config.toml` exists (see below). The Flask development server (`flask --app libraryassembler.app run`) is for development and tests only.
+The first time, the library has no admin, and each start prints a one-time **setup code** to the console (standard output, never the log file; under Docker it is in the container's logs). Open `/setup`, enter the code and choose a name and password for the first admin. The page is gone once an admin exists. Restoring from a backup instead? Read [docs/restore.md](docs/restore.md) first.
+
+Then check it: `curl http://127.0.0.1:8000/api/v1/health` answers `{"status":"ok"}`; every page asks for a sign-in. `serve` runs the whole app, the web pages, the API and the reserved MCP path, as one process on one port, with a single worker ([ADR 0004](docs/adr/0004-sqlite-default-portable-by-construction.md)); it refuses to start with more. The host, port and base URL are placeholders until `config.toml` exists (see below). The Flask development server (`flask --app libraryassembler.app run`) is for development and tests only.
 
 ### The data directory and configuration
 

@@ -330,6 +330,11 @@ _REASONS = [
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],
             "That password is on the list of common passwords, so it is too easy to guess. Choose another."),
+    _reason("setup_code_invalid", {OUT.ACCOUNT}, [],
+            "The setup code is not right, or it has been used. Look at the console the server was started from; "
+            "each start prints a new one."),
+    _reason("setup_closed", {OUT.ACCOUNT}, [],
+            "The library already has an admin, so first-run setup is closed."),
     _reason("sign_in_refused", {OUT.ACCOUNT}, [],
             "The name or the password is not right."),
     _reason("csrf_refused", {OUT.ACCOUNT}, [],

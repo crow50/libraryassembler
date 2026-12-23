@@ -129,6 +129,17 @@ def _add(session: Session, actor: Actor | None, through: Through, *, name: str, 
     return member
 
 
+def add_first_admin(session: Session, *, name: str, password_hash: str, now: datetime | None = None) -> Member:
+    """Make the first admin, who acts for themselves. Refused once the library has an admin.
+
+    Only the setup page calls this, and only with a valid setup code (``setup.py``); the check here is the
+    backstop, so the library can never be left with a second way in.
+    """
+    if has_admin(session):
+        raise Refusal("setup_closed")
+    return _add(session, None, Through.WEB, name=name, role=Role.ADMIN, password_hash=password_hash, now=now)
+
+
 def change_role(session: Session, acting: Acting, member_id: int, role: Role | str,
                 now: datetime | None = None) -> Member:
     """Make a member an admin or a plain member. The last admin cannot be demoted."""
@@ -207,6 +218,7 @@ def agent_of(session: Session, member_id: int) -> Agent | None:
 __all__ = [
     "Acting",
     "NoSuchMember",
+    "add_first_admin",
     "agent_of",
     "change_role",
     "clean_name",
