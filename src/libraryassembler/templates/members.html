@@ -5,36 +5,29 @@
 <h1>Members</h1>
 <p>Everyone signs in with their own name and password. There is always at least one admin. A member who is removed
 stays in History as a name.</p>
-<table>
-  <thead><tr><th>Name</th><th>Role</th><th>Change role</th><th>Set a new password</th><th></th></tr></thead>
-  <tbody>
+<ul class="members">
   {% for person in members %}
-  <tr>
-    <td>{{ person.name }}{% if person.id == member.id %} (you){% endif %}</td>
-    <td>{{ person.role }}</td>
-    <td>
-      <form method="post" action="{{ request.script_root }}/settings/members/{{ person.id }}/role">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label class="visually-hidden" for="role-{{ person.id }}">Role of {{ person.name }}</label>
-        <select id="role-{{ person.id }}" name="role">
-          {% for role in roles %}<option value="{{ role.value }}"{% if role.value == person.role %} selected{% endif %}>{{ role.value }}</option>{% endfor %}
-        </select>
-        <button type="submit">Change</button>
-      </form>
-    </td>
-    <td>
-      <form method="post" action="{{ request.script_root }}/settings/members/{{ person.id }}/password">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label class="visually-hidden" for="password-{{ person.id }}">New password for {{ person.name }}</label>
-        <input id="password-{{ person.id }}" name="password" type="password" autocomplete="new-password" minlength="12" required>
-        <button type="submit">Reset</button>
-      </form>
-    </td>
-    <td><a href="{{ request.script_root }}/settings/members/{{ person.id }}/remove">Remove…</a></td>
-  </tr>
+  <li>
+    <h2>{{ person.name }}{% if person.id == member.id %} (you){% endif %}</h2>
+    <p>Role: {{ person.role }}.</p>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/members/{{ person.id }}/role">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="role-{{ person.id }}">Change role</label>
+      <select id="role-{{ person.id }}" name="role">
+        {% for role in roles %}<option value="{{ role.value }}"{% if role.value == person.role %} selected{% endif %}>{{ role.value }}</option>{% endfor %}
+      </select>
+      <button type="submit">Change</button>
+    </form>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/members/{{ person.id }}/password">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="password-{{ person.id }}">New password</label>
+      <input id="password-{{ person.id }}" name="password" type="password" autocomplete="new-password" minlength="12" required>
+      <button type="submit">Reset</button>
+    </form>
+    <p><a href="{{ request.script_root }}/settings/members/{{ person.id }}/remove">Remove {{ person.name }}…</a></p>
+  </li>
   {% endfor %}
-  </tbody>
-</table>
+</ul>
 <h2>Add a member</h2>
 <form method="post" action="{{ request.script_root }}/settings/members">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

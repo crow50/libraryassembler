@@ -23,14 +23,14 @@
         {% endfor %}
       </ul>
       {% endif %}
-      {% if member %}
-      <form class="sign-out" method="post" action="{{ request.script_root }}/sign-out">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <span class="who">{{ member.name }}</span>
-        <button type="submit">Sign out</button>
-      </form>
-      {% endif %}
     </nav>
+    {% if member %}
+    <form class="sign-out" method="post" action="{{ request.script_root }}/sign-out">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <a class="who" href="{{ request.script_root }}/account">{{ member.name }}</a>
+      <button type="submit">Sign out</button>
+    </form>
+    {% endif %}
   </header>
   <main id="content">
     {#- Messages left by the form post that redirected here. They come first, so a refusal is never below the fold,

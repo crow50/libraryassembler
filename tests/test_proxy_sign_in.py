@@ -112,7 +112,7 @@ def test_a_different_name_from_the_proxy_changes_who_is_signed_in(behind):
     response = home(client, **from_proxy("Sam"))
 
     html = response.get_data(as_text=True)
-    assert 'class="who">Sam<' in html and 'href="/settings"' not in html
+    assert 'class="who" href="/account">Sam<' in html and 'href="/settings"' not in html
 
 
 def test_the_sign_in_page_leads_a_proxy_signed_in_member_on(behind):

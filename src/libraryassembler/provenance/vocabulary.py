@@ -40,6 +40,7 @@ class ActivityKind(StrEnum):
     MEMBER_REMOVED = "member_removed"
     PASSWORD_RESET = "password_reset"  # an admin, or the command line, set a member's password
     PASSWORD_CHANGED = "password_changed"  # a member changed their own
+    SIGNED_OUT_EVERYWHERE = "signed_out_everywhere"  # a member ended every session of their own
 
 
 class ActivityOutcome(StrEnum):
