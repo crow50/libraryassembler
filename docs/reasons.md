@@ -2,7 +2,7 @@
 
 <!-- Generated from src/libraryassembler/reasons.py: edit the code, then run `python -m libraryassembler.reasons > docs/reasons.md`. A test keeps this file in step. -->
 
-The closed list of reasons from section 7 of the v1 spec ([#69](https://github.com/crow50/libraryassembler/issues/69)), with the code names fixed in slice 0 ([#78](https://github.com/crow50/libraryassembler/issues/78)). Each reason is recorded on the provenance spine as its code plus the details it declares, and the sentence is built when shown. The API carries the code and its details in a refusal (docs/api.md).
+The closed list of reasons from section 7 of the v1 spec ([#69](https://github.com/crow50/libraryassembler/issues/69)), with the code names fixed in slice 0 ([#78](https://github.com/crow50/libraryassembler/issues/78)), and the account group that slice 1 adds for members, roles, sign-in and API keys. Each reason is recorded on the provenance spine as its code plus the details it declares, and the sentence is built when shown. The API carries the code and its details in a refusal (docs/api.md).
 
 In a sentence, `{name}` is replaced by the detail of that name, and a part in double square brackets is left out when a detail inside it is missing. Details marked *optional* may be absent; quotes are clipped to 200 characters. Sizes, moments (UTC) and durations are shown in words.
 
@@ -45,6 +45,10 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `api_scope_too_small` | api | `key_id` (text), `scope` (text), `required` (text) | The API key {key_id} is {scope} and cannot do this; it would need to be {required}. |
 | `api_switched_off` | api | none | An admin has switched the API off. |
 | `api_rate_limited` | api | `limit` (number), `window` (duration), `retry_after` (duration) | The API key made more than {limit} requests in {window}; try again in {retry_after}. |
+| `role_admin_only` | account | `area` (text) | Only an admin may change {area}. |
+| `member_last_admin` | account | `member` (text), `action` (text) | {member} is the last admin and cannot be {action}. Make another member an admin first. |
+| `member_name_taken` | account | `name` (text) | There is already a member called “{name}”. |
+| `member_name_invalid` | account | `problem` (text) | A member's name {problem}. |
 | `manual_blocked_by_member` | blocklisted, manual | `member` (text), `note` (text, optional) | {member} blocked this release.[[ Note: “{note}”.]] |
 | `manual_block_removed` | manual | `member` (text) | {member} removed this release from the blocklist. |
 | `manual_forced_pick` | manual | `member` (text) | {member} chose this release by hand, overriding the rules. |

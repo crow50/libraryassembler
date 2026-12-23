@@ -115,6 +115,20 @@ def make_app(new_database_url):
 
 
 @pytest.fixture
+def db_session(make_app):
+    """A session on a migrated database, for tests of services that take the session they work in."""
+    from libraryassembler.database import get_session_factory
+
+    app = make_app("service")
+    with app.app_context():
+        init_db()
+    session = get_session_factory(app)()
+    yield session
+    session.rollback()
+    session.close()
+
+
+@pytest.fixture
 def client(app):
     """Provides a Flask test client."""
     return app.test_client()

@@ -1,0 +1,55 @@
+"""A refusal: something that was asked for and not done, with a reason from the closed list (spec rule 11).
+
+Services raise ``Refusal`` when they decline, and the front that called them says so in its own way: a page flashes
+the sentence, the API answers with problem details and the status below (``api/problems.py``), and later the MCP
+server returns it as a tool error. The reason code and its details are the same everywhere; the sentence is built
+from them when it is shown (``reasons.py``).
+
+**A service refuses before it writes.** The request's database session is committed when a refusal has been
+handled, so a half-made change would be kept. Check everything first, then change. The one thing a refusal may
+leave behind on purpose is the count of a failed sign-in (``members/throttle.py``).
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from . import reasons
+
+#: The HTTP status a reason is refused with, for the API and for pages. A route that refuses with a reason that is not
+#: here must say its status. Only reasons something can be refused with are listed; the rest are never an HTTP answer.
+STATUS_FOR_REASON: Mapping[str, int] = {
+    "api_key_revoked": 401,
+    "api_key_expired": 401,
+    "api_scope_too_small": 403,
+    "api_switched_off": 503,
+    "api_rate_limited": 429,
+    "undo_admin_only": 403,
+    "undo_file_changed": 409,
+    "undo_place_taken": 409,
+    "role_admin_only": 403,
+    "member_last_admin": 409,
+    "member_name_taken": 409,
+    "member_name_invalid": 400,
+}
+
+
+class Refusal(Exception):
+    """Decline to do something, with a reason from the closed list.
+
+    An unknown code, a detail the reason does not declare or a missing one fails here, where it is written, and not
+    when somebody reads the refusal.
+    """
+
+    def __init__(self, code: str, details: Mapping[str, Any] | None = None, *, status: int | None = None) -> None:
+        reason = reasons.get(code)
+        self.code = code
+        self.details = reason.prepare(details)
+        self.detail = reason.say(self.details)
+        self.status = status if status is not None else STATUS_FOR_REASON.get(code)
+        if self.status is None:
+            raise ValueError(f"reason {code!r} has no HTTP status in STATUS_FOR_REASON; pass status=")
+        super().__init__(self.detail)
+
+
+__all__ = ["Refusal", "STATUS_FOR_REASON"]

@@ -104,7 +104,7 @@ def test_the_spine_is_the_first_migration_after_the_baseline():
     scripts = ScriptDirectory.from_config(_config())
 
     assert scripts.get_revision("0002").down_revision == "0001"
-    assert scripts.get_heads() == ["0002"]
+    assert len(scripts.get_heads()) == 1  # later revisions build on the spine; there is still one line of them
 
 
 def test_the_migration_runs_up_creating_every_table(engine):
@@ -603,4 +603,5 @@ def test_a_journal_method_or_state_outside_the_set_is_refused(field, value):
 def test_the_vocabulary_names_match_the_adrs():
     assert {kind.value for kind in AgentKind} == {"member", "library", "service", "api_key"}
     assert {way.value for way in Through} >= {"web", "api", "mcp", "cli"}
-    assert {kind.value for kind in EntityKind} == {"media", "copy", "part", "field_value", "release", "setting"}
+    assert {kind.value for kind in EntityKind} == {
+        "media", "copy", "part", "field_value", "release", "setting", "member"}
