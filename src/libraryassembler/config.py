@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import timedelta
 import os
 from pathlib import Path
 import secrets
@@ -84,6 +85,16 @@ class AppConfig:
             ENV=self.environment,
             TESTING=self.testing,
             BASE_URL=self.base_url,
+            # The session cookie (spec 4.1): not readable by scripts, not sent along with another site's forms, and
+            # secure when the household serves the library over https. Its name is the library's own, because the
+            # household's proxy may put several apps on one host and cookies are shared across paths.
+            SESSION_COOKIE_NAME="libraryassembler_session",
+            SESSION_COOKIE_HTTPONLY=True,
+            SESSION_COOKIE_SAMESITE="Lax",
+            SESSION_COOKIE_SECURE=self.base_url.strip().lower().startswith("https://"),
+            PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+            # A form's token lasts as long as the session it was made in, so a form left open does not go stale.
+            WTF_CSRF_TIME_LIMIT=None,
         )
 
 

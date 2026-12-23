@@ -7,6 +7,7 @@ from flask import Flask
 from . import api, members
 from .config import AppConfig
 from .database import init_app as init_database, init_db
+from .members import web as members_web
 from .routes import register_blueprints
 from .ui import init_app as init_ui
 
@@ -27,6 +28,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
     members.init_app(app)
     api.init_app(app)
     register_blueprints(app)
+    members_web.init_app(app)
 
     @app.cli.command("init-db")
     def init_db_command() -> None:

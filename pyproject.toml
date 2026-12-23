@@ -17,6 +17,8 @@ dependencies = [
     "a2wsgi>=1.10",
     "spectree[pydantic]>=3.0",
     "pydantic>=2.11",
+    "argon2-cffi>=23.1",
+    "Flask-WTF>=1.2",
 ]
 
 [project.optional-dependencies]
@@ -41,4 +43,4 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-libraryassembler = ["templates/**/*", "static/**/*", "_build_info.json"]
+libraryassembler = ["templates/**/*", "static/**/*", "_build_info.json", "members/data/*"]

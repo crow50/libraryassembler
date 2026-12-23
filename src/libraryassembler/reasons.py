@@ -326,6 +326,18 @@ _REASONS = [
             "There is already a member called “{name}”."),
     _reason("member_name_invalid", {OUT.ACCOUNT}, [Detail("problem")],
             "A member's name {problem}."),
+    _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
+            "The password is too short: it needs at least {minimum} characters."),
+    _reason("password_too_common", {OUT.ACCOUNT}, [],
+            "That password is on the list of common passwords, so it is too easy to guess. Choose another."),
+    _reason("sign_in_refused", {OUT.ACCOUNT}, [],
+            "The name or the password is not right."),
+    _reason("csrf_refused", {OUT.ACCOUNT}, [],
+            "The form could not be checked: its security token was missing or out of date. Reload the page and "
+            "try again."),
+    _reason("api_key_missing", {OUT.API}, [],
+            "This call needs an API key in the Authorization header. The API does not accept a signed-in "
+            "browser session or a proxy header."),
 
     # Manual (4.6)
     _reason("manual_blocked_by_member", {OUT.MANUAL, OUT.BLOCKLISTED},

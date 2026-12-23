@@ -28,8 +28,8 @@ def test_healthcheck_reports_ok_as_json(client):
     assert response.get_json()["status"] == "ok"
 
 
-def test_homepage_is_html_naming_the_application(client):
-    response = client.get("/")
+def test_homepage_is_html_naming_the_application(signed_in_client):
+    response = signed_in_client.get("/")
 
     assert response.status_code == 200
     assert response.mimetype == "text/html"

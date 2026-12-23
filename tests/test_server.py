@@ -53,7 +53,7 @@ def test_a_page_from_flask_comes_through_the_starlette_front(front):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert "LibraryAssembler" in response.text
-    assert "Local service is running." in response.text
+    assert "Sign in" in response.text  # nobody is signed in, so the front page is the sign-in page
 
 
 def test_flask_json_routes_come_through_too(front):
@@ -76,8 +76,8 @@ def test_under_a_sub_path_a_page_comes_through_and_links_carry_the_prefix(front)
     response = client.get("/library/")
 
     assert response.status_code == 200
-    assert "Local service is running." in response.text
-    assert 'href="/library/wanted"' in response.text
+    assert "Sign in" in response.text
+    assert 'action="/library/sign-in"' in response.text
 
 
 def test_under_a_sub_path_flask_routes_answer_below_it(front):
@@ -98,14 +98,14 @@ def test_the_sub_path_without_its_trailing_slash_leads_to_the_page(front):
     response = front("/library").get("/library", follow_redirects=True)
 
     assert response.status_code == 200
-    assert "Local service is running." in response.text
+    assert "Sign in" in response.text
 
 
 def test_a_deeper_sub_path_works_the_same(front):
     client = front("http://nas.local:8080/apps/books/")
 
     assert client.get("/apps/books/api/v1/health").json()["status"] == "ok"
-    assert 'href="/apps/books/wanted"' in client.get("/apps/books/").text
+    assert 'action="/apps/books/sign-in"' in client.get("/apps/books/").text
 
 
 def test_flask_is_told_the_base_url(config_for):
@@ -334,7 +334,7 @@ def test_over_a_real_socket_one_port_serves_pages_the_api_and_the_reserved_mcp_p
 
     with urllib.request.urlopen(f"{base}/") as page:
         assert page.status == 200
-        assert "Local service is running." in page.read().decode()
+        assert "Sign in" in page.read().decode()
     with urllib.request.urlopen(f"{base}/api/v1/health") as health:
         assert json.loads(health.read())["status"] == "ok"
     with pytest.raises(urllib.error.HTTPError) as mcp:
@@ -347,7 +347,7 @@ def test_over_a_real_socket_the_sub_path_applies(running):
 
     with urllib.request.urlopen(f"{base}/library/") as page:
         assert page.status == 200
-        assert 'href="/library/wanted"' in page.read().decode()
+        assert 'action="/library/sign-in"' in page.read().decode()
     with pytest.raises(urllib.error.HTTPError) as outside:
         urllib.request.urlopen(f"{base}/")
     assert outside.value.code == 404

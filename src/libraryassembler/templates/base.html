@@ -15,11 +15,21 @@
   <header>
     <nav aria-label="Main menu">
       <strong class="app-name">{{ app_name }}</strong>
+      {#- The menu is for somebody signed in: to anybody else every link would lead to the sign-in page. -#}
+      {% if member %}
       <ul class="menu">
         {% for item in menu %}
         <li><a href="{{ request.script_root }}{{ item.path }}"{% if is_current(item) %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
         {% endfor %}
       </ul>
+      {% endif %}
+      {% if member %}
+      <form class="sign-out" method="post" action="{{ request.script_root }}/sign-out">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="who">{{ member.name }}</span>
+        <button type="submit">Sign out</button>
+      </form>
+      {% endif %}
     </nav>
   </header>
   <main id="content">

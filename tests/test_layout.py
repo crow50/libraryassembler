@@ -6,11 +6,13 @@ JavaScript switched off gets.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 
 import pytest
 from flask import url_for
 from libraryassembler import asgi, ui
+from libraryassembler.members import Member, sessions, web
 from starlette.testclient import TestClient
 
 
@@ -69,24 +71,46 @@ def page_of(response) -> Page:
 
 
 @pytest.fixture
-def form_app(make_app):
-    """An app with one throwaway form post that redirects with a message, as every state change will."""
+def client(ready_app, add_member, sign_in):
+    """The pages here are for somebody signed in, a plain member: the menu then has no admin-only entry."""
+    add_member(ready_app, "Sam", role="member")
+    client = ready_app.test_client()
+    assert sign_in(client, "Sam").status_code == 303
+    return client
+
+
+@pytest.fixture
+def form_app(make_app, monkeypatch):
+    """An app with throwaway form posts that redirect with a message, as every state change will.
+
+    Whoever asks is taken to be signed in, and the throwaway posts carry no form token: signing in and the form token
+    have their own tests (``test_sign_in``), and these are about what the layout does with a message.
+    """
     app = make_app("layout")
+    member = Member(id=1, name="Ana", name_key="ana", role="admin", password_hash="x", session_counter=0,
+                    created_at=datetime.now(timezone.utc))
+    monkeypatch.setattr(sessions, "load", lambda db, now=None: member)
+
+    throwaway = web.token_exempt
 
     @app.post("/_test/save")
+    @throwaway
     def save():
         return ui.redirect_with_flash(url_for("home.index"), "Saved the change.")
 
     @app.post("/_test/refuse")
+    @throwaway
     def refuse():
         return ui.redirect_with_flash(url_for("home.index"), "The release is on the blocklist.", ui.REFUSAL)
 
     @app.post("/_test/both")
+    @throwaway
     def both():
         ui.flash("First.", ui.CONFIRMATION)
         return ui.redirect_with_flash(url_for("home.index"), "Second.", ui.REFUSAL)
 
     @app.post("/_test/markup")
+    @throwaway
     def markup():
         return ui.redirect_with_flash(url_for("home.index"), "<script>alert(1)</script> & <b>bold</b>")
 
@@ -145,8 +169,8 @@ def test_every_admin_only_entry_sits_behind_the_one_check(monkeypatch):
     assert all(item.label not in hidden for item in ui.visible_menu())
 
 
-def test_the_menu_links_carry_the_base_urls_sub_path(make_app):
-    client = TestClient(asgi.compose(make_app("menu"), base_path="/library"))
+def test_the_menu_links_carry_the_base_urls_sub_path(form_app):
+    client = TestClient(asgi.compose(form_app, base_path="/library"))
 
     page = page_of(client.get("/library/"))
 

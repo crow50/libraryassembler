@@ -76,7 +76,7 @@ def test_database_access_without_an_application_context_is_refused(make_app):
         get_session()
 
 
-def test_work_done_in_a_request_is_committed_when_the_request_ends(make_app):
+def test_work_done_in_a_request_is_committed_when_the_request_ends(make_app, open_routes):
     app = make_app()
     _create_notes_table(app)
 
@@ -85,13 +85,14 @@ def test_work_done_in_a_request_is_committed_when_the_request_ends(make_app):
         get_session().execute(text("INSERT INTO notes (body) VALUES ('from request')"))
         return "", 204
 
+    open_routes(app)
     response = app.test_client().post("/note")
 
     assert response.status_code == 204
     assert _notes(app) == ["from request"]
 
 
-def test_work_done_in_a_request_that_fails_is_rolled_back(make_app):
+def test_work_done_in_a_request_that_fails_is_rolled_back(make_app, open_routes):
     app = make_app()
     _create_notes_table(app)
 
@@ -101,12 +102,13 @@ def test_work_done_in_a_request_that_fails_is_rolled_back(make_app):
         raise RuntimeError("handler failed")
 
     with pytest.raises(RuntimeError, match="handler failed"):
+        open_routes(app)
         app.test_client().post("/note")
 
     assert _notes(app) == []
 
 
-def test_a_request_sees_its_own_uncommitted_work_through_one_session(make_app):
+def test_a_request_sees_its_own_uncommitted_work_through_one_session(make_app, open_routes):
     app = make_app()
     _create_notes_table(app)
 
@@ -116,6 +118,7 @@ def test_a_request_sees_its_own_uncommitted_work_through_one_session(make_app):
         count = get_session().execute(text("SELECT count(*) FROM notes")).scalar_one()
         return str(count)
 
+    open_routes(app)
     response = app.test_client().get("/count")
 
     assert response.get_data(as_text=True) == "1"
