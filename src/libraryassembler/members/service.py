@@ -22,6 +22,7 @@ from ..provenance import recording
 from ..provenance.recording import Actor, ApiKey, NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, AgentKind, EntityKind, Through
 from ..refusal import Refusal
+from . import passwords, throttle
 from .models import NAME_LENGTH, Member, name_key
 from .roles import Area, Role, require
 
@@ -78,6 +79,17 @@ def find(session: Session, name: str) -> Member | None:
     return session.scalars(
         select(Member).where(Member.name_key == name_key(normalise_name(name)), Member.removed_at.is_(None))
     ).first()
+
+
+def require_admin(acting: Acting) -> None:
+    """Refuse, with ``role_admin_only``, anybody who may not change members. The Members pages ask this first."""
+    require(acting.role, Area.MEMBERS)
+
+
+def members_for_admin(session: Session, acting: Acting) -> list[Member]:
+    """The members of the household, for the page where an admin looks after them. Admins only."""
+    require_admin(acting)
+    return members(session)
 
 
 def members(session: Session, *, include_removed: bool = False) -> list[Member]:
@@ -178,6 +190,49 @@ def remove_member(session: Session, acting: Acting, member_id: int, now: datetim
     return member
 
 
+def reset_password(session: Session, acting: Acting, member_id: int, new_password: str,
+                   now: datetime | None = None) -> Member:
+    """An admin, or the command line, sets a member's password. The member is signed out everywhere.
+
+    The new password has to pass the same rules as any other, and is checked before anything is written.
+    """
+    require(acting.role, Area.MEMBERS)
+    member = get(session, member_id)
+    password_hash = passwords.hash_new(new_password)
+    member.password_hash = password_hash
+    member.session_counter += 1
+    session.flush()
+    _record_event(session, acting.actor, acting.through, ActivityKind.PASSWORD_RESET, member, now or _now())
+    return member
+
+
+def change_password(session: Session, acting: Acting, current_password: str, new_password: str, *,
+                    address: str | None = None, now: datetime | None = None) -> Member:
+    """A member changes their own password, which needs their current one. Every session of theirs is void, and
+    the page that called this keeps its own (``sessions.renew``).
+
+    A wrong current password counts as a failed sign-in for the account, so a session left open on a shared
+    computer cannot be used to guess it.
+    """
+    if acting.member_id is None:
+        raise ValueError("only a signed-in member changes their own password")
+    member = get(session, acting.member_id)
+    subjects = [(throttle.SIGN_IN_ACCOUNT, name_key(member.name))]
+    if address:
+        subjects.append((throttle.SIGN_IN_ADDRESS, address))
+    throttle.guard(session, subjects, now)
+    if not passwords.verify(member.password_hash, current_password):
+        throttle.fail(session, subjects, now)
+        raise Refusal("password_current_wrong")
+    password_hash = passwords.hash_new(new_password)
+    throttle.clear(session, subjects[0])
+    member.password_hash = password_hash
+    member.session_counter += 1
+    session.flush()
+    _record_event(session, acting.actor, acting.through, ActivityKind.PASSWORD_CHANGED, member, now or _now())
+    return member
+
+
 def _keep_one_admin(session: Session, member: Member, action: str) -> None:
     """Refuse when ``member`` is the only admin. The admins are locked first, so two admins changed at once on
     PostgreSQL cannot both pass and leave none (SQLite has one writer, so it needs no lock)."""
@@ -212,6 +267,15 @@ def _record(session: Session, actor: Actor, through: Through, kind: ActivityKind
     return entity
 
 
+def _record_event(session: Session, actor: Actor, through: Through, kind: ActivityKind, member: Member,
+                  when: datetime) -> None:
+    """Record something done to a member that leaves no new version of them: a password set. It used their entity;
+    what the password is, or was, is never recorded."""
+    previous = latest_entity(session, member.id)
+    recording.record(session, kind, actor, through=through, outcome=ActivityOutcome.SUCCEEDED,
+                     used=[previous] if previous else [], now=when)
+
+
 def agent_of(session: Session, member_id: int) -> Agent | None:
     """The member's agent on the spine, which keeps their name in History whatever happens to the member."""
     return session.scalars(
@@ -224,6 +288,7 @@ __all__ = [
     "NoSuchMember",
     "add_first_admin",
     "agent_of",
+    "change_password",
     "change_role",
     "clean_name",
     "create_member",
@@ -232,6 +297,9 @@ __all__ = [
     "has_admin",
     "latest_entity",
     "members",
+    "members_for_admin",
     "normalise_name",
     "remove_member",
+    "require_admin",
+    "reset_password",
 ]

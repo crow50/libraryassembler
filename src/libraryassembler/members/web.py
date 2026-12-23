@@ -15,13 +15,28 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 from ..api.problems import ApiRefusal
 from ..api.spec import PREFIX
 from ..database import get_session
+from ..provenance.vocabulary import Through
 from ..refusal import Refusal
 from ..ui import page_refusal
 from . import proxies, sessions
+from .models import Member
+from .service import Acting
 
 
 def is_api_request() -> bool:
     return request.path == PREFIX or request.path.startswith(PREFIX + "/")
+
+
+def acting() -> Acting:
+    """Who is making this request: the signed-in member, at a page. Only for a route that is not public."""
+    return Acting.of(g.member, through=Through.WEB)
+
+
+def keep_signed_in(member: Member) -> None:
+    """After a change that raised a member's session counter, keep the browser that made it signed in when it is
+    their own session; every other session of theirs is void."""
+    if g.member is not None and g.member.id == member.id and member.removed_at is None:
+        sessions.renew(member)
 
 
 def client_address() -> str:
@@ -75,4 +90,4 @@ def _sign_in_url() -> str:
     return f"{request.script_root}/sign-in" + (f"?{urlencode(query)}" if query else "")
 
 
-__all__ = ["client_address", "init_app", "is_api_request", "token_exempt"]
+__all__ = ["acting", "client_address", "keep_signed_in", "init_app", "is_api_request", "token_exempt"]

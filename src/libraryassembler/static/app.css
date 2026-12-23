@@ -39,6 +39,15 @@ nav .sign-out button {
   margin: 0;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* A message left by the form that redirected here: always the first thing in the page. */
 .flash-area:empty {
   display: none;

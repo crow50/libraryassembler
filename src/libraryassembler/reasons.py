@@ -330,6 +330,8 @@ _REASONS = [
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],
             "That password is on the list of common passwords, so it is too easy to guess. Choose another."),
+    _reason("password_current_wrong", {OUT.ACCOUNT}, [],
+            "The current password is not right."),
     _reason("setup_code_invalid", {OUT.ACCOUNT}, [],
             "The setup code is not right, or it has been used. Look at the console the server was started from; "
             "each start prints a new one."),
