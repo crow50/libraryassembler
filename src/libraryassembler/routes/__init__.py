@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from flask import Flask
 
+from .account import bp as account_bp
 from .api_v1 import bp as api_v1_bp
 from .auth import bp as auth_bp
 from .home import bp as home_bp
@@ -12,6 +13,7 @@ from .setup import bp as setup_bp
 
 def register_blueprints(app: Flask) -> None:
     """Attach all application blueprints to the Flask instance."""
+    app.register_blueprint(account_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(home_bp)
     app.register_blueprint(members_bp)

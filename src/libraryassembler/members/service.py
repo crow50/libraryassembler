@@ -233,6 +233,17 @@ def change_password(session: Session, acting: Acting, current_password: str, new
     return member
 
 
+def sign_out_everywhere(session: Session, acting: Acting, now: datetime | None = None) -> Member:
+    """A member ends every session of their own, in every browser, by raising their session counter."""
+    if acting.member_id is None:
+        raise ValueError("only a signed-in member signs themselves out")
+    member = get(session, acting.member_id)
+    member.session_counter += 1
+    session.flush()
+    _record_event(session, acting.actor, acting.through, ActivityKind.SIGNED_OUT_EVERYWHERE, member, now or _now())
+    return member
+
+
 def _keep_one_admin(session: Session, member: Member, action: str) -> None:
     """Refuse when ``member`` is the only admin. The admins are locked first, so two admins changed at once on
     PostgreSQL cannot both pass and leave none (SQLite has one writer, so it needs no lock)."""
@@ -302,4 +313,5 @@ __all__ = [
     "remove_member",
     "require_admin",
     "reset_password",
+    "sign_out_everywhere",
 ]
