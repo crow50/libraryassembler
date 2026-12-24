@@ -40,7 +40,7 @@ class Outcome(StrEnum):
     INGESTION_ITEM_FAILED = "ingestion_item_failed"  # one item of an arrival that could not be organized
     REFUSED_UNDO = "refused_undo"  # an undo that was not done
     API = "api"  # an API or MCP call that was refused
-    ACCOUNT = "account"  # a member, role, sign-in, password or API-key action that was refused (spec 4.1, 4.15)
+    ACCOUNT = "account"  # a member, role, sign-in, password, API-key or household-setting action that was refused
     MANUAL = "manual"  # something a member decided by hand
 
 
@@ -332,6 +332,20 @@ _REASONS = [
             "The {field} chosen for the key is not one of the choices."),
     _reason("setting_invalid", {OUT.ACCOUNT}, [Detail("setting"), Detail("problem")],
             "The setting “{setting}” {problem}."),
+    _reason("root_not_absolute", {OUT.ACCOUNT}, [Detail("path")],
+            "“{path}” is not a full path. A library root starts with /."),
+    _reason("root_missing", {OUT.ACCOUNT}, [Detail("path")],
+            "The folder “{path}” does not exist, or is not a folder. Make it first, then save the root."),
+    _reason("root_not_writable", {OUT.ACCOUNT}, [Detail("path"), _quote("error")],
+            "The library cannot write to “{path}”. It must be able to make files and folders there before anything "
+            "is organized into it.[[ The system said: “{error}”.]]"),
+    _reason("root_no_hardlink", {OUT.ACCOUNT}, [Detail("path"), _quote("error")],
+            "“{path}” does not accept a hardlink, so torrents could not keep seeding from it and organizing could not "
+            "keep one copy on disk. Choose a folder on a filesystem that supports hardlinks.[[ The system said: "
+            "“{error}”.]]"),
+    _reason("root_overlaps_other", {OUT.ACCOUNT}, [Detail("path"), Detail("other")],
+            "The roots “{path}” and “{other}” are the same folder, or one is inside the other. Each kind needs a "
+            "folder of its own."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],

@@ -4,7 +4,7 @@ from __future__ import annotations
 import click
 from flask import Flask
 
-from . import api, members
+from . import api, library, members
 from .api import limits
 from .config import AppConfig
 from .database import init_app as init_database, init_db
@@ -42,4 +42,4 @@ def create_app(config: AppConfig | None = None) -> Flask:
     return app
 
 
-__all__ = ["create_app", "AppConfig"]
+__all__ = ["create_app", "AppConfig", "library"]
