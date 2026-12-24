@@ -1,18 +1,9 @@
 name: Docker
 
 # The container image: lint the Dockerfile, build it, start it and ask it whether it is healthy, then write an SBOM
-# of what is inside. Runs when the image's inputs change.
+# of what is inside. Runs on a pull request that changes the image's inputs, when a release is published, and by hand;
+# not on a push to main, which only ever carries what a pull request already passed.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'requirements.lock'
-      - 'pyproject.toml'
-      - 'src/**'
-      - '.github/workflows/docker.yml'
   pull_request:
     paths:
       - 'Dockerfile'

@@ -1,11 +1,10 @@
 name: Semgrep
 
-# Static analysis on every push and pull request, and weekly so new rules reach code nobody touched.
+# Static analysis on pull requests, and by hand. Not on a push (a branch with an open pull request used to run it
+# twice, and main only changes through a pull request that has already passed) and not on a schedule: run it from the
+# Actions tab when you want the registry's newest rules applied to code nobody touched.
 on:
-  push:
   pull_request:
-  schedule:
-    - cron: '53 4 * * 1' # Mondays, 04:53 UTC
   workflow_dispatch:
 
 concurrency:
