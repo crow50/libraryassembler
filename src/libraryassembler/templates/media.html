@@ -91,7 +91,7 @@
     {% endif %}
     <ol class="parts">
       {% for part in copy.parts %}
-      <li><a href="{{ request.script_root }}/copies/{{ copy.id }}/parts/{{ part.position }}">{{ part.path }}</a> <small>{{ "%.1f"|format(part.size / 1048576) }} MB</small></li>
+      <li><a href="{{ request.script_root }}/copies/{{ copy.id }}/parts/{{ part.position }}">{{ part.path }}</a> <small>{{ part.size|file_size }}</small></li>
       {% endfor %}
     </ol>
   </li>

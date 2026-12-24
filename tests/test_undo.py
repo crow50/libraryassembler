@@ -407,3 +407,12 @@ def test_the_api_undoes_a_copy_and_an_arrival_with_a_read_write_key_and_refuses_
     assert call(writer, "/api/v1/arrivals/99/undo").status_code == 404
     paths = app.test_client().get("/api/v1/openapi.json").get_json()["paths"]
     assert {"/api/v1/arrivals/{arrival_id}/undo", "/api/v1/copies/{copy_id}/undo"} <= set(paths)
+
+
+@pytest.mark.parametrize("size, shown", [
+    (0, "0 bytes"), (999, "999 bytes"), (1000, "1.0 KB"), (48_000, "48.0 KB"), (1_500_000, "1.5 MB"),
+    (2_100_000_000, "2.1 GB"), (5_000_000_000_000, "5000.0 GB")])
+def test_sizes_are_shown_the_way_a_person_reads_them(size, shown):
+    from libraryassembler.ui import file_size
+
+    assert file_size(size) == shown
