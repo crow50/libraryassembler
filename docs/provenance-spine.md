@@ -29,9 +29,8 @@ The shape of the spine (ADR 0003, ADR 0009, spec 4.3), as migrated in `0002_prov
 
 ## Not decided here
 
-- **ADR 0003 and ADR 0008 still disagree on the entities** (AGENTS.md, Gaps found). ADR 0008 needs a provider's claim per field, a trust score per source and field, and a chosen value derived from the claims, and it keeps every provider record the nightly job reads, which ADR 0003 drops. The schema does not decide that: `entity` is generic, so `claim`, `trust_score` and the chosen value are new `EntityKind` values with `attribution` to the provider, and need no migration. Settle it in an ADR before the first claim is recorded.
-- **Where a field is "disputed" is not placed** (computed from the claims, or stored on the chosen value). Either fits `entity.attributes`.
-- **Embedded file metadata has no agent**, as ADR 0003 says: an entity with no generation. If ADR 0008's embedded-metadata source needs trust, it needs an agent for the source; `attribution` can hold it.
+- **Claims, trust scores and chosen values are settled** (ADR 0003's amendment, 2026-12-24): a claim is a field of a kept extracted record, not an entity; `trust_score` is a new `EntityKind` (attributed to its source, derived from the previous run's score) and a chosen value is the existing `field_value` with `supported_by` and `disputed` in its attributes. Neither needs a migration: `entity` is generic, so they are added to `vocabulary.EntityKind` when the chooser is built.
+- **Embedded file metadata and a Calibre record are named sources**, agents of kind service, so they can carry trust.
 
 ## Recording
 
