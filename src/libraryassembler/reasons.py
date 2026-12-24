@@ -374,6 +374,12 @@ _REASONS = [
     _reason("series_ids_disagree", {OUT.MEDIA}, [Detail("first"), Detail("second")],
             "The series ids given point at two different series, “{first}” and “{second}”. Give one, or merge the "
             "series first."),
+    _reason("lookup_empty", {OUT.MEDIA}, [],
+            "Give an ISBN, or a title, to look up."),
+    _reason("media_no_isbn", {OUT.MEDIA}, [Detail("title")],
+            "“{title}” has no ISBN, so there is nothing to look it up by. Add an ISBN to it, or find it by title."),
+    _reason("metadata_providers_off", {OUT.MEDIA}, [],
+            "Every metadata service is switched off. An admin can switch one on under Settings, Metadata."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],

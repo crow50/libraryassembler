@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Find{% endblock %}
+{% block content %}
+<h1>Find a book</h1>
+<p>Look a book up at Open Library by ISBN, or by title and author, then choose the one you mean. Nothing is added until you
+choose.</p>
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+<form method="get" action="{{ request.script_root }}/find">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <p><label for="isbn">ISBN</label><input id="isbn" name="isbn" type="text" inputmode="numeric" value="{{ values.get('isbn', '') }}"></p>
+  <p>or</p>
+  <p><label for="title">Title</label><input id="title" name="title" type="text" value="{{ values.get('title', '') }}"></p>
+  <p><label for="authors">Author</label><input id="authors" name="authors" type="text" value="{{ values.get('authors', '') }}"></p>
+  <p><button type="submit">Look it up</button> <a href="{{ request.script_root }}/add?kind={{ kind }}">Add by hand instead</a></p>
+</form>
+{% if found is not none %}
+  {% if found.records %}
+  <h2>{{ found.records|length }} found</h2>
+  <p><small>{% if found.from_cache %}From what was looked up before.{% else %}Just asked {{ found.records[0].provider }}.{% endif %}
+    <a href="?{{ {'kind': kind, 'isbn': values.get('isbn', ''), 'title': values.get('title', ''), 'authors': values.get('authors', ''), 'refresh': '1'}|urlencode }}">Ask again</a></small></p>
+  <ul class="candidates">
+    {% for record in found.records %}
+    <li>
+      <strong>{{ record.title }}</strong>{% if record.authors %} by {{ record.authors|join(", ") }}{% endif %}
+      {% if record.year %}<small>({{ record.year }})</small>{% endif %}
+      {% set isbn = record.isbn %}
+      <br>
+      <a href="{{ request.script_root }}/add?{{ {'kind': kind, 'title': record.title, 'authors': record.authors|join('; '), 'isbn': isbn or ''}|urlencode }}">Add this</a>
+      <small>{{ record.provider }}{% if isbn %} · ISBN {{ isbn }}{% endif %}</small>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Nothing found. Try fewer words, or <a href="{{ request.script_root }}/add?kind={{ kind }}">add it by hand</a>.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

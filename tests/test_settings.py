@@ -55,6 +55,8 @@ def acting(app, name: str) -> Acting:
 
 
 def post(client, csrf_token, group: str, **data):
+    if group == "metadata":
+        data.setdefault("open_library_enabled", "on")  # a browser sends a checked box; an unchecked one is left out
     return client.post(f"/settings/{group}", data={"csrf_token": csrf_token(client, f"/settings/{group}"), **data})
 
 

@@ -174,6 +174,9 @@ register(
     # The library's own memory
     Setting("checklist_dismissed", Type.LIST, [], "system", "Dismissed checklist items", hidden=True, nullable=True),
     # Metadata
+    Setting("open_library_enabled", Type.BOOL, True, "metadata", "Look books up at Open Library",
+            "On by default; it needs no account. When off, the library makes no request to Open Library and "
+            "looking a book up says so."),
     Setting("hardcover_token", Type.SECRET, None, "metadata", "Hardcover token",
             "Optional. Gives series, narrators and audiobook search. Kept in plain text in the database, "
             "behind the data directory's permissions, and never shown again."),

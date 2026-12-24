@@ -164,3 +164,42 @@ class SeriesLinkIn(BaseModel):
 class SeriesLinkOut(BaseModel):
     series: SeriesOut
     matched_by: str = Field(description="provider_id, name_and_author or new")
+
+
+class LookupQuery(BaseModel):
+    """What to look up: an ISBN, or a title with optional authors."""
+
+    isbn: str | None = Field(default=None, description="An ISBN-10 or ISBN-13")
+    title: str | None = None
+    authors: str | None = Field(default=None, description="Author names, separated by semicolons")
+    refresh: bool = Field(default=False, description="Ask the service again instead of using the cached answer")
+
+
+class RecordOut(BaseModel):
+    provider: str
+    title: str
+    authors: list[str]
+    description: str | None
+    identifiers: list[IdentifierOut]
+    year: int | None
+    publisher: str | None
+
+
+class LookupOut(BaseModel):
+    records: list[RecordOut]
+    from_cache: bool = Field(description="True when no service was asked: the answer was kept from before")
+
+
+class RefreshIn(BaseModel):
+    refresh: bool = Field(default=False, description="Ask the service again instead of using the cached answer")
+
+
+class RefreshOut(BaseModel):
+    media: MediaOut
+    found: bool = Field(description="A service knows the ISBN")
+    provider: str | None
+    applied: list[str] = Field(description="Fields the service filled in")
+    kept: list[str] = Field(description="Fields left alone because a member set them")
+    unchanged: list[str] = Field(description="Fields that already said the same")
+    from_cache: bool
+    summary: str = Field(description="What happened, as a sentence")

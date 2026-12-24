@@ -11,6 +11,8 @@ from ..database import get_session
 from ..library import browse, detail, fields, media, series
 from ..library.kinds import MediaKind
 from ..members import web
+from ..metadata import service as metadata
+from ..metadata.providers import ProviderUnavailable
 from ..refusal import Refusal
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
 
@@ -26,9 +28,12 @@ def _refused(refusal: Refusal, path: str):
 
 
 def _form_page(template: str, refusal: Refusal | None = None, **context):
-    """Draw a form again with what was typed and the reason it was refused, with that reason's status."""
-    return make_response(render_template(template, error=refusal.detail if refusal else None, **context),
-                         refusal.status if refusal else 200)
+    """Draw a form again with what was typed and the reason it was refused, with that reason's status.
+
+    A page that says something else went wrong (a service that did not answer) passes its own ``error``.
+    """
+    context.setdefault("error", refusal.detail if refusal else None)
+    return make_response(render_template(template, **context), refusal.status if refusal else 200)
 
 
 @bp.get("/wanted")
@@ -42,8 +47,25 @@ def wanted_page():
 
 @bp.get("/add")
 def add_page():
-    return render_template("add.html", error=None, values={"kind": request.args.get("kind", "book")},
+    """The add form. A Find result sends its title, authors and ISBN here in the address to fill it in."""
+    return render_template("add.html", error=None, values={"kind": "book", **request.args.to_dict()},
                            kinds=list(MediaKind))
+
+
+@bp.get("/find")
+def find_page():
+    """Look a book up by ISBN, or by title and author, and choose a candidate to add."""
+    args = request.args
+    if not (args.get("isbn") or args.get("title")):
+        return render_template("find.html", error=None, values=args, kind=args.get("kind", "book"), found=None)
+    try:
+        found = metadata.find(get_session(), web.acting(), isbn=args.get("isbn"), title=args.get("title", ""),
+                              authors=args.get("authors", ""), refresh=bool(args.get("refresh")))
+    except Refusal as refusal:
+        return _form_page("find.html", refusal, values=args, kind=args.get("kind", "book"), found=None)
+    except ProviderUnavailable as outage:
+        return _form_page("find.html", None, error=str(outage), values=args, kind=args.get("kind", "book"), found=None)
+    return render_template("find.html", error=None, values=args, kind=args.get("kind", "book"), found=found)
 
 
 @bp.post("/add")
@@ -85,6 +107,18 @@ def edit(media_id: int):
             raise
         return _form_page("media_edit.html", refusal, media=media.get(get_session(), media_id), values=form)
     return _to(f"/media/{found.id}", "Saved. The old values are kept in History.")
+
+
+@bp.post("/media/<int:media_id>/refresh")
+def refresh(media_id: int):
+    """Check the media against what a metadata service says about its ISBN; what a member set is kept."""
+    try:
+        done = metadata.refresh_media(get_session(), web.acting(), media_id, refresh=bool(request.form.get("refresh")))
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    except ProviderUnavailable as outage:
+        return _to(f"/media/{media_id}", str(outage), REFUSAL)
+    return _to(f"/media/{media_id}", done.say())
 
 
 @bp.post("/media/<int:media_id>/wanted")

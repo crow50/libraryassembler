@@ -81,6 +81,8 @@ def validation_errors(errors: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 def init_app(app: Flask) -> None:
+    from ..metadata.providers import ProviderUnavailable  # here, not at the top: the metadata package imports the API
+
     @app.errorhandler(Refusal)
     def refusal(error: Refusal):
         if not isinstance(error, ApiRefusal) and not _is_api_request():
@@ -93,6 +95,13 @@ def init_app(app: Flask) -> None:
         if error.status == 401:
             headers["WWW-Authenticate"] = "Bearer"
         return problem_response(error.status, error.detail, code=error.code, details=error.details, headers=headers)
+
+    @app.errorhandler(ProviderUnavailable)
+    def unavailable(error: ProviderUnavailable):
+        """A metadata service did not answer: not the library's failure and not a refusal, so no reason code."""
+        if not _is_api_request():
+            raise error
+        return problem_response(503, str(error), headers={"Retry-After": "300"})
 
     @app.errorhandler(InvalidRequest)
     def invalid(error: InvalidRequest) -> Response:
