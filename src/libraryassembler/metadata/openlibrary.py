@@ -56,10 +56,15 @@ def http_fetch(user_agent: str, pacer: Pacer | None = None) -> Fetch:
     pacer = pacer or Pacer()
 
     def fetch(url: str) -> Any:
+        # Every URL is built here from BASE and encoded values; this refuses anything else, so no value can turn the
+        # request into a file:// or another host's.
+        if not url.startswith(BASE + "/"):
+            raise ValueError(f"not an Open Library address: {url!r}")
         pacer.wait()
         request = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": "application/json"})
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 (https only)
+            # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # https only: see above
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as error:
             if error.code == 404:

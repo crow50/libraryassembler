@@ -165,6 +165,15 @@ def test_a_service_that_errors_or_cannot_be_reached_is_unavailable_not_a_crash(m
         openlibrary.http_fetch("LibraryAssembler/x", openlibrary.Pacer(0))("https://openlibrary.org/x")
 
 
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "http://openlibrary.org/x", "https://evil.example/x",
+                                 "https://openlibrary.org.evil.example/x"])
+def test_the_real_fetch_refuses_any_address_that_is_not_open_librarys(monkeypatch, url):
+    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: pytest.fail("asked the network"))
+
+    with pytest.raises(ValueError, match="not an Open Library address"):
+        openlibrary.http_fetch("LibraryAssembler/x", openlibrary.Pacer(0))(url)
+
+
 def test_a_404_is_not_an_outage_and_unreadable_json_is(monkeypatch):
     fetch = openlibrary.http_fetch("LibraryAssembler/x", openlibrary.Pacer(0))
     monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: (_ for _ in ()).throw(

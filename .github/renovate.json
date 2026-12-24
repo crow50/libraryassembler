@@ -1,0 +1,26 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "docker:pinDigests"
+  ],
+  "timezone": "America/New_York",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "pip-compile": {
+    "managerFilePatterns": ["/^requirements\\.lock$/"]
+  },
+  "packageRules": [
+    {
+      "description": "The weekly train: one pull request for every non-major update, so a red check points at one change.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "weekly (non-major)"
+    },
+    {
+      "description": "Majors in a pull request of their own.",
+      "matchUpdateTypes": ["major"],
+      "groupName": "majors"
+    }
+  ]
+}
