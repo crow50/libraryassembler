@@ -236,3 +236,12 @@ class ArrivalOut(BaseModel):
 
 class ArrivalPage(Page[ArrivalOut]):
     """One page of arrivals, newest first."""
+
+
+class AuthorQuery(BaseModel):
+    name: str = Field(description="The author's name; case, punctuation and spacing do not matter")
+
+
+class AuthorOut(BaseModel):
+    name: str = Field(description="The name as most of the works spell it")
+    media: list[MediaOut] = Field(description="Every media that credits the author, books first")

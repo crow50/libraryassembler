@@ -10,9 +10,10 @@ from ..api import arrivals as arrivals_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
 from ..api import series as series_api
-from ..api.schemas import (ArrivalOut, ArrivalPage, HealthResponse, ItemOut, LookupOut, LookupQuery, MediaIn,
-                           MediaListQuery, MediaOut, MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails,
-                           RefreshIn, RefreshOut, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage)
+from ..api.schemas import (ArrivalOut, ArrivalPage, AuthorOut, AuthorQuery, HealthResponse, ItemOut, LookupOut,
+                           LookupQuery, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch, MeResponse,
+                           PageParams, ProblemDetails, RefreshIn, RefreshOut, SeriesLinkIn, SeriesLinkOut, SeriesOut,
+                           SeriesPage)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -161,6 +162,15 @@ def undo_arrival(arrival_id: int):
 def undo_copy(copy_id: int):
     """Take a placed copy back out of the library (a read-write key); its files go back where they arrived."""
     return arrivals_api.undo_copy(get_session(), web.acting(), copy_id)
+
+
+@bp.get("/authors")
+@spec.validate(query=AuthorQuery, resp=Response(HTTP_200=AuthorOut, HTTP_400=ProblemDetails,
+                                                HTTP_401=ProblemDetails), tags=["media"],
+               force_resp_serialize=True, operation_id="getAuthor")
+def get_author(query: AuthorQuery):
+    """Everything the library has by one author, found by name. An author nobody credits is an empty list."""
+    return media_api.author(get_session(), query.name)
 
 
 @bp.get("/openapi.json")

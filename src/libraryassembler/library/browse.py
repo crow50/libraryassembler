@@ -34,6 +34,7 @@ class Row:
     authors: str
     #: "Stormlight Archive #2" or the series' name alone, from the primary series; ``None`` when it has none.
     series: str | None
+    series_id: int | None
     held: bool
     wanted: bool
 
@@ -116,6 +117,11 @@ def _page_number(page: str | int | None) -> int:
         return 1
 
 
+def _series_id(media: Media) -> int | None:
+    entry = next((item for item in media.series_memberships if item.is_primary), None)
+    return entry.series_id if entry else None
+
+
 def browse(session: Session, kind: str | MediaKind | None, *, sort: str | Sort = Sort.TITLE, query: str = "",
            page: str | int | None = 1, wanted_only: bool = False, all_kinds: bool = False) -> Browse:
     """One page of the library. A kind, sort or page that is not valid is the default one, never an error.
@@ -142,8 +148,8 @@ def browse(session: Session, kind: str | MediaKind | None, *, sort: str | Sort =
         statement.order_by(*_order(chosen)).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE).options(
             selectinload(Media.copies), selectinload(Media.series_memberships).selectinload(SeriesMembership.series))
     ).all()
-    rows = [Row(item.id, item.kind, item.title, ", ".join(item.author_names), _series_label(item), bool(item.copies),
-                item.wanted) for item in media]
+    rows = [Row(item.id, item.kind, item.title, ", ".join(item.author_names), _series_label(item),
+                _series_id(item), bool(item.copies), item.wanted) for item in media]
     return Browse(rows, kind, chosen, query, page, pages, total)
 
 

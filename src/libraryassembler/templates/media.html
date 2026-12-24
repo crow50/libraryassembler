@@ -4,7 +4,7 @@
 {% block content %}
 <p><a href="{{ request.script_root }}/?kind={{ media.kind }}">{{ "Books" if media.kind == "book" else "Audiobooks" }}</a></p>
 <h1>{{ media.title }}</h1>
-<p>{{ media.author_names|join(", ") if media.author_names else "No authors yet" }}
+<p>{% if media.author_names %}{% for name in media.author_names %}<a href="{{ request.script_root }}/authors?name={{ name|urlencode }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}No authors yet{% endif %}
   · {{ "Audiobook" if media.kind == "audiobook" else "Book" }}
   · {% if media.copies %}held{% else %}not held{% endif %}{% if media.wanted %} · <strong>wanted</strong>{% endif %}
   {% if media.unverified %}· <small>not yet checked against a metadata service</small>{% endif %}</p>
@@ -61,7 +61,7 @@
 {% if view.series %}
 <ul>
   {% for entry in view.series %}
-  <li>{{ entry.series.name }}{% if entry.position is not none %} #{{ "%g"|format(entry.position) }}{% if entry.position_end is not none %}-{{ "%g"|format(entry.position_end) }}{% endif %}{% endif %}{% if entry.is_primary %} <small>(primary)</small>{% endif %}</li>
+  <li><a href="{{ request.script_root }}/series/{{ entry.series_id }}">{{ entry.series.name }}</a>{% if entry.position is not none %} #{{ "%g"|format(entry.position) }}{% if entry.position_end is not none %}-{{ "%g"|format(entry.position_end) }}{% endif %}{% endif %}{% if entry.is_primary %} <small>(primary)</small>{% endif %}</li>
   {% endfor %}
 </ul>
 {% else %}<p>Not in a series.</p>{% endif %}

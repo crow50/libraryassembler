@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from flask import Blueprint, make_response, render_template, request, send_file
 
+from ..api.schemas import PageParams
 from ..database import get_session
 from ..ingestion import undo
-from ..library import browse, detail, fields, files, media, series
+from ..library import authors, browse, detail, fields, files, media, series
 from ..library.kinds import MediaKind
 from ..members import web
 from ..metadata import service as metadata
@@ -44,6 +45,26 @@ def wanted_page():
                             query=request.args.get("q", ""), page=request.args.get("page"), wanted_only=True,
                             all_kinds=True)
     return render_template("wanted.html", listing=listing, sorts=list(browse.Sort))
+
+
+@bp.get("/series")
+def series_list():
+    """Every series, with how many media it has."""
+    page = series.list_series(get_session(), PageParams(limit=200))
+    return render_template("series_list.html", series_list=page.items)
+
+
+@bp.get("/series/<int:series_id>")
+def series_page(series_id: int):
+    """One series: its entries in reading order, each linked, with whether a copy is held."""
+    found = series.get(get_session(), series_id)
+    return render_template("series.html", series=found, entries=series.entries(found))
+
+
+@bp.get("/authors")
+def author_page():
+    """Everything the library has by one author."""
+    return render_template("author.html", page=authors.works_of(get_session(), request.args.get("name", "")))
 
 
 @bp.get("/add")

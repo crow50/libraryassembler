@@ -335,7 +335,7 @@ def test_identifiers_and_series_are_added_from_the_media_page(house, csrf_token)
     assert "In the series “Stormlight Archive”." in text(sam.get(linked.headers["Location"]))
     bad = post(sam, csrf_token, f"/media/{second}/series", form_page=f"/media/{second}", name="X", position="two")
     assert "must be a number" in text(sam.get(bad.headers["Location"]))
-    assert "Stormlight Archive #2" in text(sam.get(f"/media/{second}"))
+    assert "Stormlight Archive</a> #2" in text(sam.get(f"/media/{second}"))
     assert "(primary)" in text(sam.get(f"/media/{second}"))
     listing = text(sam.get("/?sort=series"))
     assert "Stormlight Archive #1" in listing and "Stormlight Archive #2" in listing

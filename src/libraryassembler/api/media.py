@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from ..library import fields
+from ..library import authors, fields
 from ..library import media as service
 from ..library.models import Media
 from ..members.service import Acting
-from .schemas import (CopyOut, IdentifierOut, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch,
+from .schemas import (AuthorOut, CopyOut, IdentifierOut, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch,
                       MediaSeriesOut)
 
 
@@ -38,6 +38,11 @@ def create(session: Session, acting: Acting, body: MediaIn) -> MediaOut:
     return render(media)
 
 
+def author(session: Session, name: str) -> AuthorOut:
+    page = authors.works_of(session, name)
+    return AuthorOut(name=page.name, media=[render(media) for media in page.works])
+
+
 def patch(session: Session, acting: Acting, media_id: int, body: MediaPatch) -> MediaOut:
     """Change the fields the body names. A field the body leaves out is not touched, and null is a value."""
     return render(fields.edit(session, acting, media_id, body.model_dump(exclude_unset=True)))
@@ -47,4 +52,4 @@ def revert(session: Session, acting: Acting, media_id: int, field: str) -> Media
     return render(fields.revert(session, acting, media_id, field))
 
 
-__all__ = ["create", "patch", "revert", "listing", "one", "render"]
+__all__ = ["author", "create", "patch", "revert", "listing", "one", "render"]
