@@ -8,10 +8,11 @@ from __future__ import annotations
 from flask import Blueprint, g, make_response, render_template, request
 
 from ..database import get_session
-from ..ingestion import identify, organize, service, undo
+from ..ingestion import identify, leftovers, organize, service, undo
 from ..library import overview
 from ..library.kinds import MediaKind
 from ..members import web
+from ..members.roles import Area, require
 from ..refusal import Refusal
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
 
@@ -48,10 +49,21 @@ def upload():
 def activity():
     """What is arriving and what needs a look: items in review or failed first, then recent arrivals."""
     arrivals, _ = service.recent(get_session())
-    acting = web.acting()
-    return render_template("activity.html", waiting=service.waiting(get_session()), arrivals=arrivals,
+    acting, session = web.acting(), get_session()
+    return render_template("activity.html", waiting=service.waiting(session), arrivals=arrivals,
+                           leftover_files=leftovers.waiting(session), admin=acting.role.value == "admin",
+                           goes_at=lambda one: leftovers.goes_at(session, one),
                            sentence=service.reason_sentence, complete=service.is_complete, kinds=list(MediaKind),
                            may_undo=lambda arrival: undo.may_undo_arrival(get_session(), acting, arrival))
+
+
+@bp.post("/leftovers/purge")
+def purge_leftovers():
+    """Delete every leftover now, without waiting for the retention period. Admins only."""
+    require(web.acting().role, Area.HOUSEHOLD_SETTINGS)
+    deleted = leftovers.purge(get_session(), everything=True)
+    return redirect_with_flash(request.script_root + "/activity",
+                               f"Deleted {deleted} leftover file{'' if deleted == 1 else 's'}.", CONFIRMATION)
 
 
 @bp.post("/arrivals/<int:arrival_id>/undo")

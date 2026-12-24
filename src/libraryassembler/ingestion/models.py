@@ -104,4 +104,21 @@ class ItemFile(Base):
     item: Mapped[Item] = relationship(back_populates="files")
 
 
-__all__ = ["Arrival", "FileRole", "Item", "ItemFile", "ItemState", "Source"]
+class Leftover(Base):
+    """A file an arrival left behind that no item still needs: kept in the root's leftovers area until the retention
+    period is over, then deleted (spec 4.8). Never a file in a download client's folder."""
+
+    __tablename__ = "leftover"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    arrival_id: Mapped[int] = mapped_column(ForeignKey("arrival.id"), index=True)
+    #: Where it is now, a full path inside ``{root}/.libraryassembler/leftovers/``.
+    path: Mapped[str] = mapped_column(Text)
+    #: Where it was in the arrival, relative to the arrival's folder.
+    relative: Mapped[str] = mapped_column(Text)
+    size: Mapped[int] = mapped_column(BigInteger)
+    moved_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+__all__ = ["Arrival", "FileRole", "Item", "ItemFile", "Leftover", "ItemState", "Source"]

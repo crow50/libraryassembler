@@ -14,7 +14,7 @@ from pathlib import Path
 from flask import Flask
 
 from .database import session_scope
-from .ingestion import dropfolder, identify, recovery
+from .ingestion import dropfolder, identify, leftovers, recovery
 from .provenance.vocabulary import Through
 from .settings import service as settings
 
@@ -24,7 +24,7 @@ INTERVAL = 30.0
 
 def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None) -> dict[str, int]:
     """One round of work. Returns what it did, for the log and for tests."""
-    done = {"taken_in": 0, "placed": 0}
+    done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0}
     clock = time.monotonic() if now is None else now
     acting = identify.library_acting(Through.BACKGROUND)
     with app.app_context():
@@ -42,6 +42,9 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None) -> d
                     app.logger.exception("The drop folder entry %s could not be taken in", entry.name)
         with session_scope(app) as session:
             done["placed"] = sum(1 for item in recovery.organize_waiting(session, acting) if item.state == "organized")
+        with session_scope(app) as session:
+            done["swept"] = sum(moved.files for moved in leftovers.sweep(session))
+            done["purged"] = leftovers.purge(session)
     return done
 
 
