@@ -201,18 +201,25 @@ def perform(move: Move, method: JournalMethod, remove_source: bool, temp: Path |
         os.link(move.source, move.destination)
     else:
         assert temp is not None
-        try:
-            with open(move.source, "rb") as source, open(temp, "wb") as out:
-                shutil.copyfileobj(source, out, CHUNK)
-            if _sha256(temp) != expected:
-                raise Failure("ingest_unreadable_or_corrupt",
-                              {"path": move.relative, "error": "the copy did not match the original"})
-            os.rename(temp, move.destination)
-        except BaseException:
-            temp.unlink(missing_ok=True)  # our own temporary name, never anything else
-            raise
-        if remove_source:
-            move.source.unlink()
+        copy_into_place(move.source, move.destination, temp, expected, move.relative, remove_source)
+
+
+def copy_into_place(source: Path, destination: Path, temp: Path, expected: tuple[int, str], shown: str,
+                    remove_source: bool) -> None:
+    """Copy to a temporary name beside the destination, check size and SHA-256, rename into place, and only then
+    remove the source (when asked). The temporary file is the library's own and goes if anything fails."""
+    try:
+        with open(source, "rb") as reading, open(temp, "wb") as out:
+            shutil.copyfileobj(reading, out, CHUNK)
+        if _sha256(temp) != expected:
+            raise Failure("ingest_unreadable_or_corrupt",
+                          {"path": shown, "error": "the copy did not match the original"})
+        os.rename(temp, destination)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
+    if remove_source:
+        source.unlink()
 
 
 def _already_in_place(move: Move) -> bool:
@@ -379,5 +386,5 @@ def organize_arrival(session: Session, acting: Acting, arrival, *,
             if item.state == ItemState.IDENTIFIED.value]
 
 
-__all__ = ["BACKOFF", "Collision", "Failure", "Move", "Plan", "organize_arrival", "organize_item", "perform", "plan",
-           "route", "values_of"]
+__all__ = ["BACKOFF", "Collision", "Failure", "Move", "Plan", "copy_into_place", "organize_arrival", "organize_item",
+           "perform", "plan", "route", "values_of"]

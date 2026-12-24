@@ -305,6 +305,8 @@ _REASONS = [
             "The file at “{path}” has changed since it was moved, so the move was not undone."),
     _reason("undo_place_taken", {OUT.REFUSED_UNDO}, [Detail("path")],
             "The original place “{path}” is now occupied, so nothing was moved back."),
+    _reason("undo_not_placed", {OUT.REFUSED_UNDO}, [Detail("what")],
+            "{what} is not in the library, so there is nothing to undo."),
     _reason("undo_admin_only", {OUT.REFUSED_UNDO}, [Detail("action")],
             "{action} can be undone only by an admin."),
 
@@ -416,11 +418,16 @@ _REASONS = [
     _reason("review_name_collision", {OUT.IN_REVIEW}, [Detail("label"), Detail("folder")],
             "“{label}” would go in “{folder}”, and that folder, and every way of telling a second copy apart "
             "from it, is already taken. Nothing was overwritten."),
+    _reason("review_undone", {OUT.IN_REVIEW}, [Detail("label")],
+            "“{label}” was taken back out of the library and waits where it arrived until a person decides what "
+            "to do with it."),
     _reason("review_near_match", {OUT.IN_REVIEW}, [Detail("label"), Detail("title"), Detail("media_id", N)],
             "“{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so "
             "it may or may not be the same book."),
     _reason("part_not_found", {OUT.MEDIA}, [Detail("copy_id", N), Detail("position", N)],
             "Copy {copy_id} has no file {position} that can be given back."),
+    _reason("copy_not_found", {OUT.MEDIA}, [Detail("copy_id", N)],
+            "There is no copy {copy_id} in the library."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],

@@ -82,6 +82,13 @@
   <li>
     <strong>{{ copy.format }}</strong> · {{ copy.state }}{% if copy.narrator %} · narrated by {{ copy.narrator }}{% endif %}{% if copy.year %} · {{ copy.year }}{% endif %}{% if copy.runtime_seconds %} · {{ "%d:%02d"|format(copy.runtime_seconds // 3600, copy.runtime_seconds % 3600 // 60) }} h{% endif %}
     {% if copy.folder %}<br><small>in <code>{{ copy.folder }}</code>, added {{ copy.added_at.strftime("%Y-%m-%d") }}{% if copy.source %} from {{ copy.source }}{% endif %}</small>{% endif %}
+    {% if may_undo(copy) %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/copies/{{ copy.id }}/undo">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Take it back out of the library</button>
+      <small>The files go back where they arrived.</small>
+    </form>
+    {% endif %}
     <ol class="parts">
       {% for part in copy.parts %}
       <li><a href="{{ request.script_root }}/copies/{{ copy.id }}/parts/{{ part.position }}">{{ part.path }}</a> <small>{{ "%.1f"|format(part.size / 1048576) }} MB</small></li>
