@@ -34,6 +34,10 @@ SQLITE_ONLY = {
 ALLOWED: dict[str, set[str]] = {
     # SQLite needs foreign keys switched on for each connection; PostgreSQL always enforces them.
     "src/libraryassembler/database.py": {"PRAGMA statement"},
+    # The backup command copies a SQLite file with SQLite's online backup and checks the copy with SQLite's own
+    # integrity check. It runs only for a SQLite database; on PostgreSQL it tells you to use pg_dump (#122).
+    "src/libraryassembler/backup.py": {"PRAGMA statement"},
+    "tests/test_backup.py": {"PRAGMA statement"},
 }  # relative path -> names from SQLITE_ONLY that file may use
 
 

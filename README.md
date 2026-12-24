@@ -54,6 +54,10 @@ The app keeps its state in one **data directory**: `$LIBRARYASSEMBLER_HOME` (or 
 
 Startup configuration is `config.toml` in that directory ([ADR 0006](docs/adr/0006-settings-in-one-place-secrets-in-the-database.md)). The first start writes it with every key spelled out and a line saying what each is, and the library never rewrites it: you edit it by hand and restart. A file that is not TOML, a key it does not know, or a value that will not do stops startup and names the problem. The keys are `database_url`, `host`, `port`, `log_level`, `base_url`, `trusted_proxies` and `proxy_header`. A `database_url` for SQLite that is not an absolute path is inside the data directory, so a restored backup finds its database wherever it is put. Nothing overrides the file: an environment variable does not (only `SECRET_KEY` overrides the session signing key, and nothing else). Household settings (roots, formats, the API switch) are in the database, in the Settings pages, not here.
 
+### Backup and restore
+
+`libraryassembler backup /path/to/backups` makes a consistent copy of the database (while the library runs), `config.toml` and the session key in a new owner-only folder. A backup holds every secret in plain text. Restoring is a command-line step before the first start; the steps are in [docs/restore.md](docs/restore.md).
+
 ### Signing in through a proxy (optional)
 
 If the household runs Authelia or Authentik in front of the library, the proxy can sign members in: it names the username in a header (`Remote-User` by default), and the library signs in the member of that name. It is off until proxy addresses are listed (`trusted_proxies`, with `proxy_header` for another header name), it believes the header only from those addresses, it never creates a member, and it never signs in an API call. Every member keeps a password too. Signing out of the library does not sign you out of the proxy: you are signed in again on the next page. Both are keys of `config.toml` (`trusted_proxies`, `proxy_header`).
