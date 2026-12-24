@@ -106,6 +106,9 @@ def create_asgi_app(config: AppConfig | None = None, *, announce_setup: bool = F
     flask_app = create_app(config)
     if announce_setup:
         _recover(flask_app)
+        from . import workers
+
+        workers.start(flask_app)
         shown = config.base_url.strip().rstrip("/") or f"http://{config.host}:{config.port}"
         setup.announce(flask_app, address=shown)
     return compose(flask_app, base_path=base_path(config.base_url))
