@@ -37,6 +37,9 @@
 {% endif %}
 <p>A key lets a script or an agent act as you, with your role at the moment it is used. A read-only key can only
 read. Send it as <code>Authorization: Bearer &lt;key&gt;</code>. See <code>/api/v1/openapi.json</code>.</p>
+{% if not api_on %}
+<p class="banner" role="status">An admin has switched the API off. Keys can still be made and revoked here, but they do nothing until it is switched on again.</p>
+{% endif %}
 {% if keys %}
 <table>
   <thead><tr><th>Label</th><th>Key id</th><th>Scope</th><th>Last used</th><th>Expires</th><th></th></tr></thead>

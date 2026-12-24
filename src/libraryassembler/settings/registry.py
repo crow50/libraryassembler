@@ -167,6 +167,10 @@ register(
               "hardlink or copy.", choices=PLACEMENTS)
       for source, label in (("usenet", "Usenet"), ("torrent", "torrents"), ("upload", "uploads and the drop folder"),
                             ("adoption", "an adopted library"))),
+    # System
+    Setting("api_enabled", Type.BOOL, True, "system", "The API is on",
+            "When off, every call to /api/v1 that needs a key is refused with the reason \"API switched off\", "
+            "whatever the key. The health check and the API document still answer. The pages are not affected."),
     # The library's own memory
     Setting("checklist_dismissed", Type.LIST, [], "system", "Dismissed checklist items", hidden=True, nullable=True),
     # Metadata

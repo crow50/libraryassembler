@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, g, make_response, render_template, request
 
+from ..api import switch
 from ..database import get_session
 from ..members import keys, service, sessions, web
 from ..refusal import Refusal
@@ -19,7 +20,8 @@ def _back(message: str, category: str = CONFIRMATION):
 def account():
     """The signed-in member's own page. Nothing on it is for admins only. It may show a new key: never cached."""
     page = render_template("account.html", keys=keys.keys_of(get_session(), g.member.id), new_key=web.take_new_key(),
-                           expiries=list(keys.EXPIRIES), scopes=list(keys.Scope))
+                           expiries=list(keys.EXPIRIES), scopes=list(keys.Scope),
+                           api_on=switch.enabled(get_session()))
     response = make_response(page)
     response.headers["Cache-Control"] = "no-store"
     return response

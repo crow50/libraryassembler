@@ -20,6 +20,10 @@ The v1 values for the API and MCP server, settled in the grilling round on secti
 - **Refusals:** no key `api_key_missing` and a key that is not recognised `api_key_invalid` (401, with `WWW-Authenticate: Bearer`), revoked `api_key_revoked` and expired `api_key_expired` (401), scope `api_scope_too_small` (403), rate `api_rate_limited` (429, `Retry-After`). A wrong, revoked or expired key counts against the client address; after 5, `attempts_slowed` (429, `Retry-After`) with a doubling delay up to 15 minutes, and a key from that address is refused until it ends, valid or not. A call with no key at all is not counted. The address is the connecting one, or `X-Forwarded-For` only from a proxy listed in the configuration.
 - **`GET /api/v1/me`** says whom a key acts as: the member and their current role, and the key's id, label, scope and expiry (never the key).
 
+## Switching the API off (built in slice 2)
+
+An admin can switch the whole API off with one household setting, **The API is on**, on Settings > System. It is on by default, and a change is recorded in History like any setting. While it is off, every call that needs a key is refused with the reason `api_switched_off` (503), before the key is looked at: a valid key, a revoked key and no key at all get the same answer, and nothing is counted against the client address. `GET /api/v1/health` and `GET /api/v1/openapi.json` still answer, so a monitor can tell the library is up. The pages are not affected, and keys can still be made and revoked on the account page. The MCP server (slice 14) uses the same keys and must be refused the same way.
+
 ## Requests and responses
 
 - **Paths:** `/api/v1`, the OpenAPI document at `/api/v1/openapi.json`, and the MCP server at `/mcp`, all under the base URL's sub-path. A breaking change becomes `/api/v2` beside v1.
