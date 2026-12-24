@@ -109,12 +109,21 @@ def _held_duplicate(session: Session, hashes: set[str]) -> Copy | None:
 
 
 def receive_upload(session: Session, acting: Acting, kind: str, files: Iterable[tuple[str, BinaryIO]]) -> Arrival:
-    """Keep an upload and split it into items. See the module note for what is refused and when."""
+    """Keep a browser upload and split it into items. See the module note for what is refused and when."""
+    return receive(session, acting, kind, files)
+
+
+def receive(session: Session, acting: Acting, kind: str, files: Iterable[tuple[str, BinaryIO]], *,
+            source: Source = Source.UPLOAD, folder: str = "uploads", limits: bool = True) -> Arrival:
+    """Keep files that reached the library from ``source`` in the kind's working folder (``folder`` under it).
+
+    ``limits`` applies the browser upload's file count and size; the drop folder is the route for what exceeds them.
+    """
     chosen = media_service.clean_kind(kind)
     prerequisites.require_root(session, chosen)
     incoming = list(files)
-    maximum_files = int(settings.get(session, "upload_max_files"))
-    limit = int(float(settings.get(session, "upload_max_file_gb")) * 1024 ** 3)
+    maximum_files = int(settings.get(session, "upload_max_files")) if limits else len(incoming)
+    limit = int(float(settings.get(session, "upload_max_file_gb")) * 1024 ** 3) if limits else 1 << 62
     if not incoming:
         raise Refusal("upload_nothing")
     if len(incoming) > maximum_files:
@@ -134,7 +143,7 @@ def receive_upload(session: Session, acting: Acting, kind: str, files: Iterable[
     if not any(splitting.extension(name) in formats for name in names):
         raise Refusal("upload_no_parts", {"kind": chosen.label.lower(), "formats": formats})
 
-    uploads = roots.working_folder(roots.root_for(session, chosen)) / "uploads"
+    uploads = roots.working_folder(roots.root_for(session, chosen)) / folder
     staging = uploads / f".incoming-{uuid.uuid4().hex}"
     stored: dict[str, tuple[int, str]] = {}
     try:
@@ -145,7 +154,7 @@ def receive_upload(session: Session, acting: Acting, kind: str, files: Iterable[
         raise
 
     now = _now()
-    arrival = Arrival(kind=chosen.value, source=Source.UPLOAD.value, origin="", created_at=now)
+    arrival = Arrival(kind=chosen.value, source=source.value, origin="", created_at=now)
     session.add(arrival)
     session.flush()
     origin = uploads / str(arrival.id)
@@ -221,4 +230,4 @@ def is_complete(arrival: Arrival) -> bool:
     return bool(arrival.items) and all(item.state in done for item in arrival.items)
 
 
-__all__ = ["clean_path", "get", "is_complete", "reason_sentence", "receive_upload", "recent", "waiting"]
+__all__ = ["clean_path", "receive", "get", "is_complete", "reason_sentence", "receive_upload", "recent", "waiting"]
