@@ -15,6 +15,7 @@ from sqlalchemy import JSON, BigInteger, ForeignKey, Integer, String, Text, Uniq
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database import Base, UTCDateTime
+from ..library.models import Media  # noqa: F401  (the relationship above names it)
 
 
 class Source(StrEnum):
@@ -82,6 +83,7 @@ class Item(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
     arrival: Mapped[Arrival] = relationship(back_populates="items")
+    media: Mapped["Media | None"] = relationship("Media", viewonly=True)
     files: Mapped[list["ItemFile"]] = relationship(back_populates="item", order_by="ItemFile.position")
 
 

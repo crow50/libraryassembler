@@ -20,6 +20,7 @@ dependencies = [
     "argon2-cffi>=23.1",
     "Flask-WTF>=1.2",
     "Flask-Limiter>=3.8",
+    "mutagen>=1.47",  # reads the tags inside audiobook files (GPL-2.0-or-later, compatible with this project)
 ]
 
 [project.optional-dependencies]

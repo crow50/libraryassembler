@@ -30,6 +30,8 @@ class Media(Base):
     #: ``book`` or ``audiobook`` (``kinds.MediaKind``); the database does not check the set, the service does.
     kind: Mapped[str] = mapped_column(String(10), index=True)
     title: Mapped[str] = mapped_column(String(TITLE_LENGTH))
+    #: ``names.key_of(title)``: what two titles are compared by, so identification finds "The Hobbit" for "hobbit!".
+    title_key: Mapped[str] = mapped_column(String(TITLE_LENGTH), index=True, default="")
     #: Author names as text, separated by "; " (spec 4.5: authors are text on a media, not records).
     authors: Mapped[str] = mapped_column(Text, default="")
     description: Mapped[str | None] = mapped_column(Text)
