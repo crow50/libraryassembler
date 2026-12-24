@@ -56,6 +56,25 @@ stays in History as a name.</p>
 {% else %}
 <p>Nobody has made a key.</p>
 {% endif %}
+{% if removed %}
+<h2>Removed members</h2>
+<p>They stay in History as a name, marked (removed). Bringing one back needs a new password; their old API keys stay
+revoked.</p>
+<ul class="members">
+  {% for person in removed %}
+  <li>
+    <strong>{{ person.name }}</strong> <small>({{ person.role }}, removed {{ person.removed_at.strftime("%Y-%m-%d") }})</small>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/members/{{ person.id }}/restore">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="restore-{{ person.id }}">New password</label>
+      <input id="restore-{{ person.id }}" name="password" type="password" autocomplete="new-password" minlength="12" required>
+      <button type="submit">Bring back</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
 <h2>Add a member</h2>
 <form method="post" action="{{ request.script_root }}/settings/members">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

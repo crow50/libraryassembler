@@ -191,6 +191,39 @@ def remove_member(session: Session, acting: Acting, member_id: int, now: datetim
     return member
 
 
+def removed_members(session: Session, acting: Acting) -> list[Member]:
+    """The members who were removed, for the page where an admin may bring one back. Admins only."""
+    require_admin(acting)
+    return list(session.scalars(select(Member).where(Member.removed_at.is_not(None))
+                                .order_by(Member.name_key, Member.id)))
+
+
+def restore_member(session: Session, acting: Acting, member_id: int, password_hash: str,
+                   now: datetime | None = None) -> Member:
+    """Bring a removed member back with a new password (#116). Admins only.
+
+    Their history, which never left, is theirs again; the sessions and API keys that were voided when they were removed
+    stay void (a key is made anew). Refused if the member has not been removed, or if somebody who is here now has taken
+    their name since: they would be two people with one name.
+    """
+    require(acting.role, Area.MEMBERS)
+    member = session.get(Member, member_id)
+    if member is None:
+        raise NoSuchMember(f"there is no member {member_id}")
+    if member.removed_at is None:
+        raise Refusal("member_not_removed", {"member": member.name})
+    if find(session, member.name) is not None:
+        raise Refusal("member_name_taken", {"name": member.name})
+    when = now or _now()
+    previous = latest_entity(session, member.id)
+    member.removed_at = None
+    member.password_hash = password_hash
+    member.session_counter += 1
+    session.flush()
+    _record(session, acting.actor, acting.through, ActivityKind.MEMBER_RESTORED, member, previous=previous, when=when)
+    return member
+
+
 def reset_password(session: Session, acting: Acting, member_id: int, new_password: str,
                    now: datetime | None = None) -> Member:
     """An admin, or the command line, sets a member's password. The member is signed out everywhere.

@@ -48,6 +48,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `api_rate_limited` | api | `limit` (number), `window` (duration), `retry_after` (duration) | The API key made more than {limit} requests in {window}; try again in {retry_after}. |
 | `role_admin_only` | account | `area` (text) | Only an admin may change {area}. |
 | `member_last_admin` | account | `member` (text), `action` (text) | {member} is the last admin and cannot be {action}. Make another member an admin first. |
+| `member_not_removed` | account | `member` (text) | {member} has not been removed, so there is nothing to restore. |
 | `member_name_taken` | account | `name` (text) | There is already a member called “{name}”. |
 | `member_name_invalid` | account | `problem` (text) | A member's name {problem}. |
 | `api_key_label_invalid` | account | `problem` (text) | An API key's label {problem}. |

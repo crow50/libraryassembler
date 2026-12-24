@@ -236,7 +236,7 @@ def test_each_of_the_three_is_recorded_in_history_with_who_and_how(household, cs
 
     kinds = [entry for entry in log(app) if entry[0].startswith(("password", "member_removed"))]
 
-    assert kinds == [("password_reset", "Ana", "web"), ("password_changed", "Sam", "web"),
+    assert kinds == [("password_reset", "Ana", "web"), ("password_changed", "Sam (removed)", "web"),
                      ("member_removed", "Ana", "web")]
 
 

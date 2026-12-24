@@ -385,7 +385,7 @@ def test_a_removed_members_name_stays_in_history_on_what_they_did_and_on_what_wa
     by_bo = history.activity_log(session, member=bo.id).items
     to_bo = history.member_history(session, bo.id).items
 
-    assert [(item.kind, item.by) for item in by_bo] == [("member_added", "Bo")]
+    assert [(item.kind, item.by) for item in by_bo] == [("member_added", "Bo (removed)")]  # #115
     assert [(item.kind, item.by) for item in to_bo] == [("member_removed", "Ana"), ("member_added", "Ana")]
     assert session.scalars(select(Agent.name).where(Agent.reference == str(bo.id))).one() == "Bo"
     assert service.find(session, "Bo") is None
@@ -402,7 +402,7 @@ def test_a_name_in_history_survives_the_name_being_taken_by_someone_new(session,
     assert [item.by for item in history.member_history(session, newer.id).items] == ["Ana"]
     assert len({sam.id, newer.id}) == 2
     assert session.scalars(select(Agent.reference).where(Agent.name == "Sam")).one() == str(sam.id)
-    assert [item.by for item in history.activity_log(session, member=sam.id).items] == ["Sam"]
+    assert [item.by for item in history.activity_log(session, member=sam.id).items] == ["Sam (removed)"]
 
 
 # --- the refusals --------------------------------------------------------------------------------------------------

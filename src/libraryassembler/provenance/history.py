@@ -22,6 +22,7 @@ from .. import reasons
 from ..api.paging import paginate
 from ..api.schemas import PageParams
 from ..refusal import Refusal
+from ..members.models import Member
 from .models import Activity, Agent, Association, Derivation, Entity, Usage
 from .vocabulary import ActivityKind, AgentKind, AssociationRole, EntityKind
 
@@ -39,6 +40,13 @@ class Person:
     kind: str  # member, library, service or api_key
     name: str
     reference: str
+    #: A member who has been removed. They stay in History as a name, and History says so (#115).
+    removed: bool = False
+
+    @property
+    def label(self) -> str:
+        """The name as History shows it: "Sam", or "Sam (removed)"."""
+        return f"{self.name} (removed)" if self.removed else self.name
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,7 +68,7 @@ class HistoryItem:
     @property
     def by(self) -> str:
         """"Sam", or "Sam, through key agent-laptop", or the component for background work."""
-        who = self.responsible.name if self.responsible else "unknown"
+        who = self.responsible.label if self.responsible else "unknown"
         return f"{who}, through key {self.key.name}" if self.key else who
 
 
@@ -97,11 +105,20 @@ class FieldOrigin:
 # --- building items -----------------------------------------------------------------------------------------------
 
 
-def _person(agent: Agent | None) -> Person | None:
-    return Person(agent.kind, agent.name, agent.reference) if agent else None
+def _person(agent: Agent | None, removed: frozenset[str] = frozenset()) -> Person | None:
+    if agent is None:
+        return None
+    gone = agent.kind == AgentKind.MEMBER.value and agent.reference in removed
+    return Person(agent.kind, agent.name, agent.reference, gone)
 
 
-def _item(activity: Activity) -> HistoryItem:
+def removed_members(session: Session) -> frozenset[str]:
+    """The ids (as the spine keeps them, text) of the members who have been removed."""
+    return frozenset(str(member_id) for member_id in session.scalars(
+        select(Member.id).where(Member.removed_at.is_not(None))))
+
+
+def _item(activity: Activity, removed: frozenset[str] = frozenset()) -> HistoryItem:
     roles: dict[str, list[Agent]] = {}
     for association in activity.associations:
         roles.setdefault(association.role, []).append(association.agent)
@@ -115,7 +132,7 @@ def _item(activity: Activity) -> HistoryItem:
         ended_at=activity.ended_at,
         outcome=activity.outcome,
         through=activity.through,
-        responsible=_person(next(iter(roles.get(AssociationRole.RESPONSIBLE.value, [])), None)),
+        responsible=_person(next(iter(roles.get(AssociationRole.RESPONSIBLE.value, [])), None), removed),
         key=_person(next(iter(roles.get(AssociationRole.DELEGATE.value, [])), None)),
         services=tuple(_person(agent) for agent in roles.get(AssociationRole.SERVICE.value, [])),
         reason_code=activity.reason_code,
@@ -135,7 +152,8 @@ def _page(session: Session, statement: Select, params: PageParams) -> Page:
             )
         )
     }
-    return Page([_item(loaded[activity_id]) for activity_id in ids], cursor)
+    removed = removed_members(session)
+    return Page([_item(loaded[activity_id], removed) for activity_id in ids], cursor)
 
 
 def _touching(subjects: Sequence[tuple[EntityKind, str]]) -> Select:
@@ -293,6 +311,7 @@ def field_origin(session: Session, media_id: int | str, field_name: str) -> Fiel
     if not live:
         return None
     current = live[0]
+    removed = removed_members(session)
     chain: list[ValueStep] = []
     seen = {current.id}
     frontier = [current]
@@ -304,8 +323,8 @@ def field_origin(session: Session, media_id: int | str, field_name: str) -> Fiel
         ).all()
         frontier = [entity for entity in sources if entity.id not in seen]
         seen.update(entity.id for entity in frontier)
-        chain.extend(_step(entity) for entity in frontier)
-    return FieldOrigin(str(media_id), field_name, _step(current), chain)
+        chain.extend(_step(entity, removed) for entity in frontier)
+    return FieldOrigin(str(media_id), field_name, _step(current, removed), chain)
 
 
 def latest_value(session: Session, media_id: int | str, field_name: str) -> Entity | None:
@@ -324,9 +343,9 @@ def _values_of(session: Session, subject: str, field_name: str) -> list[Entity]:
     ))
 
 
-def _step(entity: Entity) -> ValueStep:
+def _step(entity: Entity, removed: frozenset[str] = frozenset()) -> ValueStep:
     activity = entity.generated_by
-    item = _item(activity) if activity is not None else None
+    item = _item(activity, removed) if activity is not None else None
     attributed = list(entity.attributed_to)
     if attributed:
         origin, source = "provider", _person(attributed[0])
