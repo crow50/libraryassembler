@@ -8,6 +8,7 @@ from .api_v1 import bp as api_v1_bp
 from .auth import bp as auth_bp
 from .checklist import bp as checklist_bp
 from .home import bp as home_bp
+from .ingest import bp as ingest_bp
 from .library import bp as library_bp
 from .members import bp as members_bp
 from .settings import bp as settings_bp
@@ -20,6 +21,7 @@ def register_blueprints(app: Flask) -> None:
     app.register_blueprint(auth_bp)
     app.register_blueprint(checklist_bp)
     app.register_blueprint(home_bp)
+    app.register_blueprint(ingest_bp)
     app.register_blueprint(library_bp)
     app.register_blueprint(members_bp)
     app.register_blueprint(setup_bp)

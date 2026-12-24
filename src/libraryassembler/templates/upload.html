@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Upload{% endblock %}
+{% block content %}
+<h1>Upload files</h1>
+<p>Choose the kind first, then the files. They are kept in that kind's working folder and split into books; nothing is
+filed into the library until each one is identified. Up to the limits set under Settings, Library. Anything larger goes
+through the drop folder.</p>
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" action="{{ request.script_root }}/upload">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset>
+    <legend>Kind</legend>
+    {% for status in kinds %}
+    <label><input type="radio" name="kind" value="{{ status.kind.value }}"{% if kind == status.kind.value %} checked{% endif %}> {{ status.kind.noun|capitalize }}{% if not status.set_up %} <small>(no root folder yet)</small>{% endif %}</label>
+    {% endfor %}
+  </fieldset>
+  <p><label for="files">Files</label><input id="files" name="files" type="file" multiple required></p>
+  <p><small>Ebooks: one file is one book. Audiobooks: one m4b is one book, and mp3 parts of one book go together.</small></p>
+  <p><button type="submit">Upload</button></p>
+</form>
+{% endblock %}

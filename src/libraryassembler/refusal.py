@@ -63,6 +63,13 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "series_position_invalid": 400,
     "series_ids_disagree": 409,
     "lookup_empty": 400,
+    "arrival_not_found": 404,
+    "upload_nothing": 400,
+    "upload_no_parts": 400,
+    "upload_too_many_files": 413,
+    "upload_file_too_big": 413,
+    "upload_format_not_listed": 400,
+    "upload_name_invalid": 400,
     "media_no_isbn": 409,
     "metadata_providers_off": 409,
 }
