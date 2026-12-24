@@ -22,9 +22,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
-
 jobs:
   test:
     # The whole suite runs once per engine and both must pass (ADR 0004, spec #69 item 21).

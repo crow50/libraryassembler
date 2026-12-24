@@ -1,8 +1,9 @@
-# Keep the build context to what the image needs: pyproject.toml, requirements.lock, README.md and src/.
+# Keep the build context to what the image needs: pyproject.toml, requirements.lock, README.md, src/ and the entrypoint.
 *
 !pyproject.toml
 !requirements.lock
 !README.md
 !src/
+!docker-entrypoint.sh
 **/__pycache__
 **/*.py[cod]

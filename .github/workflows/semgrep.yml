@@ -31,12 +31,16 @@ jobs:
 
       # --error fails the run on any finding. --strict is left off on purpose: the github-actions rules parse each run
       # script as Bash and cannot read a ${{ }} expression, so --strict would fail on that harmless warning.
+      # The one rule left out, django-no-csrf-token, looks for Django's {% csrf_token %} tag in a template. This is
+      # Flask: Flask-WTF checks every POST in members/web.py (init_app), and a test (test_sign_in.py,
+      # test_every_form_the_pages_draw_carries_a_token, and one per page) fails if a form that posts has no token.
       # Registry rule sets, with metrics off so nothing about this repository is reported back. Tests are left out:
       # they ship nowhere.
       - name: Run Semgrep
         run: >-
           semgrep scan
           --config p/default --config p/python --config p/flask --config p/dockerfile --config p/github-actions
+          --exclude-rule python.django.security.django-no-csrf-token.django-no-csrf-token
           --metrics off --disable-version-check --error
           --json-output semgrep.json
           src Dockerfile .github/workflows
