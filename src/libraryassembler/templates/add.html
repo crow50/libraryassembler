@@ -2,6 +2,7 @@
 {% block title %}{{ app_name }} — Add{% endblock %}
 {% block content %}
 <h1>Add a book or audiobook</h1>
+<p><a href="{{ request.script_root }}/upload?kind={{ values.get('kind', 'book') }}">Upload files instead</a> (they are kept and split into books).</p>
 <p><a href="{{ request.script_root }}/find?kind={{ values.get('kind', 'book') }}">Find it at Open Library first</a> and the form fills itself in.</p>
 <p>Add one by hand. Only the kind and the title are needed. Bringing in files comes in a later slice; a media added here
 exists before any file does.</p>

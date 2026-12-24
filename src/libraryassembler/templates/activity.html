@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Activity{% endblock %}
+{% block content %}
+<h1>Activity</h1>
+<p><a href="{{ request.script_root }}/upload">Upload files</a></p>
+
+{% if waiting %}
+<section id="waiting">
+  <h2>Needs a look ({{ waiting|length }})</h2>
+  <ul class="items">
+    {% for item in waiting %}
+    <li>
+      <strong>{{ item.label }}</strong> <small>({{ item.kind }}, {{ item.format }}, arrival {{ item.arrival_id }})</small>
+      — <em>{{ "in review" if item.state == "in_review" else "failed" }}</em><br>
+      {{ sentence(item) }}
+    </li>
+    {% endfor %}
+  </ul>
+  <p><small>The review screen is not built yet: these stay where they arrived until it is.</small></p>
+</section>
+{% endif %}
+
+<h2>Arrivals</h2>
+{% if arrivals %}
+<ul class="arrivals">
+  {% for arrival in arrivals %}
+  <li id="arrival-{{ arrival.id }}">
+    <strong>Arrival {{ arrival.id }}</strong>: {{ arrival.source }}, {{ arrival.kind }}, {{ arrival.created_at.strftime("%Y-%m-%d %H:%M UTC") }}
+    {% if complete(arrival) %}<small>(every item is placed or waiting)</small>{% endif %}
+    <ul>
+      {% for item in arrival.items %}
+      <li>{{ item.label }} <small>{{ item.format }}, {{ item.files|length }} file{{ "" if item.files|length == 1 else "s" }}</small> — {{ item.state|replace("_", " ") }}{% if item.media_id %}, <a href="{{ request.script_root }}/media/{{ item.media_id }}">media {{ item.media_id }}</a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Nothing has arrived yet.</p>
+{% endif %}
+{% endblock %}

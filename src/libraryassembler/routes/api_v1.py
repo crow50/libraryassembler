@@ -6,12 +6,13 @@ from spectree import Response
 
 from .. import health, version
 from ..api import me
+from ..api import arrivals as arrivals_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
 from ..api import series as series_api
-from ..api.schemas import (HealthResponse, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut, MediaPage,
-                           MediaPatch, MeResponse, PageParams, ProblemDetails, RefreshIn, RefreshOut, SeriesLinkIn,
-                           SeriesLinkOut, SeriesOut, SeriesPage)
+from ..api.schemas import (ArrivalOut, ArrivalPage, HealthResponse, LookupOut, LookupQuery, MediaIn, MediaListQuery,
+                           MediaOut, MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails, RefreshIn,
+                           RefreshOut, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -124,6 +125,23 @@ def look_up(query: LookupQuery):
 def refresh_media(media_id: int, json: RefreshIn):
     """Check a media against what a service says about its ISBN (a read-write key). A field a member set is kept."""
     return lookup_api.refresh(get_session(), web.acting(), media_id, json)
+
+
+@bp.get("/arrivals")
+@spec.validate(query=PageParams, resp=Response(HTTP_200=ArrivalPage, HTTP_400=ProblemDetails,
+                                               HTTP_401=ProblemDetails), tags=["ingestion"],
+               force_resp_serialize=True, operation_id="listArrivals")
+def list_arrivals(query: PageParams):
+    """List arrivals, newest first, each with its items, their state and the reason one waits or failed."""
+    return arrivals_api.listing(get_session(), query)
+
+
+@bp.get("/arrivals/<int:arrival_id>")
+@spec.validate(resp=Response(HTTP_200=ArrivalOut, HTTP_401=ProblemDetails, HTTP_404=ProblemDetails),
+               tags=["ingestion"], force_resp_serialize=True, operation_id="getArrival")
+def get_arrival(arrival_id: int):
+    """One arrival with its items and their files and hashes."""
+    return arrivals_api.one(get_session(), arrival_id)
 
 
 @bp.get("/openapi.json")

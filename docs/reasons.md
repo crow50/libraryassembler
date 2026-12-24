@@ -72,6 +72,17 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `lookup_empty` | media | none | Give an ISBN, or a title, to look up. |
 | `media_no_isbn` | media | `title` (text) | “{title}” has no ISBN, so there is nothing to look it up by. Add an ISBN to it, or find it by title. |
 | `metadata_providers_off` | media | none | Every metadata service is switched off. An admin can switch one on under Settings, Metadata. |
+| `upload_nothing` | upload | none | No files were chosen to upload. |
+| `upload_no_parts` | upload | `kind` (text), `formats` (list) | None of these files is in a format the library accepts for {kind}. It accepts: {formats}. |
+| `upload_too_many_files` | upload | `count` (number), `maximum` (number) | There are {count} files chosen, and a browser upload takes at most {maximum}. The drop folder takes more. |
+| `upload_file_too_big` | upload | `path` (text), `maximum` (size) | “{path}” is larger than the {maximum} a browser upload takes. The drop folder takes larger files. |
+| `upload_format_not_listed` | upload | `path` (text), `extension` (text), `kind` (text), `formats` (list) | “{path}” is a {extension} file, which {kind} do not take. They take: {formats}, and a cover, cue sheet or note can come along. |
+| `upload_name_invalid` | upload | `name` (text), `problem` (text) | The file name “{name}” {problem}. |
+| `arrival_not_found` | upload | `arrival_id` (number) | There is no arrival {arrival_id}. |
+| `review_exact_duplicate` | in_review | `title` (text), `copy_id` (number) | Every file in this is already held, byte for byte, as copy {copy_id} of “{title}”. Nothing was organized and the files are where they arrived. |
+| `review_ambiguous_split` | in_review | `label` (text), `problem` (text) | “{label}” {problem}, so the library cannot tell where one book ends and the next begins. |
+| `review_weak_evidence` | in_review | `label` (text) | Nothing in “{label}” says what book it is except its file name, which is not enough to go on. |
+| `review_near_match` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so it may or may not be the same book. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

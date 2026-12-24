@@ -41,6 +41,8 @@ class Outcome(StrEnum):
     REFUSED_UNDO = "refused_undo"  # an undo that was not done
     API = "api"  # an API or MCP call that was refused
     ACCOUNT = "account"  # a member, role, sign-in, password, API-key or household-setting action that was refused
+    UPLOAD = "upload"  # an upload refused at the door, before anything was kept
+    IN_REVIEW = "in_review"  # an item that waits for a person to look at it (a review is not a failure)
     MEDIA = "media"  # a media, identifier, series or field action on the library's own records that was refused
     MANUAL = "manual"  # something a member decided by hand
 
@@ -380,6 +382,37 @@ _REASONS = [
             "“{title}” has no ISBN, so there is nothing to look it up by. Add an ISBN to it, or find it by title."),
     _reason("metadata_providers_off", {OUT.MEDIA}, [],
             "Every metadata service is switched off. An admin can switch one on under Settings, Metadata."),
+    # Uploads refused at the door (4.8, slice 6, #144)
+    _reason("upload_nothing", {OUT.UPLOAD}, [],
+            "No files were chosen to upload."),
+    _reason("upload_no_parts", {OUT.UPLOAD}, [Detail("kind"), Detail("formats", L)],
+            "None of these files is in a format the library accepts for {kind}. It accepts: {formats}."),
+    _reason("upload_too_many_files", {OUT.UPLOAD}, [Detail("count", N), Detail("maximum", N)],
+            "There are {count} files chosen, and a browser upload takes at most {maximum}. The drop folder takes "
+            "more."),
+    _reason("upload_file_too_big", {OUT.UPLOAD}, [Detail("path"), Detail("maximum", S)],
+            "“{path}” is larger than the {maximum} a browser upload takes. The drop folder takes larger files."),
+    _reason("upload_format_not_listed", {OUT.UPLOAD},
+            [Detail("path"), Detail("extension"), Detail("kind"), Detail("formats", L)],
+            "“{path}” is a {extension} file, which {kind} do not take. They take: {formats}, and a cover, cue sheet "
+            "or note can come along."),
+    _reason("upload_name_invalid", {OUT.UPLOAD}, [Detail("name"), Detail("problem")],
+            "The file name “{name}” {problem}."),
+
+    _reason("arrival_not_found", {OUT.UPLOAD}, [Detail("arrival_id", N)],
+            "There is no arrival {arrival_id}."),
+
+    # Items that wait for a person (4.8). A review is not a failure.
+    _reason("review_exact_duplicate", {OUT.IN_REVIEW}, [Detail("title"), Detail("copy_id", N)],
+            "Every file in this is already held, byte for byte, as copy {copy_id} of “{title}”. Nothing was organized "
+            "and the files are where they arrived."),
+    _reason("review_ambiguous_split", {OUT.IN_REVIEW}, [Detail("label"), Detail("problem")],
+            "“{label}” {problem}, so the library cannot tell where one book ends and the next begins."),
+    _reason("review_weak_evidence", {OUT.IN_REVIEW}, [Detail("label")],
+            "Nothing in “{label}” says what book it is except its file name, which is not enough to go on."),
+    _reason("review_near_match", {OUT.IN_REVIEW}, [Detail("label"), Detail("title"), Detail("media_id", N)],
+            "“{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so "
+            "it may or may not be the same book."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],

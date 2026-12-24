@@ -203,3 +203,36 @@ class RefreshOut(BaseModel):
     unchanged: list[str] = Field(description="Fields that already said the same")
     from_cache: bool
     summary: str = Field(description="What happened, as a sentence")
+
+
+class ItemFileOut(BaseModel):
+    path: str = Field(description="Relative to the arrival's folder")
+    role: str = Field(description="part, extra or evidence")
+    size: int
+    sha256: str
+
+
+class ItemOut(BaseModel):
+    id: int
+    state: str = Field(description="queued, identified, in_review, organizing, organized or failed")
+    label: str
+    kind: str
+    format: str
+    reason_code: str | None = Field(description="Why it waits or failed: a code from the closed list")
+    reason: str | None = Field(description="That reason as a sentence")
+    media_id: int | None
+    copy_id: int | None
+    files: list[ItemFileOut]
+
+
+class ArrivalOut(BaseModel):
+    id: int
+    kind: str
+    source: str
+    created_at: str
+    complete: bool = Field(description="Every item is organized, in review or failed")
+    items: list[ItemOut]
+
+
+class ArrivalPage(Page[ArrivalOut]):
+    """One page of arrivals, newest first."""
