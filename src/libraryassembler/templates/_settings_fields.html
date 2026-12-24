@@ -1,0 +1,26 @@
+{#- One setting as a form field. A secret is shown as set or not set and is never filled in (write-only, ADR 0006). -#}
+{% macro field(view) %}
+<p>
+  {% if view.type.value == "bool" %}
+  <label><input type="checkbox" name="{{ view.key }}"{% if view.value %} checked{% endif %}> {{ view.label }}</label>
+  {% else %}
+  <label for="setting-{{ view.key }}">{{ view.label }}</label>
+  {% if view.secret %}
+  <strong id="state-{{ view.key }}">{% if view.is_set %}Set{% else %}Not set{% endif %}.</strong>
+  <input id="setting-{{ view.key }}" name="{{ view.key }}" type="password" autocomplete="off" placeholder="{% if view.is_set %}Type a new one to replace it{% else %}Type it here{% endif %}">
+  {% if view.is_set %}<label><input type="checkbox" name="clear_{{ view.key }}"> Clear it</label>{% endif %}
+  {% elif view.type.value == "choice" %}
+  <select id="setting-{{ view.key }}" name="{{ view.key }}">
+    {% for choice in view.choices %}<option value="{{ choice }}"{% if choice == view.value %} selected{% endif %}>{{ choice|replace("_", " ") }}</option>{% endfor %}
+  </select>
+  {% elif view.type.value == "list" %}
+  <textarea id="setting-{{ view.key }}" name="{{ view.key }}" rows="{{ [view.value|length + 1, 3]|max }}">{{ (view.value or [])|join("\n") }}</textarea>
+  {% elif view.type.value in ("whole number", "number") %}
+  <input id="setting-{{ view.key }}" name="{{ view.key }}" type="number" step="{% if view.type.value == 'whole number' %}1{% else %}any{% endif %}"{% if view.minimum is not none %} min="{{ view.minimum }}"{% endif %}{% if view.maximum is not none %} max="{{ view.maximum }}"{% endif %} value="{{ view.value if view.value is not none else '' }}">
+  {% else %}
+  <input id="setting-{{ view.key }}" name="{{ view.key }}" type="text" value="{{ view.value if view.value is not none else '' }}">
+  {% endif %}
+  {% endif %}
+  {% if view.help %}<small>{{ view.help }}</small>{% endif %}
+</p>
+{% endmacro %}

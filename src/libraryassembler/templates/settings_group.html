@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_settings_fields.html" import field %}
+{% block title %}{{ app_name }} — {{ group.title }} settings{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<h1>{{ group.title }}</h1>
+<p>{{ group.about }}</p>
+<form method="post" action="{{ request.script_root }}/settings/{{ group.slug }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for view in views %}{{ field(view) }}{% endfor %}
+  <p><button type="submit">Save</button></p>
+</form>
+{% endblock %}

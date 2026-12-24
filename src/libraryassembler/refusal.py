@@ -31,6 +31,7 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "member_last_admin": 409,
     "member_name_taken": 409,
     "member_name_invalid": 400,
+    "setting_invalid": 400,
     "password_too_short": 400,
     "password_too_common": 400,
     "password_current_wrong": 403,

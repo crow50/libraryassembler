@@ -26,12 +26,6 @@ def _back(message: str, category: str = CONFIRMATION):
     return redirect_with_flash(request.script_root + "/settings/members", message, category)
 
 
-@bp.get("/settings")
-def settings():
-    """The settings, which for now is the members. Admins only."""
-    return render_template("settings.html")
-
-
 @bp.get("/settings/members")
 def members_page():
     """Who is in the household, with what each admin may do about them."""
