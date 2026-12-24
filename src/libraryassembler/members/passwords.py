@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import unicodedata
 from functools import lru_cache
-import importlib.resources as resources
+# nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2
+from importlib import resources  # importlib.resources is in the standard library; the project needs Python 3.11
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
