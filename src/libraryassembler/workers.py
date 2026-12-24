@@ -6,6 +6,7 @@ state is in the database, so a restart loses nothing (spec rule 1).
 """
 from __future__ import annotations
 
+import atexit
 import threading
 import time
 from collections.abc import Callable
@@ -70,10 +71,18 @@ class Worker(threading.Thread):
 
 
 def start(app: Flask, interval: float = INTERVAL) -> Worker:
+    """Start the worker and make sure it is stopped, and waited for, when the process exits."""
     worker = Worker(app, interval)
     app.extensions["worker"] = worker
     worker.start()
+    atexit.register(_stop, worker)
     return worker
+
+
+def _stop(worker: Worker) -> None:
+    worker.stop()
+    if worker.is_alive():
+        worker.join(timeout=10)
 
 
 __all__ = ["INTERVAL", "Worker", "start", "tick"]

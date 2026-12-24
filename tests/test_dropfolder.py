@@ -320,3 +320,34 @@ def test_a_started_worker_is_a_daemon_that_stops_when_asked(house):
         worker.join(timeout=5)
 
     assert not worker.is_alive()
+
+
+def test_a_starting_server_starts_the_worker_but_a_test_app_does_not(house, monkeypatch):
+    from libraryassembler import asgi
+
+    app, session, tmp = house
+    started = []
+    monkeypatch.setattr(workers, "start", lambda flask_app, *args, **kwargs: started.append(flask_app))
+    monkeypatch.setattr(asgi, "_recover", lambda flask_app: None)
+    monkeypatch.setattr("libraryassembler.members.setup.announce", lambda *args, **kwargs: None)
+    config = app.config["APP_CONFIG"]
+
+    asgi.create_asgi_app(config, announce_setup=True)  # a test app: TESTING is on
+    assert started == []
+    config.testing = False
+    asgi.create_asgi_app(config, announce_setup=True)
+    asgi.create_asgi_app(config)  # building an app for any other purpose starts nothing
+
+    assert len(started) == 1
+
+
+def test_the_worker_is_stopped_and_waited_for_at_exit(house, monkeypatch):
+    app, session, tmp = house
+    registered = []
+    monkeypatch.setattr("atexit.register", lambda function, *args: registered.append((function, args)))
+
+    worker = workers.start(app, interval=0.01)
+    function, args = registered[0]
+    function(*args)
+
+    assert not worker.is_alive()
