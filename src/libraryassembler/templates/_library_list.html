@@ -1,0 +1,38 @@
+{#- One page of the library as a table: the same rows on the home page and the wanted list. -#}
+{% macro media_table(listing) %}
+{% if listing.rows %}
+<table class="library">
+  <thead><tr><th>Title</th><th>Authors</th><th>Series</th><th>State</th></tr></thead>
+  <tbody>
+  {% for row in listing.rows %}
+  <tr>
+    <td><a href="{{ request.script_root }}/media/{{ row.id }}">{{ row.title }}</a></td>
+    <td>{{ row.authors }}</td>
+    <td>{{ row.series or "" }}</td>
+    <td>{% if row.held %}held{% elif row.wanted %}wanted{% else %}not held{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if listing.pages > 1 %}
+<p class="pager">
+  Page {{ listing.page }} of {{ listing.pages }}
+  {% if listing.has_previous %}<a rel="prev" href="?{{ listing.query_string(listing.page - 1) }}">Previous</a>{% endif %}
+  {% if listing.has_next %}<a rel="next" href="?{{ listing.query_string(listing.page + 1) }}">Next</a>{% endif %}
+</p>
+{% endif %}
+{% endif %}
+{% endmacro %}
+
+{% macro search_form(listing, sorts) %}
+<form class="inline-form library-search" method="get" role="search">
+  {% if listing.kind %}<input type="hidden" name="kind" value="{{ listing.kind.value }}">{% endif %}
+  <label for="q">Search</label>
+  <input id="q" name="q" type="search" value="{{ listing.query }}" maxlength="200" placeholder="title, author or series">
+  <label for="sort">Sort by</label>
+  <select id="sort" name="sort">
+    {% for sort in sorts %}<option value="{{ sort.value }}"{% if sort == listing.sort %} selected{% endif %}>{{ sort.value }}</option>{% endfor %}
+  </select>
+  <button type="submit">Show</button>
+</form>
+{% endmacro %}

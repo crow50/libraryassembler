@@ -79,6 +79,16 @@ def _place(value: float | int | None, what: str) -> float | None:
     return float(value)
 
 
+def parse_place(text: str | None) -> float | None:
+    """A place typed on a form: blank is none, otherwise a number such as 2 or 1.5."""
+    if text is None or not text.strip():
+        return None
+    try:
+        return float(text.strip().replace(",", "."))
+    except ValueError:
+        raise Refusal("series_position_invalid", {"problem": "must be a number such as 2 or 1.5"}) from None
+
+
 # --- reads ---------------------------------------------------------------------------------------------------------
 
 
@@ -220,4 +230,5 @@ def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcove
     return Linked(series, entry, matched)
 
 
-__all__ = ["Linked", "Match", "SeriesPage", "clean_name", "entries", "get", "key_of", "link", "list_series"]
+__all__ = ["Linked", "Match", "SeriesPage", "clean_name", "entries", "get", "key_of", "link", "list_series",
+           "parse_place"]

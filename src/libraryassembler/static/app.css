@@ -130,3 +130,52 @@ ul.members li {
   border-top: 1px solid var(--selection, #9e9e9e);
   opacity: 0.75;
 }
+
+/* The library (slice 5). */
+div.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 1rem 0 0.5rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--selection, #9e9e9e);
+}
+div.tabs a[aria-current="page"] {
+  font-weight: bold;
+  text-decoration: underline;
+}
+div.tabs .add-link {
+  margin-left: auto;
+}
+ul.kind-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+table.library td,
+table.library th {
+  vertical-align: top;
+}
+dl.fields dt {
+  font-weight: bold;
+  margin-top: 0.75rem;
+}
+dl.fields dd {
+  margin-left: 0;
+}
+.library-search label {
+  margin-left: 0.5rem;
+}
+.pager a {
+  margin-left: 1rem;
+}
+ul.history {
+  font-size: 0.9rem;
+}
+details.setup {
+  margin-top: 1.5rem;
+}

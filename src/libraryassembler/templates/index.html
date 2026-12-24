@@ -1,20 +1,35 @@
 {% extends "base.html" %}
 {% from "_checklist.html" import checklist_items %}
+{% from "_library_list.html" import media_table, search_form %}
 {% block title %}{{ app_name }} — Home{% endblock %}
 {% block content %}
-<h1>{{ app_name }}</h1>
-<p>Local service is running.</p>
-<ul id="kinds">
+<h1>Your library</h1>
+<ul id="kinds" class="kind-status">
   {% for status in kinds %}
   <li>{{ status.kind.label }}: {% if status.set_up %}set up{% else %}<strong>not set up</strong>{% if admin %}
     (<a href="{{ request.script_root }}/settings/library#setting-{{ status.kind.value }}s_root">set the root</a>){% endif %}{% endif %}</li>
   {% endfor %}
 </ul>
+<div class="tabs" role="group" aria-label="Kind of media">
+  {% for status in kinds %}
+  <a href="?kind={{ status.kind.value }}"{% if listing.kind == status.kind %} aria-current="page"{% endif %}>{{ status.kind.label }} ({{ counts[status.kind] }})</a>
+  {% endfor %}
+  <a class="add-link" href="{{ request.script_root }}/add?kind={{ listing.kind.value }}">Add {{ listing.kind.noun }}</a>
+</div>
+{{ search_form(listing, sorts) }}
+{% if listing.rows %}
+<p><small>{{ listing.total }} {{ listing.kind.label|lower if listing.total != 1 else listing.kind.noun }}{% if listing.query %} matching “{{ listing.query }}”{% endif %}.</small></p>
+{{ media_table(listing) }}
+{% elif listing.query %}
+<p>Nothing matches “{{ listing.query }}”. <a href="?kind={{ listing.kind.value }}">Show all {{ listing.kind.label|lower }}</a>.</p>
+{% else %}
+<p>No {{ listing.kind.label|lower }} yet. <a href="{{ request.script_root }}/add?kind={{ listing.kind.value }}">Add one by hand</a>; bringing files in is built in a later slice.</p>
+{% endif %}
 {% if checklist %}
-<section id="setup-checklist">
-  <h2>Setting up</h2>
+<details id="setup-checklist" class="setup"{% if not listing.rows and not listing.query %} open{% endif %}>
+  <summary><strong>Setting up</strong>: {{ checklist|length }} item{{ "" if checklist|length == 1 else "s" }} left</summary>
   <p>What is left to do before the library is ready. Only admins see this, until the needed items are done.</p>
   {{ checklist_items(checklist) }}
-</section>
+</details>
 {% endif %}
 {% endblock %}

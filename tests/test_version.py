@@ -186,7 +186,7 @@ def test_every_page_ends_with_the_version_in_the_footer(signed_in_client, known_
     html = signed_in_client.get("/").get_data(as_text=True)
 
     assert '<footer class="build-info"><small>Version 2026-12-22 (80c69d8)</small></footer>' in html
-    assert html.index("Local service is running.") < html.index("Version 2026-12-22")
+    assert html.index("Your library") < html.index("Version 2026-12-22")
 
 
 def test_the_footer_is_outside_the_main_content_and_after_it(signed_in_client, known_version):

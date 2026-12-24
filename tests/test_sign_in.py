@@ -459,7 +459,8 @@ def test_every_form_the_pages_draw_carries_a_token(app, sign_in):
 
     for path in ("/", "/sign-in"):
         html = client.get(path, follow_redirects=True).get_data(as_text=True)
-        assert html.count("<form") == html.count('name="csrf_token"')
+        # Every form that changes something has its token; the library's search is a GET and needs none.
+        assert html.count('method="post"') == html.count('name="csrf_token"')
 
 
 def test_a_token_stays_good_as_long_as_the_session_does(app, csrf_token, clock):

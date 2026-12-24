@@ -283,7 +283,8 @@ def test_the_checklist_works_with_no_script(house):
     page = browsers["Ana"].get("/").get_data(as_text=True)
 
     assert page.count("<script") == 1  # only the vendored htmx
-    assert page.count("<form") == page.count('name="csrf_token"')
+    # Every form that changes something carries its token; the library's search is a GET and has none.
+    assert page.count('method="post"') == page.count('name="csrf_token"')
 
 
 # --- each kind is set up or it says so -----------------------------------------------------------------------
