@@ -20,6 +20,25 @@
 </section>
 {% endif %}
 
+{% if leftover_files %}
+<section id="leftovers">
+  <h2>Leftovers ({{ leftover_files|length }})</h2>
+  <p>Files an arrival left behind that nothing needs. They wait here and are deleted when the retention period is
+  over (Settings, Library).</p>
+  <ul>
+    {% for one in leftover_files %}
+    <li>{{ one.relative }} <small>{{ one.size|file_size }}, arrival {{ one.arrival_id }}, set aside {{ one.moved_at.strftime("%Y-%m-%d") }}{% set due = goes_at(one) %}{% if due %}, deleted after {{ due.strftime("%Y-%m-%d") }}{% else %}, kept{% endif %}</small></li>
+    {% endfor %}
+  </ul>
+  {% if admin %}
+  <form class="inline-form" method="post" action="{{ request.script_root }}/leftovers/purge">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Delete them now</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
 <h2>Arrivals</h2>
 {% if arrivals %}
 <ul class="arrivals">

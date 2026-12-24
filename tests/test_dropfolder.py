@@ -247,8 +247,8 @@ def test_a_tick_takes_in_what_has_settled_identifies_it_and_places_it_and_does_n
     second = workers.tick(app, watcher, 61)
     third = workers.tick(app, watcher, 200)
 
-    assert first == {"taken_in": 0, "placed": 0} and second == {"taken_in": 1, "placed": 1}
-    assert third == {"taken_in": 0, "placed": 0} and not source.exists()
+    assert (first["taken_in"], first["placed"]) == (0, 0) and (second["taken_in"], second["placed"]) == (1, 1)
+    assert (third["taken_in"], third["placed"]) == (0, 0) and not source.exists()
     assert (tmp / "books" / "Frank Herbert" / "Dune" / "Dune - Frank Herbert.epub").exists()
     with app.app_context(), session_scope(app) as check:
         assert check.scalar(select(func.count(Copy.id))) == 1
