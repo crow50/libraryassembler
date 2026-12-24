@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — History{% endblock %}
+{% block content %}
+<h1>History</h1>
+<p>Everything that happened, newest first. Admins only.</p>
+<form class="inline-form" method="get" action="{{ request.script_root }}/history" role="search">
+  <label for="member">Member</label>
+  <select id="member" name="member">
+    <option value="">anyone</option>
+    {% for person in members %}<option value="{{ person.reference }}"{% if filters.member|string == person.reference %} selected{% endif %}>{{ person.name }}</option>{% endfor %}
+  </select>
+  <label for="kind">Event</label>
+  <select id="kind" name="kind">
+    <option value="">any</option>
+    {% for kind in kinds %}<option value="{{ kind }}"{% if filters.kind == kind %} selected{% endif %}>{{ kind|replace("_", " ") }}</option>{% endfor %}
+  </select>
+  <label for="since">From</label><input id="since" name="since" type="date" value="{{ filters.since or '' }}">
+  <label for="until">To</label><input id="until" name="until" type="date" value="{{ filters.until or '' }}">
+  {% if filters.media %}<input type="hidden" name="media" value="{{ filters.media }}">{% endif %}
+  <button type="submit">Show</button>
+  <a href="{{ request.script_root }}/history">Clear</a>
+</form>
+{% if filters.media %}<p>Showing the history of <a href="{{ request.script_root }}/media/{{ filters.media }}">media {{ filters.media }}</a> only.</p>{% endif %}
+{% if page.items %}
+<ul class="history">
+  {% for item in page.items %}
+  <li>
+    <strong>{{ item.kind|replace("_", " ")|capitalize }}</strong> — by {{ item.by }}{% if item.through != "web" %}, through {{ item.through }}{% endif %},
+    {{ item.started_at.strftime("%Y-%m-%d %H:%M UTC") }}{% if item.outcome != "succeeded" %} ({{ item.outcome }}){% endif %}
+    {% if item.services %}<small>with {{ item.services|map(attribute="name")|join(", ") }}</small>{% endif %}
+    {% if item.reason %}<br><small>{{ item.reason }}</small>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if page.next_cursor %}
+<p><a rel="next" href="?{{ filters.as_query(cursor=page.next_cursor)|urlencode }}">Older</a></p>
+{% endif %}
+{% else %}
+<p>Nothing matches.</p>
+{% endif %}
+{% endblock %}

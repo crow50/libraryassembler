@@ -10,9 +10,9 @@ it. Nothing here writes.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import Select, and_, or_, select, union
@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import reasons
 from ..api.paging import paginate
 from ..api.schemas import PageParams
+from ..refusal import Refusal
 from .models import Activity, Agent, Association, Derivation, Entity, Usage
 from .vocabulary import ActivityKind, AgentKind, AssociationRole, EntityKind
 
@@ -144,6 +145,77 @@ def _touching(subjects: Sequence[tuple[EntityKind, str]]) -> Select:
     used = select(Usage.activity_id.label("id")).join(Entity, Entity.id == Usage.entity_id).where(match)
     touching = union(generated, used).subquery()
     return select(Activity.id, Activity.started_at).where(Activity.id.in_(select(touching.c.id)))
+
+
+# --- the admin page's filters ----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Filters:
+    """What the admin History page narrows the log by. Empty means everything."""
+
+    member: int | None = None
+    kind: str | None = None
+    since: date | None = None  # inclusive
+    until: date | None = None  # inclusive: the whole of that day
+    media: int | None = None
+
+    def as_query(self, **extra: str | None) -> dict[str, str]:
+        """The filters as a query string's pairs, with any ``extra`` (a cursor, say) added."""
+        found = {"member": self.member, "kind": self.kind, "since": self.since, "until": self.until,
+                 "media": self.media, **extra}
+        return {name: str(value) for name, value in found.items() if value not in (None, "")}
+
+
+def _invalid(field: str, problem: str) -> Refusal:
+    return Refusal("history_filter_invalid", {"field": field, "problem": problem})
+
+
+def parse_filters(args: Mapping[str, Any]) -> Filters:
+    """Filters from a query string or a request's values; ``Refusal`` (``history_filter_invalid``) for one that is not
+    a member id, a kind of event the library records, or a date as YYYY-MM-DD."""
+
+    def number(name: str) -> int | None:
+        text = str(args.get(name) or "").strip()
+        if not text:
+            return None
+        if not text.isdigit():
+            raise _invalid(name, "must be a number")
+        return int(text)
+
+    def day(name: str) -> date | None:
+        text = str(args.get(name) or "").strip()
+        if not text:
+            return None
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            raise _invalid(name, "must be a date written YYYY-MM-DD") from None
+
+    kind = str(args.get("kind") or "").strip() or None
+    if kind is not None and kind not in {item.value for item in ActivityKind}:
+        raise _invalid("kind", "is not a kind of event the library records")
+    since, until = day("since"), day("until")
+    if since and until and until < since:
+        raise _invalid("until", "is before the since date")
+    return Filters(number("member"), kind, since, until, number("media"))
+
+
+def log(session: Session, filters: Filters, params: PageParams | None = None) -> Page:
+    """The admin History page's read: everything, or one media's history, narrowed by the filters."""
+    if filters.media is not None:
+        return media_history(session, filters.media, params)
+    since = datetime.combine(filters.since, time.min, tzinfo=timezone.utc) if filters.since else None
+    until = None
+    if filters.until:
+        until = datetime.combine(filters.until + timedelta(days=1), time.min, tzinfo=timezone.utc)
+    return activity_log(session, member=filters.member, kind=filters.kind, since=since, until=until, params=params)
+
+
+def members_seen(session: Session) -> list[Person]:
+    """Every member History has ever named, removed ones too, by name, for the filter's choices."""
+    agents = session.scalars(select(Agent).where(Agent.kind == AgentKind.MEMBER.value).order_by(Agent.name, Agent.id))
+    return [Person(agent.kind, agent.name, agent.reference) for agent in agents]
 
 
 # --- the reads ----------------------------------------------------------------------------------------------------

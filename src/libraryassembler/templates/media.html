@@ -107,5 +107,5 @@
   <li>{{ line.kind }} — by {{ line.by }}{% if line.through != "web" %}, through {{ line.through }}{% endif %}, {{ line.when }}{% if line.outcome != "succeeded" %} ({{ line.outcome }}){% endif %}{% if line.reason %}. {{ line.reason }}{% endif %}</li>
   {% endfor %}
 </ul>
-{% if view.more_history %}<p><small>Older history is on the admin History page, built in a later ticket.</small></p>{% endif %}
+{% if view.more_history %}<p><small>{% if is_admin() %}<a href="{{ request.script_root }}/history?media={{ media.id }}">All of this media's history</a>.{% else %}Older history is on the admin History page.{% endif %}</small></p>{% endif %}
 {% endblock %}

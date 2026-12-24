@@ -64,6 +64,7 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "series_ids_disagree": 409,
     "lookup_empty": 400,
     "arrival_not_found": 404,
+    "history_filter_invalid": 400,
     "copy_not_found": 404,
     "undo_not_placed": 409,
     "part_not_found": 404,

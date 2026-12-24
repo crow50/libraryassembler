@@ -89,6 +89,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `review_near_match` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so it may or may not be the same book. |
 | `part_not_found` | media | `copy_id` (number), `position` (number) | Copy {copy_id} has no file {position} that can be given back. |
 | `copy_not_found` | media | `copy_id` (number) | There is no copy {copy_id} in the library. |
+| `history_filter_invalid` | media | `field` (text), `problem` (text) | The History filter {field} {problem}. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

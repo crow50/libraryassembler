@@ -428,6 +428,8 @@ _REASONS = [
             "Copy {copy_id} has no file {position} that can be given back."),
     _reason("copy_not_found", {OUT.MEDIA}, [Detail("copy_id", N)],
             "There is no copy {copy_id} in the library."),
+    _reason("history_filter_invalid", {OUT.MEDIA}, [Detail("field"), Detail("problem")],
+            "The History filter {field} {problem}."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],
