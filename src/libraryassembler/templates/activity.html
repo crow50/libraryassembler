@@ -27,6 +27,12 @@
   <li id="arrival-{{ arrival.id }}">
     <strong>Arrival {{ arrival.id }}</strong>: {{ arrival.source }}, {{ arrival.kind }}, {{ arrival.created_at.strftime("%Y-%m-%d %H:%M UTC") }}
     {% if complete(arrival) %}<small>(every item is placed or waiting)</small>{% endif %}
+    {% if may_undo(arrival) %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/arrivals/{{ arrival.id }}/undo">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Take this arrival back out of the library</button>
+    </form>
+    {% endif %}
     <ul>
       {% for item in arrival.items %}
       <li>{{ item.label }} <small>{{ item.format }}, {{ item.files|length }} file{{ "" if item.files|length == 1 else "s" }}</small> — {{ item.state|replace("_", " ") }}{% if item.media_id %}, <a href="{{ request.script_root }}/media/{{ item.media_id }}">media {{ item.media_id }}</a>{% endif %}</li>

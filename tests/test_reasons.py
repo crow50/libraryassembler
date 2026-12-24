@@ -120,7 +120,7 @@ EXPECTED = {
         "ingest_unreadable_or_corrupt", "ingest_unsupported_format", "ingest_destination_unworkable",
         "ingest_retries_used_up",
     ],
-    Outcome.REFUSED_UNDO: ["undo_file_changed", "undo_place_taken", "undo_admin_only"],
+    Outcome.REFUSED_UNDO: ["undo_file_changed", "undo_place_taken", "undo_admin_only", "undo_not_placed"],
     Outcome.API: [
         "api_key_revoked", "api_key_expired", "api_scope_too_small", "api_switched_off", "api_rate_limited",
         "api_key_missing", "api_key_invalid", "attempts_slowed",
@@ -135,12 +135,12 @@ EXPECTED = {
     Outcome.MEDIA: ["media_not_found", "media_title_invalid", "media_kind_invalid", "identifier_invalid",
                     "identifier_held", "media_field_invalid", "media_nothing_to_revert",
                     "series_name_invalid", "series_not_found", "series_position_invalid", "series_ids_disagree",
-                    "lookup_empty", "media_no_isbn", "metadata_providers_off", "part_not_found"],
+                    "lookup_empty", "media_no_isbn", "metadata_providers_off", "part_not_found", "copy_not_found"],
     Outcome.UPLOAD: ["upload_nothing", "upload_no_parts", "upload_too_many_files", "upload_file_too_big",
                      "upload_format_not_listed", "upload_name_invalid", "arrival_not_found"],
     Outcome.IN_REVIEW: ["review_exact_duplicate", "review_ambiguous_split", "review_weak_evidence",
                         "review_near_match", "review_conflicting_identifiers",
-                        "review_name_collision"],
+                        "review_name_collision", "review_undone"],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }
 

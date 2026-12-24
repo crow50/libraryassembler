@@ -8,6 +8,7 @@ from __future__ import annotations
 from flask import Blueprint, make_response, render_template, request, send_file
 
 from ..database import get_session
+from ..ingestion import undo
 from ..library import browse, detail, fields, files, media, series
 from ..library.kinds import MediaKind
 from ..members import web
@@ -85,7 +86,9 @@ def add():
 @bp.get("/media/<int:media_id>")
 def media_page(media_id: int):
     """One media: each field with where it came from, its series, copies and History."""
-    return render_template("media.html", view=detail.detail(get_session(), media_id), schemes=["isbn", "asin"])
+    view, acting = detail.detail(get_session(), media_id), web.acting()
+    return render_template("media.html", view=view, schemes=["isbn", "asin"],
+                           may_undo=lambda copy: undo.may_undo_copy(get_session(), acting, copy))
 
 
 @bp.get("/media/<int:media_id>/edit")

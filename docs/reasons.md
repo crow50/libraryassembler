@@ -39,6 +39,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `ingest_retries_used_up` | ingestion_item_failed | `attempts` (number), `error` (text, optional) | Organizing failed {attempts} times and was given up on.[[ The last error was: “{error}”.]] |
 | `undo_file_changed` | refused_undo | `path` (text) | The file at “{path}” has changed since it was moved, so the move was not undone. |
 | `undo_place_taken` | refused_undo | `path` (text) | The original place “{path}” is now occupied, so nothing was moved back. |
+| `undo_not_placed` | refused_undo | `what` (text) | {what} is not in the library, so there is nothing to undo. |
 | `undo_admin_only` | refused_undo | `action` (text) | {action} can be undone only by an admin. |
 | `api_key_revoked` | api | `key_id` (text), `revoked_at` (date) | The API key {key_id} was revoked on {revoked_at}. |
 | `api_key_expired` | api | `key_id` (text), `expired_at` (date) | The API key {key_id} expired on {expired_at}. |
@@ -84,8 +85,10 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `review_weak_evidence` | in_review | `label` (text) | Nothing in “{label}” says what book it is except its file name, which is not enough to go on. |
 | `review_conflicting_identifiers` | in_review | `label` (text), `first` (text), `second` (text) | The identifiers in “{label}” name two different books, “{first}” and “{second}”, so the library cannot tell which it is. |
 | `review_name_collision` | in_review | `label` (text), `folder` (text) | “{label}” would go in “{folder}”, and that folder, and every way of telling a second copy apart from it, is already taken. Nothing was overwritten. |
+| `review_undone` | in_review | `label` (text) | “{label}” was taken back out of the library and waits where it arrived until a person decides what to do with it. |
 | `review_near_match` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so it may or may not be the same book. |
 | `part_not_found` | media | `copy_id` (number), `position` (number) | Copy {copy_id} has no file {position} that can be given back. |
+| `copy_not_found` | media | `copy_id` (number) | There is no copy {copy_id} in the library. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

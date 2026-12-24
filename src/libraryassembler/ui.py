@@ -93,8 +93,21 @@ def page_refusal(refusal: Refusal) -> Response:
     return make_response(render_template("refusal.html", refusal=refusal), refusal.status)
 
 
+def file_size(size: int) -> str:
+    """A size as a person reads it: 912 bytes, 48.0 KB, 1.5 MB, 2.1 GB (decimal, like the reasons' sentences)."""
+    if size < 1000:
+        return f"{size} bytes"
+    number = float(size)
+    for unit in ("KB", "MB", "GB"):
+        number /= 1000
+        if number < 1000 or unit == "GB":
+            return f"{number:.1f} {unit}"
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 def init_app(app: Flask) -> None:
     """Give every template the menu and what it needs to draw it."""
+    app.add_template_filter(file_size, "file_size")
 
     @app.context_processor
     def layout_context() -> dict:
@@ -115,6 +128,7 @@ __all__ = [
     "MenuItem",
     "REFUSAL",
     "current_member",
+    "file_size",
     "init_app",
     "is_admin",
     "page_refusal",

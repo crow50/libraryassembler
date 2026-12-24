@@ -10,9 +10,9 @@ from ..api import arrivals as arrivals_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
 from ..api import series as series_api
-from ..api.schemas import (ArrivalOut, ArrivalPage, HealthResponse, LookupOut, LookupQuery, MediaIn, MediaListQuery,
-                           MediaOut, MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails, RefreshIn,
-                           RefreshOut, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage)
+from ..api.schemas import (ArrivalOut, ArrivalPage, HealthResponse, ItemOut, LookupOut, LookupQuery, MediaIn,
+                           MediaListQuery, MediaOut, MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails,
+                           RefreshIn, RefreshOut, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -142,6 +142,25 @@ def list_arrivals(query: PageParams):
 def get_arrival(arrival_id: int):
     """One arrival with its items and their files and hashes."""
     return arrivals_api.one(get_session(), arrival_id)
+
+
+@bp.post("/arrivals/<int:arrival_id>/undo")
+@spec.validate(resp=Response(HTTP_200=ArrivalOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["ingestion"],
+               force_resp_serialize=True, operation_id="undoArrival")
+def undo_arrival(arrival_id: int):
+    """Take back every copy an arrival placed (a read-write key). Refused, changing nothing, if a file changed or its
+    original place is taken."""
+    return arrivals_api.undo_arrival(get_session(), web.acting(), arrival_id)
+
+
+@bp.post("/copies/<int:copy_id>/undo")
+@spec.validate(resp=Response(HTTP_200=ItemOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["ingestion"],
+               force_resp_serialize=True, operation_id="undoCopy")
+def undo_copy(copy_id: int):
+    """Take a placed copy back out of the library (a read-write key); its files go back where they arrived."""
+    return arrivals_api.undo_copy(get_session(), web.acting(), copy_id)
 
 
 @bp.get("/openapi.json")

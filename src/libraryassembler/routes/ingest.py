@@ -8,12 +8,12 @@ from __future__ import annotations
 from flask import Blueprint, g, make_response, render_template, request
 
 from ..database import get_session
-from ..ingestion import identify, organize, service
+from ..ingestion import identify, organize, service, undo
 from ..library import overview
 from ..library.kinds import MediaKind
 from ..members import web
 from ..refusal import Refusal
-from ..ui import CONFIRMATION, redirect_with_flash
+from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
 
 bp = Blueprint("ingest", __name__)
 
@@ -48,8 +48,34 @@ def upload():
 def activity():
     """What is arriving and what needs a look: items in review or failed first, then recent arrivals."""
     arrivals, _ = service.recent(get_session())
+    acting = web.acting()
     return render_template("activity.html", waiting=service.waiting(get_session()), arrivals=arrivals,
-                           sentence=service.reason_sentence, complete=service.is_complete, kinds=list(MediaKind))
+                           sentence=service.reason_sentence, complete=service.is_complete, kinds=list(MediaKind),
+                           may_undo=lambda arrival: undo.may_undo_arrival(get_session(), acting, arrival))
+
+
+@bp.post("/arrivals/<int:arrival_id>/undo")
+def undo_arrival(arrival_id: int):
+    """Take back everything an arrival placed. The files go back where they arrived."""
+    try:
+        items = undo.undo_arrival(get_session(), web.acting(), arrival_id)
+    except Refusal as refusal:
+        return redirect_with_flash(request.script_root + "/activity", refusal.detail, REFUSAL)
+    return redirect_with_flash(request.script_root + "/activity",
+                               f"Took back {len(items)} cop{'y' if len(items) == 1 else 'ies'}. "
+                               "The files are where they arrived.", CONFIRMATION)
+
+
+@bp.post("/copies/<int:copy_id>/undo")
+def undo_copy(copy_id: int):
+    """Take one placed copy back out of the library."""
+    try:
+        item = undo.undo_copy(get_session(), web.acting(), copy_id)
+    except Refusal as refusal:
+        return redirect_with_flash(request.script_root + "/activity", refusal.detail, REFUSAL)
+    return redirect_with_flash(request.script_root + f"/media/{item.media_id}",
+                               f"Took “{item.label}” back out of the library. The files are where they arrived.",
+                               CONFIRMATION)
 
 
 __all__ = ["bp"]
