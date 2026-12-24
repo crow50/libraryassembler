@@ -246,10 +246,10 @@ def test_the_worker_count_asked_for_is_the_largest_of_the_flag_and_the_environme
 
 
 @pytest.fixture
-def uvicorn_calls(monkeypatch):
+def uvicorn_calls(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(server.uvicorn, "run", lambda app, **kwargs: calls.append((app, kwargs)))
-    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    monkeypatch.setenv("LIBRARYASSEMBLER_HOME", str(tmp_path / "home"))
     monkeypatch.delenv("WEB_CONCURRENCY", raising=False)
     return calls
 

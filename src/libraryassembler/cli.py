@@ -1,9 +1,12 @@
 """CLI entrypoint for libraryassembler."""
 from __future__ import annotations
 
+import os
+
 import click
 
-from . import create_app
+from . import AppConfig, create_app
+from .config import ConfigError
 
 
 def _show_version(ctx: click.Context, param: click.Parameter, value: bool) -> None:
@@ -14,7 +17,23 @@ def _show_version(ctx: click.Context, param: click.Parameter, value: bool) -> No
         ctx.exit()
 
 
+def _config() -> AppConfig:
+    """The configuration from config.toml, or the plain message of what is wrong with it (ADR 0006)."""
+    try:
+        return AppConfig.load()
+    except ConfigError as error:
+        raise click.ClickException(str(error)) from error
+
+
+def _set_home(ctx: click.Context, param: click.Parameter, value: str | None) -> None:
+    if value and not ctx.resilient_parsing:
+        os.environ["LIBRARYASSEMBLER_HOME"] = value
+
+
 @click.group()
+@click.option("--home", metavar="DIR", is_eager=True, expose_value=False, callback=_set_home,
+              help="The data directory, if not LIBRARYASSEMBLER_HOME or the per-user default. It locates "
+                   "config.toml and nothing else; nothing overrides what config.toml says.")
 @click.option("--version", is_flag=True, expose_value=False, is_eager=True, callback=_show_version,
               help="Show the running version (the commit's date and short id) and exit.")
 def cli():
@@ -37,7 +56,7 @@ def init_db_command():
     """Bring the database schema up to date."""
     from .database import init_db
 
-    app = create_app()
+    app = create_app(_config())
     with app.app_context():
         init_db()
     click.echo("Database initialised.")
@@ -55,7 +74,7 @@ def reset_password_command(name: str):
     from .members import Acting, service
     from .refusal import Refusal
 
-    app = create_app()
+    app = create_app(_config())
     password = click.prompt("New password", hide_input=True, confirmation_prompt=True)
     try:
         with app.app_context(), session_scope(app) as session:
@@ -80,7 +99,7 @@ def serve_command(workers: int | None):
     from .server import SingleWorkerRequired, requested_workers, serve
 
     try:
-        serve(workers=requested_workers(workers))
+        serve(_config(), workers=requested_workers(workers))
     except SingleWorkerRequired as error:
         raise click.UsageError(str(error)) from error
 

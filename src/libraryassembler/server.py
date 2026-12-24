@@ -1,6 +1,7 @@
 """Start the one server process: uvicorn with a single worker in front of the composed app."""
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping
 
@@ -38,11 +39,13 @@ def requested_workers(option: int | None = None, environ: Mapping[str, str] | No
 def serve(config: AppConfig | None = None, *, workers: int = 1) -> None:
     """Serve the household's library on one port, from one process, until stopped."""
     ensure_single_worker(workers)
-    config = config or AppConfig.from_env()
+    config = config or AppConfig.load()
+    logging.getLogger("libraryassembler").setLevel(config.log_level.upper())
     uvicorn.run(
         create_asgi_app(config, announce_setup=True),
         host=config.host,
         port=config.port,
+        log_level=config.log_level,
         workers=1,
         # A forwarded client address counts only from the proxies config.toml lists (spec 4.1), so the server must
         # not rewrite it on its own.

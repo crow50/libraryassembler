@@ -275,8 +275,8 @@ def command_line(tmp_path, monkeypatch):
     app.config["PASSWORD_HASH_PARAMS"] = {"time_cost": 1, "memory_cost": 8, "parallelism": 1}
     with app.app_context():
         init_db()
-    monkeypatch.setenv("DATABASE_URL", url)
-    monkeypatch.setattr(cli_module, "create_app", lambda: _cli_app(url))
+    monkeypatch.setenv("LIBRARYASSEMBLER_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(cli_module, "create_app", lambda config=None: _cli_app(url))
 
     def _cli_app(database_url):
         built = create_app(AppConfig(database_url=database_url, testing=True, secret_key="x"))
