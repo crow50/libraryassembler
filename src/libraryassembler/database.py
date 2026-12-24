@@ -1,6 +1,7 @@
 """Database utilities built around SQLAlchemy."""
 from __future__ import annotations
 
+import os
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -9,6 +10,7 @@ from datetime import datetime, timezone
 
 from flask import Flask, current_app, g, has_app_context
 from sqlalchemy import DateTime, Engine, MetaData, create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.engine.interfaces import Dialect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
@@ -124,8 +126,27 @@ def session_scope(app: Flask | None = None) -> Iterator[Session]:
         session.close()
 
 
+def _make_sqlite_file_private(url: str) -> None:
+    """Make a new SQLite database file for its owner alone, before SQLite makes it with the umask's idea of one.
+
+    ADR 0006: the database holds secrets in plain text. A file that already exists is left as it is; the start-up
+    warning says if it is too open.
+    """
+    parsed = make_url(url)
+    if parsed.get_backend_name() != "sqlite" or not parsed.database or parsed.database == ":memory:":
+        return
+    path = Path(parsed.database)
+    if path.exists() or not path.parent.is_dir():
+        return
+    try:
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    except FileExistsError:
+        pass
+
+
 def init_app(app: Flask) -> None:
     """Configure the Flask app with database helpers."""
+    _make_sqlite_file_private(app.config["SQLALCHEMY_DATABASE_URI"])
     engine = init_engine(app.config["SQLALCHEMY_DATABASE_URI"], echo=app.config.get("SQLALCHEMY_ECHO", False))
     factory = init_session_factory(engine)
 

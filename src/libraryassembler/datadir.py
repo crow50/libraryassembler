@@ -8,6 +8,7 @@ holds secrets in plain text (ADR 0006).
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 
 CONFIG_NAME = "config.toml"
@@ -54,5 +55,65 @@ def write_new_file(path: Path, text: str) -> bool:
     return True
 
 
-__all__ = ["CONFIG_NAME", "DATABASE_NAME", "KEY_NAME", "PRIVATE_DIRECTORY", "PRIVATE_FILE", "data_dir",
-           "ensure_data_dir", "write_new_file"]
+#: A signing key is at least this many characters; ``secrets.token_urlsafe(48)`` makes 64.
+MIN_KEY_LENGTH = 32
+
+
+class KeyFileError(Exception):
+    """The session key file cannot be used. The message names the file."""
+
+
+def session_key(home: Path) -> str:
+    """The session signing key: read from ``session.key`` in the data directory, made once if there is none.
+
+    A key that lives in a file survives a restart, so a restart no longer signs everyone out (ADR 0006). The file is
+    made owner-only, and never rewritten. Two processes starting at once settle on whichever file got there first.
+    """
+    path = home / KEY_NAME
+    write_new_file(path, secrets.token_urlsafe(48) + "\n")
+    try:
+        key = path.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError) as error:
+        raise KeyFileError(f"{path} cannot be read: {error}") from error
+    if len(key) < MIN_KEY_LENGTH:
+        raise KeyFileError(f"{path} does not hold a usable key (it is empty or shorter than {MIN_KEY_LENGTH} "
+                           "characters). Delete it and the library makes a new one; everybody is signed out once.")
+    return key
+
+
+def mode_of(path: Path) -> int | None:
+    """The permission bits of a file or directory, or ``None`` if it is not there."""
+    try:
+        return path.stat().st_mode & 0o777
+    except OSError:
+        return None
+
+
+def permission_problems(home: Path, database_url: str | None = None) -> list[str]:
+    """What in the data directory is readable by anybody but its owner, each as a sentence saying what to do.
+
+    The data directory holds secrets in plain text (ADR 0006), so a group- or world-readable directory, database,
+    ``config.toml`` or key file is a warning at every start and on the System page. Nothing here changes a mode: that
+    is the household's to do.
+    """
+    candidates = [(home, "directory"), (home / CONFIG_NAME, "file"), (home / KEY_NAME, "file")]
+    if database_url:
+        from sqlalchemy.engine import make_url
+
+        url = make_url(database_url)
+        if url.get_backend_name() == "sqlite" and url.database and url.database != ":memory:":
+            candidates.append((Path(url.database), "file"))
+    problems = []
+    for path, kind in candidates:
+        mode = mode_of(path)
+        if mode is not None and mode & 0o077:
+            fix = "700" if kind == "directory" else "600"
+            problems.append(f"{path} can be read by other users (mode {mode:03o}); it holds secrets in plain text, "
+                            f"so run: chmod {fix} {path}")
+    return problems
+
+
+__all__ = [
+    "CONFIG_NAME", "DATABASE_NAME", "KEY_NAME", "KeyFileError", "MIN_KEY_LENGTH", "PRIVATE_DIRECTORY", "PRIVATE_FILE",
+    "data_dir", "ensure_data_dir", "mode_of", "permission_problems", "session_key", "write_new_file",
+]

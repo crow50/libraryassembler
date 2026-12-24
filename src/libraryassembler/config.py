@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
-from .datadir import CONFIG_NAME, DATABASE_NAME, data_dir, ensure_data_dir, write_new_file
+from .datadir import CONFIG_NAME, DATABASE_NAME, KeyFileError, data_dir, ensure_data_dir, session_key, write_new_file
 from .members import proxies
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -97,7 +97,14 @@ class AppConfig:
         home = ensure_data_dir(Path(home) if home is not None else data_dir())
         path = home / CONFIG_NAME
         write_new_file(path, default_text())
-        return cls(**_read(path, home), home=home)
+        values = _read(path, home)
+        try:
+            # SECRET_KEY overrides the signing key and nothing else (ADR 0006); the file is still made, so the key
+            # a start without the variable would use is the same one every time.
+            key = session_key(home)
+        except KeyFileError as error:
+            raise ConfigError(str(error)) from error
+        return cls(**values, secret_key=os.getenv("SECRET_KEY") or key, home=home)
 
     def apply(self, app: "Flask") -> None:
         """Apply the configuration to a Flask application instance."""
