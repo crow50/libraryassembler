@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_library_list.html" import media_table, search_form %}
+{% block title %}{{ app_name }} — Wanted{% endblock %}
+{% block content %}
+<h1>Wanted</h1>
+<p>What the household wants. Searching for these and fetching them is built in a later slice (Retrieval); until then this
+is your list.</p>
+{{ search_form(listing, sorts) }}
+{% if listing.rows %}
+{{ media_table(listing) }}
+{% else %}
+<p>Nothing is marked wanted{% if listing.query %} that matches “{{ listing.query }}”{% endif %}. Open a media and choose “Want this”.</p>
+{% endif %}
+{% endblock %}

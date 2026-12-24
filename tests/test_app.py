@@ -35,7 +35,7 @@ def test_homepage_is_html_naming_the_application(signed_in_client):
     assert response.mimetype == "text/html"
     html = response.get_data(as_text=True)
     assert "LibraryAssembler" in html
-    assert "Local service is running." in html
+    assert "Your library" in html
 
 
 def test_unknown_routes_are_not_found(client):

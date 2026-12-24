@@ -362,6 +362,7 @@ def test_the_api_refuses_an_identifier_another_media_has_with_409_and_the_holder
 
 @pytest.mark.parametrize("body, status, reason", [
     ({"kind": "comic", "title": "X"}, 400, "media_kind_invalid"),
+    ({"kind": "", "title": "X"}, 400, "media_kind_invalid"),
     ({"kind": "book", "title": " "}, 400, "media_title_invalid"),
     ({"kind": "book", "title": "X", "identifiers": [{"scheme": "isbn", "value": "1"}]}, 400, "identifier_invalid"),
     ({"kind": "book", "title": "X", "identifiers": [{"scheme": "oclc", "value": "1"}]}, 400, "identifier_invalid"),

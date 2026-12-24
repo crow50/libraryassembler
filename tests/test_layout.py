@@ -191,7 +191,7 @@ def test_the_landing_page_extends_the_layout(client):
     assert response.status_code == 200
     assert "<nav" in html
     assert 'id="content"' in html
-    assert "Local service is running." in page.main_text
+    assert "Your library" in page.main_text
     assert re.search(r"<title>LibraryAssembler — Home</title>", html)
 
 
@@ -207,7 +207,7 @@ def test_a_page_rendered_with_no_javascript_has_the_menu_and_the_content(client)
     page = page_of(client.get("/"))
 
     assert len(page.menu) == 6
-    assert "Local service is running." in page.main_text
+    assert "Your library" in page.main_text
 
 
 def test_the_only_script_is_the_vendored_htmx_loaded_deferred(client):
@@ -263,7 +263,7 @@ def test_the_flash_area_the_anchor_points_at_exists_in_the_page(form_app):
 def test_the_message_comes_before_the_page_content_so_it_is_never_below_the_fold(form_app):
     html = form_app.test_client().post("/_test/save", follow_redirects=True).get_data(as_text=True)
 
-    assert html.index("Saved the change.") < html.index("Local service is running.")
+    assert html.index("Saved the change.") < html.index("Your library")
 
 
 def test_a_refusal_is_announced_as_an_alert(form_app):

@@ -65,7 +65,12 @@ def clean_kind(kind: str) -> MediaKind:
     try:
         return MediaKind(str(kind).strip().lower())
     except ValueError:
-        raise Refusal("media_kind_invalid", {"kind": str(kind)[:30]}) from None
+        raise Refusal("media_kind_invalid", {"kind": str(kind)[:30] or "(blank)"}) from None
+
+
+def identifier_pairs(**given: str | None) -> list[tuple[str, str]]:
+    """The ``(scheme, value)`` pairs of the identifiers a form filled in; a blank one is not given."""
+    return [(scheme, value) for scheme, value in given.items() if value and value.strip()]
 
 
 # --- reads ---------------------------------------------------------------------------------------------------------
@@ -186,4 +191,4 @@ def add_identifier(session: Session, acting: Acting, media_id: int, scheme: str,
 
 
 __all__ = ["MediaPage", "add_identifier", "clean_authors", "clean_kind", "clean_title", "create_media",
-           "find_by_identifier", "get", "list_media"]
+           "find_by_identifier", "get", "identifier_pairs", "list_media"]

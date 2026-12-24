@@ -1,0 +1,131 @@
+"""The pages of one media, adding and editing it, and the wanted list (slice 5, #137, spec section 5).
+
+Each route parses a form, calls a service and redirects with a message, or renders. A refusal is said in the sentence
+of its reason: on a form that has values to keep, the form is drawn again with them; otherwise it is flashed.
+"""
+from __future__ import annotations
+
+from flask import Blueprint, make_response, render_template, request
+
+from ..database import get_session
+from ..library import browse, detail, fields, media, series
+from ..library.kinds import MediaKind
+from ..members import web
+from ..refusal import Refusal
+from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
+
+bp = Blueprint("library", __name__)
+
+
+def _to(path: str, message: str, category: str = CONFIRMATION):
+    return redirect_with_flash(request.script_root + path, message, category)
+
+
+def _refused(refusal: Refusal, path: str):
+    return _to(path, refusal.detail, REFUSAL)
+
+
+def _form_page(template: str, refusal: Refusal | None = None, **context):
+    """Draw a form again with what was typed and the reason it was refused, with that reason's status."""
+    return make_response(render_template(template, error=refusal.detail if refusal else None, **context),
+                         refusal.status if refusal else 200)
+
+
+@bp.get("/wanted")
+def wanted_page():
+    """What the household wants. Finding and fetching it is a later slice; until then this is the list."""
+    listing = browse.browse(get_session(), None, sort=request.args.get("sort", "title"),
+                            query=request.args.get("q", ""), page=request.args.get("page"), wanted_only=True,
+                            all_kinds=True)
+    return render_template("wanted.html", listing=listing, sorts=list(browse.Sort))
+
+
+@bp.get("/add")
+def add_page():
+    return render_template("add.html", error=None, values={"kind": request.args.get("kind", "book")},
+                           kinds=list(MediaKind))
+
+
+@bp.post("/add")
+def add():
+    """Add a media by hand: a kind, a title, and whatever else is known."""
+    form = request.form
+    try:
+        made = media.create_media(
+            get_session(), web.acting(), kind=form.get("kind", ""), title=form.get("title", ""),
+            authors=form.get("authors", ""), description=form.get("description"), wanted=bool(form.get("wanted")),
+            identifier_pairs=media.identifier_pairs(isbn=form.get("isbn"), asin=form.get("asin")))
+    except Refusal as refusal:
+        return _form_page("add.html", refusal, values=form, kinds=list(MediaKind))
+    return _to(f"/media/{made.id}", f"Added “{made.title}”.")
+
+
+@bp.get("/media/<int:media_id>")
+def media_page(media_id: int):
+    """One media: each field with where it came from, its series, copies and History."""
+    return render_template("media.html", view=detail.detail(get_session(), media_id), schemes=["isbn", "asin"])
+
+
+@bp.get("/media/<int:media_id>/edit")
+def edit_page(media_id: int):
+    found = media.get(get_session(), media_id)
+    return render_template("media_edit.html", error=None, media=found, values=detail.form_values(found))
+
+
+@bp.post("/media/<int:media_id>/edit")
+def edit(media_id: int):
+    """Change the title, authors or description. Each change is a revision; History keeps the old value."""
+    form = request.form
+    try:
+        found = fields.edit(get_session(), web.acting(), media_id, {
+            "title": form.get("title", ""), "authors": form.get("authors", ""),
+            "description": form.get("description", "")})
+    except Refusal as refusal:
+        if refusal.code == "media_not_found":
+            raise
+        return _form_page("media_edit.html", refusal, media=media.get(get_session(), media_id), values=form)
+    return _to(f"/media/{found.id}", "Saved. The old values are kept in History.")
+
+
+@bp.post("/media/<int:media_id>/wanted")
+def wanted(media_id: int):
+    """Mark a media wanted, or no longer wanted."""
+    want = request.form.get("wanted") == "1"
+    found = fields.edit(get_session(), web.acting(), media_id, {"wanted": want})
+    return _to(f"/media/{found.id}", "Added to the wanted list." if want else "Taken off the wanted list.")
+
+
+@bp.post("/media/<int:media_id>/fields/<field>/revert")
+def revert(media_id: int, field: str):
+    """Take a field back to the value before its current one."""
+    try:
+        found = fields.revert(get_session(), web.acting(), media_id, field)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{found.id}", f"The {field} is back to what it was before.")
+
+
+@bp.post("/media/<int:media_id>/identifiers")
+def add_identifier(media_id: int):
+    """Name the media one more way: an ISBN or an ASIN."""
+    try:
+        found = media.add_identifier(get_session(), web.acting(), media_id, request.form.get("scheme", ""),
+                                     request.form.get("value", ""))
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{found.id}", "Saved the identifier.")
+
+
+@bp.post("/media/<int:media_id>/series")
+def link_series(media_id: int):
+    """Put the media in a series, by name, with its place in it."""
+    form = request.form
+    try:
+        linked = series.link(get_session(), web.acting(), media_id, form.get("name", ""),
+                             position=series.parse_place(form.get("position")), primary=bool(form.get("primary")))
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{media_id}", f"In the series “{linked.series.name}”.")
+
+
+__all__ = ["bp"]

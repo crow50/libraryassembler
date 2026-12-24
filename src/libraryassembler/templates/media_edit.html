@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Edit {{ media.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/media/{{ media.id }}">{{ media.title }}</a></p>
+<h1>Edit</h1>
+<p>Your changes always stand: a refresh from a metadata service never overwrites them. The old values stay in History and
+you can take any field back.</p>
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="{{ request.script_root }}/media/{{ media.id }}/edit">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p><label for="title">Title</label><input id="title" name="title" type="text" maxlength="500" required value="{{ values.get('title', '') }}"></p>
+  <p><label for="authors">Authors</label><textarea id="authors" name="authors" rows="3">{{ values.get('authors', '') }}</textarea><small>One per line, or separated with semicolons.</small></p>
+  <p><label for="description">Description</label><textarea id="description" name="description" rows="6">{{ values.get('description', '') }}</textarea></p>
+  <p><button type="submit">Save</button> <a href="{{ request.script_root }}/media/{{ media.id }}">Cancel</a></p>
+</form>
+{% endblock %}

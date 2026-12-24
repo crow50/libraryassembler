@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% set media = view.media %}
+{% block title %}{{ app_name }} — {{ media.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/?kind={{ media.kind }}">{{ "Books" if media.kind == "book" else "Audiobooks" }}</a></p>
+<h1>{{ media.title }}</h1>
+<p>{{ media.author_names|join(", ") if media.author_names else "No authors yet" }}
+  · {{ "Audiobook" if media.kind == "audiobook" else "Book" }}
+  · {% if media.copies %}held{% else %}not held{% endif %}{% if media.wanted %} · <strong>wanted</strong>{% endif %}
+  {% if media.unverified %}· <small>not yet checked against a metadata service</small>{% endif %}</p>
+<p class="actions">
+  <a href="{{ request.script_root }}/media/{{ media.id }}/edit">Edit</a>
+  <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/wanted">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="wanted" value="{{ '0' if media.wanted else '1' }}">
+    <button type="submit">{{ "Stop wanting this" if media.wanted else "Want this" }}</button>
+  </form>
+</p>
+
+<h2>Where each field came from</h2>
+<dl class="fields">
+  {% for field in view.fields %}
+  <dt>{{ field.label }}</dt>
+  <dd>
+    {% if field.name == "authors" %}{{ field.value|join(", ") or "(none)" }}
+    {% elif field.name == "wanted" %}{{ "yes" if field.value else "no" }}
+    {% else %}{{ field.value or "(none)" }}{% endif %}
+    {% if field.origin %}<br><small>{{ field.origin }}</small>{% endif %}
+    {% if field.can_revert %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/fields/{{ field.name }}/revert">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Take {{ field.label|lower }} back to the one before</button>
+    </form>
+    <details><summary>Earlier values</summary>
+      <ul>{% for shown, origin in field.earlier %}<li>{{ shown }} <small>({{ origin }})</small></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </dd>
+  {% endfor %}
+</dl>
+
+<h2>Identifiers</h2>
+{% if media.identifiers %}
+<ul>{% for identifier in media.identifiers %}<li>{{ identifier.scheme|upper }} <code>{{ identifier.value }}</code></li>{% endfor %}</ul>
+{% else %}<p>None yet.</p>{% endif %}
+<form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/identifiers">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="scheme">Add</label>
+  <select id="scheme" name="scheme">{% for scheme in schemes %}<option value="{{ scheme }}">{{ scheme|upper }}</option>{% endfor %}</select>
+  <input name="value" type="text" required aria-label="Identifier">
+  <button type="submit">Add</button>
+</form>
+
+<h2>Series</h2>
+{% if view.series %}
+<ul>
+  {% for entry in view.series %}
+  <li>{{ entry.series.name }}{% if entry.position is not none %} #{{ "%g"|format(entry.position) }}{% if entry.position_end is not none %}-{{ "%g"|format(entry.position_end) }}{% endif %}{% endif %}{% if entry.is_primary %} <small>(primary)</small>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}<p>Not in a series.</p>{% endif %}
+<form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/series">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="series-name">Put it in a series</label>
+  <input id="series-name" name="name" type="text" required maxlength="300" placeholder="Series name">
+  <label for="series-position">Place</label>
+  <input id="series-position" name="position" type="text" inputmode="decimal" size="5" placeholder="2 or 1.5">
+  <label><input type="checkbox" name="primary"> Primary</label>
+  <button type="submit">Save</button>
+</form>
+
+<h2>Copies</h2>
+{% if media.copies %}
+<ul>{% for copy in media.copies %}<li>{{ copy.format }} · {{ copy.state }}</li>{% endfor %}</ul>
+{% else %}<p>No copy is held. Bringing files in is built in a later slice.</p>{% endif %}
+
+{% if media.description %}<h2>Description</h2><p>{{ media.description }}</p>{% endif %}
+
+<h2>History</h2>
+<ul class="history">
+  {% for line in view.history %}
+  <li>{{ line.kind }} — by {{ line.by }}{% if line.through != "web" %}, through {{ line.through }}{% endif %}, {{ line.when }}{% if line.outcome != "succeeded" %} ({{ line.outcome }}){% endif %}{% if line.reason %}. {{ line.reason }}{% endif %}</li>
+  {% endfor %}
+</ul>
+{% if view.more_history %}<p><small>Older history is on the admin History page, built in a later ticket.</small></p>{% endif %}
+{% endblock %}
