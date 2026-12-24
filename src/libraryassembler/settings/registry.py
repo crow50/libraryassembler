@@ -104,9 +104,13 @@ def in_group(slug: str) -> list[Setting]:
     return [setting for setting in REGISTRY.values() if setting.group == slug]
 
 
+#: Groups with a page of their own, which exists whether or not the group has settings.
+OWN_PAGE = frozenset({"system"})
+
+
 def groups_with_settings() -> list[Group]:
-    """The groups that have a page: those with at least one setting."""
-    return [group for group in GROUPS.values() if in_group(group.slug)]
+    """The groups that have a page: those with a setting, and those with a page of their own."""
+    return [group for group in GROUPS.values() if in_group(group.slug) or group.slug in OWN_PAGE]
 
 
 # --- section 6 ----------------------------------------------------------------------------------------------------
@@ -154,5 +158,5 @@ register(
             "behind the data directory's permissions, and never shown again."),
 )
 
-__all__ = ["GROUPS", "Group", "PLACEMENTS", "REGISTRY", "Setting", "Type", "get", "groups_with_settings", "in_group",
-           "register"]
+__all__ = ["GROUPS", "Group", "OWN_PAGE", "PLACEMENTS", "REGISTRY", "Setting", "Type", "get",
+           "groups_with_settings", "in_group", "register"]

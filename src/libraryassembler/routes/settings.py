@@ -1,12 +1,13 @@
 """The Settings pages: an index, and one page for each group of household settings. Admins only (spec section 5)."""
 from __future__ import annotations
 
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, abort, current_app, render_template, request
 
 from ..database import get_session
 from ..members import web
 from ..members.roles import Area, require
 from ..refusal import Refusal
+from .. import system
 from ..settings import GROUPS, registry, service
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
 
@@ -23,6 +24,14 @@ def admins_only():
 def index():
     """Where the settings are: one page for each group that has settings, and the Members page."""
     return render_template("settings.html", groups=registry.groups_with_settings())
+
+
+@bp.get("/settings/system")
+def system_page():
+    """Settings > System: the configuration as it was read (read-only), the running version, the data directory's
+    warnings, how to back up, and the settings of the System group."""
+    return render_template("settings_system.html", info=system.describe(current_app.config["APP_CONFIG"]),
+                           group=GROUPS["system"], views=service.group_views(get_session(), "system"))
 
 
 @bp.get("/settings/<group>")

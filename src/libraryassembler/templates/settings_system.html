@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_settings_fields.html" import field %}
+{% block title %}{{ app_name }} — System{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<h1>System</h1>
+
+<h2>Running version</h2>
+<p id="running-version"><strong>{{ info.version_text }}</strong></p>
+<dl>
+  <dt>Build date</dt><dd>{{ info.build_date }} (the date of the commit it was built from)</dd>
+  <dt>Commit</dt><dd><code>{{ info.commit }}</code></dd>
+</dl>
+
+{% if info.problems %}
+<h2>Data directory warnings</h2>
+<ul id="warnings">
+  {% for problem in info.problems %}<li class="flash flash-refusal">{{ problem }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+<h2>Configuration</h2>
+{% if info.config_path %}
+<p>Read from <code>{{ info.config_path }}</code>. It is written once on the first start and is edited by hand, then the
+library is restarted; this page cannot change it. A database password is never shown.</p>
+{% else %}
+<p>This library was started with a configuration built in code, not read from <code>config.toml</code>.</p>
+{% endif %}
+<table id="config">
+  <tbody>
+    {% for entry in info.entries %}<tr><th scope="row"><code>{{ entry.key }}</code></th><td>{{ entry.value }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<h2>Backup and restore</h2>
+<p>Make a backup while the library runs with <code>{{ info.backup_command }}</code>. It copies the database,
+<code>config.toml</code> and the session key. A backup holds every secret in plain text, so keep it as carefully as
+the data directory. Restoring is a step on the command line before the first start: see <code>{{ info.docs }}</code>
+in the project.</p>
+
+{% if views %}
+<h2>{{ group.title }} settings</h2>
+<form method="post" action="{{ request.script_root }}/settings/system">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for view in views %}{{ field(view) }}{% endfor %}
+  <p><button type="submit">Save</button></p>
+</form>
+{% endif %}
+{% endblock %}
