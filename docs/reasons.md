@@ -51,6 +51,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `member_name_invalid` | account | `problem` (text) | A member's name {problem}. |
 | `api_key_label_invalid` | account | `problem` (text) | An API key's label {problem}. |
 | `api_key_choice_invalid` | account | `field` (text) | The {field} chosen for the key is not one of the choices. |
+| `setting_invalid` | account | `setting` (text), `problem` (text) | The setting “{setting}” {problem}. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

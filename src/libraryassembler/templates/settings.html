@@ -3,7 +3,10 @@
 {% block content %}
 <h1>Settings</h1>
 <ul>
-  <li><a href="{{ request.script_root }}/settings/members">Members</a>: who is in the household, their roles and passwords.</li>
+  {% for group in groups %}
+  <li><a href="{{ request.script_root }}/settings/{{ group.slug }}">{{ group.title }}</a>: {{ group.about }}</li>
+  {% endfor %}
+  <li><a href="{{ request.script_root }}/settings/members">Members</a>: who is in the household, their roles, passwords and API keys.</li>
 </ul>
-<p>The other settings pages arrive with the settings slice.</p>
+<p>Connections, notifications and the health panel arrive with the slices that build them.</p>
 {% endblock %}

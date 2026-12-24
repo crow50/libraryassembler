@@ -330,6 +330,8 @@ _REASONS = [
             "An API key's label {problem}."),
     _reason("api_key_choice_invalid", {OUT.ACCOUNT}, [Detail("field")],
             "The {field} chosen for the key is not one of the choices."),
+    _reason("setting_invalid", {OUT.ACCOUNT}, [Detail("setting"), Detail("problem")],
+            "The setting “{setting}” {problem}."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],
