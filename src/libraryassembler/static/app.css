@@ -83,6 +83,19 @@ ul.members li {
   user-select: all;
 }
 
+.banner {
+  margin: 1rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 0.35rem solid #ef6c00;
+  background: var(--background, #efefef);
+}
+.checklist li {
+  margin-bottom: 1rem;
+}
+.check-done .state {
+  color: #2e7d32;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

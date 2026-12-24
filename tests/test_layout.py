@@ -12,6 +12,7 @@ from html.parser import HTMLParser
 import pytest
 from flask import url_for
 from libraryassembler import asgi, ui
+from libraryassembler.database import init_db
 from libraryassembler.members import Member, sessions, web
 from starlette.testclient import TestClient
 
@@ -87,6 +88,8 @@ def form_app(make_app, monkeypatch):
     have their own tests (``test_sign_in``), and these are about what the layout does with a message.
     """
     app = make_app("layout")
+    with app.app_context():
+        init_db()  # the home page asks the database whether each kind is set up
     member = Member(id=1, name="Ana", name_key="ana", role="admin", password_hash="x", session_counter=0,
                     created_at=datetime.now(timezone.utc))
     monkeypatch.setattr(sessions, "load", lambda db, now=None: member)

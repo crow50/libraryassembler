@@ -31,6 +31,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
     api.init_app(app)
     register_blueprints(app)
     members_web.init_app(app)
+    library.prerequisites.init_app(app)  # after the hook that knows who is asking
     limits.init_app(app, api_v1_bp)
 
     @app.cli.command("init-db")

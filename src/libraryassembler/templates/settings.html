@@ -6,6 +6,7 @@
   {% for group in groups %}
   <li><a href="{{ request.script_root }}/settings/{{ group.slug }}">{{ group.title }}</a>: {{ group.about }}</li>
   {% endfor %}
+  <li><a href="{{ request.script_root }}/checklist">Setup checklist</a>: what is left to set up, and the items you dismissed.</li>
   <li><a href="{{ request.script_root }}/settings/members">Members</a>: who is in the household, their roles, passwords and API keys.</li>
 </ul>
 <p>Connections, notifications and the health panel arrive with the slices that build them.</p>

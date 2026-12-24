@@ -59,6 +59,9 @@ class Setting:
     choices: tuple[str, ...] = ()
     minimum: float | None = None
     maximum: float | None = None
+    #: Kept in the store like any setting but on no settings page: the library's own memory of a choice, such as the
+    #: checklist items an admin dismissed.
+    hidden: bool = False
     #: A secret is stored in plain text behind owner-only file permissions (ADR 0006) and is never returned, recorded
     #: or logged: the page says "set" or "not set".
     secret: bool = False
@@ -112,7 +115,8 @@ def get(key: str) -> Setting:
 
 
 def in_group(slug: str) -> list[Setting]:
-    return [setting for setting in REGISTRY.values() if setting.group == slug]
+    """The settings on a group's page, in the order they were registered. Hidden ones are not on any page."""
+    return [setting for setting in REGISTRY.values() if setting.group == slug and not setting.hidden]
 
 
 #: Groups with a page of their own, which exists whether or not the group has settings.
@@ -163,6 +167,8 @@ register(
               "hardlink or copy.", choices=PLACEMENTS)
       for source, label in (("usenet", "Usenet"), ("torrent", "torrents"), ("upload", "uploads and the drop folder"),
                             ("adoption", "an adopted library"))),
+    # The library's own memory
+    Setting("checklist_dismissed", Type.LIST, [], "system", "Dismissed checklist items", hidden=True, nullable=True),
     # Metadata
     Setting("hardcover_token", Type.SECRET, None, "metadata", "Hardcover token",
             "Optional. Gives series, narrators and audiobook search. Kept in plain text in the database, "

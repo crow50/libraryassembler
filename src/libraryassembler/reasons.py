@@ -332,6 +332,8 @@ _REASONS = [
             "The {field} chosen for the key is not one of the choices."),
     _reason("setting_invalid", {OUT.ACCOUNT}, [Detail("setting"), Detail("problem")],
             "The setting “{setting}” {problem}."),
+    _reason("kind_not_set_up", {OUT.ACCOUNT}, [Detail("kind")],
+            "{kind} are not set up yet: they have no root folder. An admin can set one under Settings, Library."),
     _reason("root_not_absolute", {OUT.ACCOUNT}, [Detail("path")],
             "“{path}” is not a full path. A library root starts with /."),
     _reason("root_missing", {OUT.ACCOUNT}, [Detail("path")],

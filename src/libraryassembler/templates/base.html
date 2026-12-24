@@ -40,6 +40,10 @@
       <p class="flash flash-{{ category }}" role="{{ 'alert' if category == 'refusal' else 'status' }}">{{ message }}</p>
       {% endfor %}
     </div>
+    {#- A page that needs something that is not set up says so here, with the way to fix it (spec section 5). -#}
+    {% for banner in banners %}
+    <p class="banner" role="status">{{ banner.text }}{% if banner.link %} <a href="{{ request.script_root }}{{ banner.link }}">{{ banner.link_text }}</a>{% endif %}</p>
+    {% endfor %}
     {% block content %}{% endblock %}
   </main>
   <footer class="build-info"><small>Version {{ app_version }}</small></footer>
