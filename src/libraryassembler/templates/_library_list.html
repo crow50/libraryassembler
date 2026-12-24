@@ -8,7 +8,7 @@
   <tr>
     <td><a href="{{ request.script_root }}/media/{{ row.id }}">{{ row.title }}</a></td>
     <td>{{ row.authors }}</td>
-    <td>{{ row.series or "" }}</td>
+    <td>{% if row.series_id %}<a href="{{ request.script_root }}/series/{{ row.series_id }}">{{ row.series }}</a>{% endif %}</td>
     <td>{% if row.held %}held{% elif row.wanted %}wanted{% else %}not held{% endif %}</td>
   </tr>
   {% endfor %}

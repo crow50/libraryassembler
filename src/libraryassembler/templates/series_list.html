@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Series{% endblock %}
+{% block content %}
+<h1>Series</h1>
+{% if series_list %}
+<ul>
+  {% for one in series_list %}
+  <li><a href="{{ request.script_root }}/series/{{ one.id }}">{{ one.name }}</a> <small>{{ one.memberships|length }} in the library</small></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No series yet. Put a media in one from its page, or upload files that name their series.</p>
+{% endif %}
+{% endblock %}

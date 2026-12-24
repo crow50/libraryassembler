@@ -14,6 +14,7 @@
   {% for status in kinds %}
   <a href="?kind={{ status.kind.value }}"{% if listing.kind == status.kind %} aria-current="page"{% endif %}>{{ status.kind.label }} ({{ counts[status.kind] }})</a>
   {% endfor %}
+  <a href="{{ request.script_root }}/series">Series</a>
   <a class="add-link" href="{{ request.script_root }}/find?kind={{ listing.kind.value }}">Find and add {{ listing.kind.noun }}</a>
 </div>
 {{ search_form(listing, sorts) }}

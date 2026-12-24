@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — {{ page.name }}{% endblock %}
+{% block content %}
+<h1>{{ page.name or "Author" }}</h1>
+{% if page.works %}
+<p>{{ page.works|length }} in the library.</p>
+{% for kind, label in (("book", "Books"), ("audiobook", "Audiobooks")) %}
+{% set shown = page.works|selectattr("kind", "equalto", kind)|list %}
+{% if shown %}
+<h2>{{ label }}</h2>
+<ul>
+  {% for work in shown %}
+  <li><a href="{{ request.script_root }}/media/{{ work.id }}">{{ work.title }}</a>
+    <small>{% set primary = work.series_memberships|selectattr("is_primary")|first %}{% if primary %}<a href="{{ request.script_root }}/series/{{ primary.series_id }}">{{ primary.series.name }}{% if primary.position is not none %} #{{ "%g"|format(primary.position) }}{% endif %}</a>, {% endif %}{% if work.copies %}held{% elif work.wanted %}wanted{% else %}not held{% endif %}</small></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endfor %}
+{% else %}
+<p>The library has nothing by {% if page.name %}“{{ page.name }}”{% else %}that author{% endif %}.</p>
+{% endif %}
+<p><small>Following an author comes with follows, a later slice.</small></p>
+{% endblock %}

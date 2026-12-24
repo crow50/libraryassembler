@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — {{ series.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/series">Series</a></p>
+<h1>{{ series.name }}</h1>
+<p>{{ entries|length }} in the library.
+  {% if series.hardcover_id or series.audnexus_asin %}<small>Known to
+    {% if series.hardcover_id %}Hardcover as <code>{{ series.hardcover_id }}</code>{% endif %}{% if series.hardcover_id and series.audnexus_asin %} and {% endif %}{% if series.audnexus_asin %}Audnexus as <code>{{ series.audnexus_asin }}</code>{% endif %}.</small>{% endif %}</p>
+<ol class="series-entries">
+  {% for entry in entries %}
+  <li{% if entry.position is not none %} value="{{ entry.position|int }}"{% endif %}>
+    {% if entry.position is not none %}<strong>#{{ "%g"|format(entry.position) }}{% if entry.position_end is not none %}-{{ "%g"|format(entry.position_end) }}{% endif %}</strong>{% else %}<em>no place</em>{% endif %}
+    <a href="{{ request.script_root }}/media/{{ entry.media.id }}">{{ entry.media.title }}</a>
+    <small>{{ "audiobook" if entry.media.kind == "audiobook" else "book" }}{% if entry.media.author_names %}, <a href="{{ request.script_root }}/authors?name={{ entry.media.author_names[0]|urlencode }}">{{ entry.media.author_names[0] }}</a>{% endif %}, {% if entry.media.copies %}held{% elif entry.media.wanted %}wanted{% else %}not held{% endif %}{% if not entry.is_primary %}, not its primary series{% endif %}</small>
+  </li>
+  {% endfor %}
+</ol>
+<p><small>Entries the library does not hold yet are not shown: gaps come from a metadata service that lists the whole series (Hardcover), which is a later ticket.</small></p>
+{% endblock %}
