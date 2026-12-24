@@ -117,6 +117,7 @@ def init_app(app: Flask) -> None:
             "flash_anchor": FLASH_ANCHOR,
             "app_name": app.config.get("APP_NAME", "LibraryAssembler"),
             "member": current_member(),
+            "is_admin": is_admin,
         }
 
 

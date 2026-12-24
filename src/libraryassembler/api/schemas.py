@@ -245,3 +245,38 @@ class AuthorQuery(BaseModel):
 class AuthorOut(BaseModel):
     name: str = Field(description="The name as most of the works spell it")
     media: list[MediaOut] = Field(description="Every media that credits the author, books first")
+
+
+class HistoryQuery(PageParams):
+    """Filters for the log of everything that happened (admin keys only). ``media`` shows one media's history."""
+
+    member: int | None = Field(default=None, description="Only what this member answers for, their keys included")
+    kind: str | None = Field(default=None, description="Only this kind of event, such as media_added or move")
+    since: str | None = Field(default=None, description="From this date, inclusive, YYYY-MM-DD")
+    until: str | None = Field(default=None, description="To this date, inclusive, YYYY-MM-DD")
+    media: int | None = Field(default=None, description="That media's own history instead of the whole log")
+
+
+class PersonOut(BaseModel):
+    kind: str = Field(description="member, library, service or api_key")
+    name: str
+    reference: str
+
+
+class HistoryItemOut(BaseModel):
+    id: int
+    kind: str
+    started_at: str
+    ended_at: str | None
+    outcome: str
+    through: str = Field(description="web, api, mcp, cli or background")
+    by: str = Field(description='Who answers for it: "Sam" or "Sam, through key agent-laptop"')
+    responsible: PersonOut | None
+    key: PersonOut | None
+    services: list[PersonOut]
+    reason_code: str | None
+    reason: str | None
+
+
+class HistoryPage(Page[HistoryItemOut]):
+    """One page of the log, newest first."""

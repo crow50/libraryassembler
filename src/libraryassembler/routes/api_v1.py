@@ -7,13 +7,14 @@ from spectree import Response
 from .. import health, version
 from ..api import me
 from ..api import arrivals as arrivals_api
+from ..api import history as history_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
 from ..api import series as series_api
-from ..api.schemas import (ArrivalOut, ArrivalPage, AuthorOut, AuthorQuery, HealthResponse, ItemOut, LookupOut,
-                           LookupQuery, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch, MeResponse,
-                           PageParams, ProblemDetails, RefreshIn, RefreshOut, SeriesLinkIn, SeriesLinkOut, SeriesOut,
-                           SeriesPage)
+from ..api.schemas import (ArrivalOut, ArrivalPage, AuthorOut, AuthorQuery, HealthResponse, HistoryPage,
+                           HistoryQuery, ItemOut, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut,
+                           MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails, RefreshIn, RefreshOut,
+                           SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -171,6 +172,15 @@ def undo_copy(copy_id: int):
 def get_author(query: AuthorQuery):
     """Everything the library has by one author, found by name. An author nobody credits is an empty list."""
     return media_api.author(get_session(), query.name)
+
+
+@bp.get("/history")
+@spec.validate(query=HistoryQuery, resp=Response(HTTP_200=HistoryPage, HTTP_400=ProblemDetails,
+                                                 HTTP_401=ProblemDetails, HTTP_403=ProblemDetails),
+               tags=["history"], force_resp_serialize=True, operation_id="getHistory")
+def get_history(query: HistoryQuery):
+    """Everything that happened, newest first, filtered by member, kind of event and date (an admin's key only)."""
+    return history_api.listing(get_session(), web.acting(), query)
 
 
 @bp.get("/openapi.json")
