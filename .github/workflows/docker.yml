@@ -1,0 +1,85 @@
+name: Docker
+
+# The container image: lint the Dockerfile, build it, start it and ask it whether it is healthy, then write an SBOM
+# of what is inside. Runs when the image's inputs change.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'requirements.lock'
+      - 'pyproject.toml'
+      - 'src/**'
+      - '.github/workflows/docker.yml'
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'requirements.lock'
+      - 'pyproject.toml'
+      - 'src/**'
+      - '.github/workflows/docker.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  hadolint:
+    name: Dockerfile lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile
+
+  image:
+    name: Build, smoke test, SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --tag libraryassembler:${{ github.sha }} .
+
+      # The container has to answer on its port, as a user that is not root, and say it is healthy.
+      - name: Start it and check /api/health
+        env:
+          IMAGE: libraryassembler:${{ github.sha }}
+        run: |
+          docker run --detach --name la --publish 127.0.0.1:8000:8000 "$IMAGE"
+          for _ in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:8000/api/health && break
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/api/health | grep '"status":"ok"'
+          test "$(docker exec la id -u)" != 0
+
+      - name: Show the container log if that failed
+        if: failure()
+        run: docker logs la
+
+      - name: Generate the SBOM with syft
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: libraryassembler:${{ github.sha }}
+          format: cyclonedx-json
+          output-file: libraryassembler.cdx.json
+          artifact-name: libraryassembler-sbom.cdx.json
+          # The workflow token stays read-only, so nothing is attached to a release; the artifact is the record.
+          upload-release-assets: false

@@ -1,0 +1,50 @@
+name: Semgrep
+
+# Static analysis on every push and pull request, and weekly so new rules reach code nobody touched.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '53 4 * * 1' # Mondays, 04:53 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Semgrep Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      # Pinned by tag and digest; Renovate moves both together. The mirror avoids Docker Hub's pull limits,
+      # which apply to a job container because GitHub pulls it before any step runs.
+      image: mirror.gcr.io/semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # --error fails the run on any finding. --strict is left off on purpose: the github-actions rules parse each run
+      # script as Bash and cannot read a ${{ }} expression, so --strict would fail on that harmless warning.
+      # Registry rule sets, with metrics off so nothing about this repository is reported back. Tests are left out:
+      # they ship nowhere.
+      - name: Run Semgrep
+        run: >-
+          semgrep scan
+          --config p/default --config p/python --config p/flask --config p/dockerfile --config p/github-actions
+          --metrics off --disable-version-check --error
+          --json-output semgrep.json
+          src Dockerfile .github/workflows
+
+      - name: Keep the findings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-evidence
+          path: semgrep.json
+          if-no-files-found: error
