@@ -1,14 +1,15 @@
-"""Homepage routes for LibraryAssembler."""
+"""The home page: whether each kind is set up and, for an admin, the setup checklist."""
 from __future__ import annotations
 
-from flask import Blueprint, current_app, render_template
+from flask import Blueprint, g, render_template
+
+from ..database import get_session
+from ..library import overview
 
 bp = Blueprint("home", __name__)
 
 
 @bp.get("/")
 def index():
-    """Render a basic HTML landing page."""
-    app_config = current_app.config.get("APP_CONFIG")
-    app_name = getattr(app_config, "app_name", current_app.config.get("APP_NAME", "LibraryAssembler"))
-    return render_template("index.html", app_name=app_name)
+    """The library's front page. Until the library pages exist (slice 5) it says whether each kind is set up."""
+    return render_template("index.html", **overview.overview(get_session(), g.member))

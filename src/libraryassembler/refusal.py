@@ -32,6 +32,7 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "member_name_taken": 409,
     "member_name_invalid": 400,
     "setting_invalid": 400,
+    "kind_not_set_up": 409,
     "root_not_absolute": 400,
     "root_missing": 400,
     "root_not_writable": 400,

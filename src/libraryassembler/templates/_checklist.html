@@ -1,0 +1,23 @@
+{#- The setup checklist: each item with whether it is done, and a link to do it. -#}
+{% macro checklist_items(entries, dismissable=True) %}
+<ol class="checklist">
+  {% for entry in entries %}
+  <li id="check-{{ entry.key }}" class="check-{{ entry.state|replace(' ', '-') }}">
+    <strong>{{ entry.title }}</strong>
+    ({% if entry.required %}needed{% else %}optional{% endif %}): <span class="state">{{ entry.state }}</span>
+    {%- if entry.dismissed %}, dismissed{% endif %}.
+    <br>{{ entry.about }}
+    {% for line in entry.details %}<br><small>{{ line }}</small>{% endfor %}
+    {% if entry.unavailable %}<br><small>{{ entry.unavailable }}</small>
+    {% elif entry.link and not entry.done %}<br><a href="{{ request.script_root }}{{ entry.link }}">Do this</a>
+    {% elif entry.link %}<br><a href="{{ request.script_root }}{{ entry.link }}">Change</a>{% endif %}
+    {% if dismissable and entry.can_dismiss %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/checklist/dismiss/{{ entry.key }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Dismiss</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}

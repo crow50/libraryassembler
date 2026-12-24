@@ -52,6 +52,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `api_key_label_invalid` | account | `problem` (text) | An API key's label {problem}. |
 | `api_key_choice_invalid` | account | `field` (text) | The {field} chosen for the key is not one of the choices. |
 | `setting_invalid` | account | `setting` (text), `problem` (text) | The setting “{setting}” {problem}. |
+| `kind_not_set_up` | account | `kind` (text) | {kind} are not set up yet: they have no root folder. An admin can set one under Settings, Library. |
 | `root_not_absolute` | account | `path` (text) | “{path}” is not a full path. A library root starts with /. |
 | `root_missing` | account | `path` (text) | The folder “{path}” does not exist, or is not a folder. Make it first, then save the root. |
 | `root_not_writable` | account | `path` (text), `error` (text, optional) | The library cannot write to “{path}”. It must be able to make files and folders there before anything is organized into it.[[ The system said: “{error}”.]] |

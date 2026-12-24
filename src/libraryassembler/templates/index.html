@@ -1,6 +1,20 @@
 {% extends "base.html" %}
+{% from "_checklist.html" import checklist_items %}
 {% block title %}{{ app_name }} — Home{% endblock %}
 {% block content %}
 <h1>{{ app_name }}</h1>
 <p>Local service is running.</p>
+<ul id="kinds">
+  {% for status in kinds %}
+  <li>{{ status.kind.label }}: {% if status.set_up %}set up{% else %}<strong>not set up</strong>{% if admin %}
+    (<a href="{{ request.script_root }}/settings/library#setting-{{ status.kind.value }}s_root">set the root</a>){% endif %}{% endif %}</li>
+  {% endfor %}
+</ul>
+{% if checklist %}
+<section id="setup-checklist">
+  <h2>Setting up</h2>
+  <p>What is left to do before the library is ready. Only admins see this, until the needed items are done.</p>
+  {{ checklist_items(checklist) }}
+</section>
+{% endif %}
 {% endblock %}
