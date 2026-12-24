@@ -18,7 +18,7 @@ def create_app(config: AppConfig | None = None) -> Flask:
     """Create and configure the Flask application."""
     app = Flask(__name__)
 
-    config = config or AppConfig.from_env()
+    config = config or AppConfig.load()
     config.apply(app)
     app.config["APP_CONFIG"] = config
 
