@@ -69,6 +69,9 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `series_not_found` | media | `series_id` (number) | There is no series {series_id} in the library. |
 | `series_position_invalid` | media | `problem` (text) | A place in a series {problem}. |
 | `series_ids_disagree` | media | `first` (text), `second` (text) | The series ids given point at two different series, “{first}” and “{second}”. Give one, or merge the series first. |
+| `lookup_empty` | media | none | Give an ISBN, or a title, to look up. |
+| `media_no_isbn` | media | `title` (text) | “{title}” has no ISBN, so there is nothing to look it up by. Add an ISBN to it, or find it by title. |
+| `metadata_providers_off` | media | none | Every metadata service is switched off. An admin can switch one on under Settings, Metadata. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

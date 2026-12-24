@@ -51,6 +51,12 @@
   <button type="submit">Add</button>
 </form>
 
+<form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/refresh">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if media.unverified %}<button type="submit">Check against Open Library</button>{% else %}<button type="submit" name="refresh" value="1">Check again at Open Library</button>{% endif %}
+  <small>Uses the ISBN. It fills in what you have not set yourself and never changes what you have.</small>
+</form>
+
 <h2>Series</h2>
 {% if view.series %}
 <ul>

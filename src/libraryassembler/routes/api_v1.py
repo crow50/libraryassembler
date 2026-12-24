@@ -6,11 +6,12 @@ from spectree import Response
 
 from .. import health, version
 from ..api import me
+from ..api import lookup as lookup_api
 from ..api import media as media_api
 from ..api import series as series_api
-from ..api.schemas import (HealthResponse, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch,
-                           MeResponse, PageParams, ProblemDetails, SeriesLinkIn, SeriesLinkOut, SeriesOut,
-                           SeriesPage)
+from ..api.schemas import (HealthResponse, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut, MediaPage,
+                           MediaPatch, MeResponse, PageParams, ProblemDetails, RefreshIn, RefreshOut, SeriesLinkIn,
+                           SeriesLinkOut, SeriesOut, SeriesPage)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -104,6 +105,25 @@ def list_series(query: PageParams):
 def get_series(series_id: int):
     """One series with its entries in reading order."""
     return series_api.one(get_session(), series_id)
+
+
+@bp.get("/lookup")
+@spec.validate(query=LookupQuery, resp=Response(HTTP_200=LookupOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                                HTTP_409=ProblemDetails, HTTP_503=ProblemDetails),
+               tags=["metadata"], force_resp_serialize=True, operation_id="lookUpBook")
+def look_up(query: LookupQuery):
+    """Ask the metadata services about an ISBN, or a title and authors. Answers are cached for 90 days."""
+    return lookup_api.lookup(get_session(), web.acting(), query)
+
+
+@bp.post("/media/<int:media_id>/refresh")
+@spec.validate(json=RefreshIn, resp=Response(HTTP_200=RefreshOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                             HTTP_403=ProblemDetails, HTTP_404=ProblemDetails,
+                                             HTTP_409=ProblemDetails, HTTP_503=ProblemDetails),
+               tags=["metadata"], force_resp_serialize=True, operation_id="refreshMedia")
+def refresh_media(media_id: int, json: RefreshIn):
+    """Check a media against what a service says about its ISBN (a read-write key). A field a member set is kept."""
+    return lookup_api.refresh(get_session(), web.acting(), media_id, json)
 
 
 @bp.get("/openapi.json")

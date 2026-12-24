@@ -119,7 +119,7 @@ def revert(session: Session, acting: Acting, media_id: int, field: str) -> Media
     return media
 
 
-def _member_set(session: Session, media: Media, field: str) -> bool:
+def member_set(session: Session, media: Media, field: str) -> bool:
     """A member supplied the field's current value: typed it, or edited it, and has not reverted it.
 
     An empty value a member never typed (the media was made without a description) is nobody's choice; a value they
@@ -148,7 +148,7 @@ def apply_provider_value(session: Session, media_id: int, field: str, value: Any
         raise _invalid(field, "is not a field a provider can supply")
     media = media_service.get(session, media_id)
     cleaned = clean(field, value)
-    if _member_set(session, media, field) or cleaned == current(media, field):
+    if member_set(session, media, field) or cleaned == current(media, field):
         return False
     previous = history.latest_value(session, media.id, field)
     _set(media, field, cleaned)
@@ -162,4 +162,4 @@ def apply_provider_value(session: Session, media_id: int, field: str, value: Any
     return True
 
 
-__all__ = ["EDITABLE", "FROM_PROVIDERS", "apply_provider_value", "clean", "current", "edit", "revert"]
+__all__ = ["EDITABLE", "FROM_PROVIDERS", "apply_provider_value", "clean", "current", "edit", "member_set", "revert"]
