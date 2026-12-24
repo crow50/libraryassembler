@@ -583,7 +583,7 @@ def test_find_by_title_nothing_found_an_empty_form_and_a_bad_isbn_each_say_so(br
 
     assert "1 found" in page(client.get("/find?title=kings&authors=sanderson"))
     assert "Nothing found" in page(client.get("/find?title=zzzz"))
-    assert "Look a book up" in page(client.get("/find")) or "Look it up" in page(client.get("/find"))
+    assert "Look it up" in page(client.get("/find"))
     bad = client.get("/find?isbn=12345")
     assert bad.status_code == 400 and "not a valid ISBN" in page(bad) and 'value="12345"' in page(bad)
 

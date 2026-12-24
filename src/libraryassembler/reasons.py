@@ -383,7 +383,7 @@ _REASONS = [
     _reason("lookup_empty", {OUT.MEDIA}, [],
             "Give an ISBN, or a title, to look up."),
     _reason("media_no_isbn", {OUT.MEDIA}, [Detail("title")],
-            "“{title}” has no ISBN, so there is nothing to look it up by. Add an ISBN to it, or find it by title."),
+            "“{title}” has no ISBN or ASIN, so there is nothing to look it up by. Add one to it, or find it by title."),
     _reason("metadata_providers_off", {OUT.MEDIA}, [],
             "Every metadata service is switched off. An admin can switch one on under Settings, Metadata."),
     # Uploads refused at the door (4.8, slice 6, #144)

@@ -78,11 +78,12 @@ def add_page():
 def find_page():
     """Look a book up by ISBN, or by title and author, and choose a candidate to add."""
     args = request.args
-    if not (args.get("isbn") or args.get("title")):
+    if not (args.get("isbn") or args.get("asin") or args.get("title")):
         return render_template("find.html", error=None, values=args, kind=args.get("kind", "book"), found=None)
     try:
-        found = metadata.find(get_session(), web.acting(), isbn=args.get("isbn"), title=args.get("title", ""),
-                              authors=args.get("authors", ""), refresh=bool(args.get("refresh")))
+        found = metadata.find(get_session(), web.acting(), isbn=args.get("isbn"), asin=args.get("asin"),
+                              title=args.get("title", ""), authors=args.get("authors", ""),
+                              refresh=bool(args.get("refresh")))
     except Refusal as refusal:
         return _form_page("find.html", refusal, values=args, kind=args.get("kind", "book"), found=None)
     except ProviderUnavailable as outage:
