@@ -8,7 +8,7 @@ from __future__ import annotations
 from flask import Blueprint, g, make_response, render_template, request
 
 from ..database import get_session
-from ..ingestion import identify, service
+from ..ingestion import identify, organize, service
 from ..library import overview
 from ..library.kinds import MediaKind
 from ..members import web
@@ -37,6 +37,7 @@ def upload():
     try:
         arrival = service.receive_upload(get_session(), web.acting(), request.form.get("kind", ""), uploads)
         decided = identify.identify_arrival(get_session(), web.acting(), arrival)
+        organize.organize_arrival(get_session(), web.acting(), arrival)
     except Refusal as refusal:
         return _page(refusal, request.form.get("kind", "book"))
     return redirect_with_flash(request.script_root + "/activity", identify.summary(len(uploads), arrival, decided),

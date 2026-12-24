@@ -83,7 +83,9 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `review_ambiguous_split` | in_review | `label` (text), `problem` (text) | “{label}” {problem}, so the library cannot tell where one book ends and the next begins. |
 | `review_weak_evidence` | in_review | `label` (text) | Nothing in “{label}” says what book it is except its file name, which is not enough to go on. |
 | `review_conflicting_identifiers` | in_review | `label` (text), `first` (text), `second` (text) | The identifiers in “{label}” name two different books, “{first}” and “{second}”, so the library cannot tell which it is. |
+| `review_name_collision` | in_review | `label` (text), `folder` (text) | “{label}” would go in “{folder}”, and that folder, and every way of telling a second copy apart from it, is already taken. Nothing was overwritten. |
 | `review_near_match` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so it may or may not be the same book. |
+| `part_not_found` | media | `copy_id` (number), `position` (number) | Copy {copy_id} has no file {position} that can be given back. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

@@ -413,9 +413,14 @@ _REASONS = [
     _reason("review_conflicting_identifiers", {OUT.IN_REVIEW}, [Detail("label"), Detail("first"), Detail("second")],
             "The identifiers in “{label}” name two different books, “{first}” and “{second}”, so the library cannot "
             "tell which it is."),
+    _reason("review_name_collision", {OUT.IN_REVIEW}, [Detail("label"), Detail("folder")],
+            "“{label}” would go in “{folder}”, and that folder, and every way of telling a second copy apart "
+            "from it, is already taken. Nothing was overwritten."),
     _reason("review_near_match", {OUT.IN_REVIEW}, [Detail("label"), Detail("title"), Detail("media_id", N)],
             "“{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so "
             "it may or may not be the same book."),
+    _reason("part_not_found", {OUT.MEDIA}, [Detail("copy_id", N), Detail("position", N)],
+            "Copy {copy_id} has no file {position} that can be given back."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],

@@ -17,6 +17,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 
 from .config import AppConfig
+from .provenance.vocabulary import Through
 
 _SEGMENT = re.compile(r"[A-Za-z0-9._~-]+")
 _ALL_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
@@ -77,6 +78,21 @@ def compose(flask_app: Flask, *, base_path: str = "") -> Starlette:
     return Starlette(routes=routes)
 
 
+def _recover(flask_app: Flask) -> None:
+    """A server that is starting settles the moves a restart cut short (spec 4.9) and places what was waiting."""
+    from sqlalchemy.exc import OperationalError
+
+    from .database import session_scope
+    from .ingestion import identify, recovery
+
+    try:
+        with flask_app.app_context(), session_scope(flask_app) as session:
+            recovery.recover(session)
+            recovery.organize_waiting(session, identify.library_acting(Through.BACKGROUND))
+    except OperationalError:
+        flask_app.logger.warning("Start-up recovery skipped: the database has no tables yet.")
+
+
 def create_asgi_app(config: AppConfig | None = None, *, announce_setup: bool = False) -> Starlette:
     """Build the Flask app from ``config`` and compose it under the base URL's sub-path.
 
@@ -89,6 +105,7 @@ def create_asgi_app(config: AppConfig | None = None, *, announce_setup: bool = F
     config = config or AppConfig.load()
     flask_app = create_app(config)
     if announce_setup:
+        _recover(flask_app)
         shown = config.base_url.strip().rstrip("/") or f"http://{config.host}:{config.port}"
         setup.announce(flask_app, address=shown)
     return compose(flask_app, base_path=base_path(config.base_url))

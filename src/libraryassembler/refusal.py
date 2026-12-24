@@ -64,6 +64,7 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "series_ids_disagree": 409,
     "lookup_empty": 400,
     "arrival_not_found": 404,
+    "part_not_found": 404,
     "upload_nothing": 400,
     "upload_no_parts": 400,
     "upload_too_many_files": 413,
