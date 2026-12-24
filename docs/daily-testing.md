@@ -1,0 +1,48 @@
+# Trying LibraryAssembler day to day
+
+For the household's own copy (blue, `http://blue.tailefbcd2.ts.net:8800`). What to try, what is not built yet, and how
+to say what you found. Updated 24 December 2026, main at `b9e9342`.
+
+## Before anything else
+
+1. Sign in. As an admin, open **Settings, Library** and set the **Books** and **Audiobooks** roots: full paths to
+   folders that exist and that the library may write to (they must be on a filesystem that accepts hardlinks). Until a
+   kind has a root, uploading it is refused with that reason.
+2. Optional: set a **Drop folder** (same page). Anything put there is noticed after 60 seconds of not changing, copied
+   in, checked and removed from it.
+
+## What to try
+
+- **Upload.** Upload, choose the kind, choose files. An EPUB with its own title and author, or an audiobook's m4b or
+  mp3 parts with tags, should be identified and filed under `Author/Title/` in the root, with `metadata.opf` beside
+  it. Look at Activity, then at the media page: the copy, its folder, its files (each can be downloaded).
+- **A file that says nothing about itself** (no metadata) is not filed: it waits on Activity, in review, with the
+  reason. There is no review screen yet, so it stays where it arrived.
+- **Take it back.** On a copy, "Take it back out of the library" puts the files back where they arrived.
+- **The drop folder.** Put an epub or a folder of mp3s in it, wait a minute and a half.
+- **Browse.** Library tabs (Books, Audiobooks), search, sort by title, author or series, the Series list and an Author
+  page (click an author's name).
+- **Edit and take back.** Change a title, then "Take title back to the one before". Look at where each field came from.
+- **Look a book up.** Library, "Find and add": an ISBN (Open Library) or an audiobook's ASIN (Audnexus). On a media,
+  "Check against ..." fills in only what you have not set yourself.
+- **Want.** Mark something wanted; it shows on the Wanted page. Nothing fetches it yet.
+- **History (admins).** Everything that happened, filtered by member, event and date. Remove a member and see them
+  marked (removed); restore them from Settings, Members.
+- **Your phone.** All of the above at phone width.
+
+## Not built yet
+
+- **Getting media**: no searching indexers, no download clients (slice 8), no want lists, no follows.
+- **Bringing in an existing library** (Calibre or folders) and the bulk preview (slice 11).
+- **The review screen** for things the library will not guess: near matches, conflicting identifiers, file names with
+  nothing else to go on. It is waiting for one of you to try its prototype (branch `prototype/review-queue-59`) and
+  say how it felt on issue #69.
+- **Replacing or removing a held copy**, merging two media, upgrades (slice 7). "Take it back" is the only undo.
+- **Hardcover** (needs a token), covers from audio files, truth discovery between providers, notifications, MCP.
+- Series have no gaps and no follow switch; authors are not followable.
+
+## Saying what you found
+
+Open an issue on the repository with what you did, what you expected and what happened; a screenshot of the page
+helps. The reasons the library gives ("The folder ... does not exist", "Every file in this is already held") are
+meant to be read; if one is unclear, that is a finding too.
