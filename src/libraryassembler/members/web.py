@@ -13,6 +13,8 @@ from flask import Flask, current_app, g, redirect, request, session
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from ..api.spec import PREFIX
+from ..api import switch
+from ..api.problems import ApiRefusal
 from ..database import get_session
 from ..provenance.vocabulary import Through
 from ..refusal import Refusal
@@ -96,6 +98,8 @@ def init_app(app: Flask) -> CSRFProtect:
         g.api_key = None
         if is_api_request():
             if view is not None and not sessions.is_public(view):
+                if not switch.enabled(get_session()):
+                    raise ApiRefusal("api_switched_off")  # before the key: nothing is tried, nothing is counted
                 _authenticate_api_call()
             return None
         if request.method in app.config["WTF_CSRF_METHODS"] and not getattr(view, "token_exempt", False):
