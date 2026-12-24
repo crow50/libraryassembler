@@ -154,9 +154,8 @@ def create_media(session: Session, acting: Acting, *, kind: str, title: str, aut
     session.flush()
     session.refresh(media)
     subject = f"media:{media.id}"
-    values = {"title": clean, "authors": names, "identifiers": _identifier_values(media)}
-    if note:
-        values["description"] = note
+    values = {"title": clean, "authors": names, "description": note, "wanted": bool(wanted),
+              "identifiers": _identifier_values(media)}
     recording.record(
         session, ActivityKind.MEDIA_ADDED, acting.actor, through=acting.through, outcome=ActivityOutcome.SUCCEEDED,
         generated=[NewEntity(EntityKind.MEDIA, subject_id=str(media.id),

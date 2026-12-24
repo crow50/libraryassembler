@@ -143,10 +143,11 @@ def test_making_a_media_records_who_made_it_and_the_first_value_of_each_field(db
     assert history.field_origin(db_session, media.id, "identifiers").current.value == ["isbn:9780306406157"]
 
 
-def test_a_media_with_no_description_records_none(db_session):
+def test_a_media_with_no_description_records_none_so_the_first_description_can_be_undone(db_session):
     media = media_service.create_media(db_session, SAM, kind="book", title="X")
 
-    assert history.field_origin(db_session, media.id, "description") is None
+    assert history.field_origin(db_session, media.id, "description").current.value is None
+    assert history.field_origin(db_session, media.id, "wanted").current.value is False
 
 
 def test_the_command_line_may_make_one_too(db_session):
