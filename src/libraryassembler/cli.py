@@ -87,6 +87,33 @@ def reset_password_command(name: str):
     click.echo(f"{member.name}'s password is reset and they are signed out everywhere.")
 
 
+@cli.command("backup")
+@click.argument("destination", type=click.Path(file_okay=False))
+def backup_command(destination: str):
+    """Back up the library into a new folder inside DESTINATION, while it runs.
+
+    Copies a consistent snapshot of the SQLite database (on PostgreSQL it tells you to use pg_dump), config.toml and
+    the session key, all owner-only. A backup holds every secret in plain text: keep it as carefully as the data
+    directory. To restore, see docs/restore.md.
+    """
+    from pathlib import Path
+
+    from .backup import BackupError, make_backup
+
+    config = _config()
+    try:
+        result = make_backup(config, Path(destination))
+    except BackupError as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"Backup made in {result.folder}")
+    for name, size in result.files:
+        click.echo(f"  {name}  {size:,} bytes")
+    if result.database_note:
+        click.echo(f"\n{result.database_note}")
+    click.echo("\nIt holds every secret in plain text. Keep it as carefully as the data directory. "
+               "To restore, see docs/restore.md.")
+
+
 @cli.command("serve")
 @click.option(
     "--workers",
