@@ -35,6 +35,12 @@ class Record:
     identifiers: list[tuple[str, str]] = field(default_factory=list)
     year: int | None = None
     publisher: str | None = None
+    #: What an audiobook service adds: who reads it, how long it is, and the series it belongs to.
+    narrators: list[str] = field(default_factory=list)
+    runtime_seconds: int | None = None
+    series: str | None = None
+    series_position: float | None = None
+    series_asin: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -44,7 +50,14 @@ class Record:
         return cls(provider=data["provider"], title=data["title"], authors=list(data.get("authors", [])),
                    description=data.get("description"),
                    identifiers=[(scheme, value) for scheme, value in data.get("identifiers", [])],
-                   year=data.get("year"), publisher=data.get("publisher"))
+                   year=data.get("year"), publisher=data.get("publisher"), narrators=list(data.get("narrators", [])),
+                   runtime_seconds=data.get("runtime_seconds"), series=data.get("series"),
+                   series_position=data.get("series_position"), series_asin=data.get("series_asin"))
+
+    @property
+    def asin(self) -> str | None:
+        """The first ASIN the record lists, or ``None``."""
+        return next((value for scheme, value in self.identifiers if scheme == "asin"), None)
 
     @property
     def isbn(self) -> str | None:
@@ -59,9 +72,14 @@ class Provider(Protocol):
     name: str
     #: The household setting that switches it on or off.
     setting: str
+    #: What it can be asked: any of ``isbn``, ``asin`` and ``search``. A provider that does not say takes all three.
+    takes: frozenset[str]
 
     def lookup_isbn(self, isbn: str) -> Record | None:
-        """The record for this ISBN-13, or ``None`` if the service does not know it."""
+        """The record for this ISBN-13, or ``None`` if the service does not know it (or does not take ISBNs)."""
+
+    def lookup_asin(self, asin: str) -> Record | None:
+        """The record for this ASIN, or ``None`` if the service does not know it (or does not take ASINs)."""
 
     def search(self, title: str, authors: str = "") -> Sequence[Record]:
         """The books that match, best first."""

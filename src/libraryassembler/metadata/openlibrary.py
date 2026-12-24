@@ -6,74 +6,27 @@ test hands in a fake and the library never needs the network to be tested, and a
 """
 from __future__ import annotations
 
-import json
-import threading
-import time
-import urllib.error
 import urllib.parse
-import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any
 
 from ..library import identifiers
 from ..refusal import Refusal
+from .http import TIMEOUT_SECONDS, Fetch, Pacer, make_fetch
 from .providers import ProviderUnavailable, Record
 
 BASE = "https://openlibrary.org"
 NAME = "Open Library"
-#: How long a request may take before the service counts as not answering.
-TIMEOUT_SECONDS = 10
 #: The fields asked of the search, which keeps the answer small.
 SEARCH_FIELDS = "key,title,subtitle,author_name,first_publish_year,publisher,isbn"
 #: Candidates a search returns.
 SEARCH_LIMIT = 8
 
-#: Fetch a URL and give back the decoded JSON, ``None`` for a 404, or raise ``ProviderUnavailable``.
-Fetch = Callable[[str], Any]
-
-
-class Pacer:
-    """Keeps requests at least ``interval`` seconds apart, across threads (Open Library asks for one a second)."""
-
-    def __init__(self, interval: float = 1.0, clock: Callable[[], float] = time.monotonic,
-                 sleep: Callable[[float], None] = time.sleep) -> None:
-        self.interval, self._clock, self._sleep = interval, clock, sleep
-        self._lock = threading.Lock()
-        self._next = 0.0
-
-    def wait(self) -> None:
-        with self._lock:
-            now = self._clock()
-            if now < self._next:
-                self._sleep(self._next - now)
-                now = self._next
-            self._next = now + self.interval
-
 
 def http_fetch(user_agent: str, pacer: Pacer | None = None) -> Fetch:
-    """The real thing: a paced GET that says who is asking (the library and its version, nothing else)."""
-    pacer = pacer or Pacer()
-
-    def fetch(url: str) -> Any:
-        # Every URL is built here from BASE and encoded values; this refuses anything else, so no value can turn the
-        # request into a file:// or another host's.
-        if not url.startswith(BASE + "/"):
-            raise ValueError(f"not an Open Library address: {url!r}")
-        pacer.wait()
-        request = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": "application/json"})
-        try:
-            # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
-            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # https only: see above
-                return json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as error:
-            if error.code == 404:
-                return None
-            raise ProviderUnavailable(NAME, f"it answered {error.code}") from error
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
-            raise ProviderUnavailable(NAME, "it could not be reached or sent something unreadable") from error
-
-    return fetch
+    """The real thing: a paced GET of Open Library's own addresses that says who is asking."""
+    return make_fetch(NAME, BASE, user_agent, pacer)
 
 
 def _description(value: Any) -> str | None:
@@ -120,6 +73,7 @@ def _record(doc: dict[str, Any], description: str | None = None) -> Record | Non
 class OpenLibrary:
     name = NAME
     setting = "open_library_enabled"
+    takes = frozenset({"isbn", "search"})
 
     def __init__(self, fetch: Fetch) -> None:
         self._fetch = fetch
@@ -137,6 +91,10 @@ class OpenLibrary:
             return None
         answer = self._fetch(f"{BASE}{key}.json")
         return _description(answer.get("description")) if isinstance(answer, dict) else None
+
+    def lookup_asin(self, asin: str) -> Record | None:
+        """Open Library does not know ASINs."""
+        return None
 
     def lookup_isbn(self, isbn: str) -> Record | None:
         docs = self._search(isbn=isbn)
@@ -158,4 +116,4 @@ class OpenLibrary:
         return [record for record in (_record(doc) for doc in self._search(**query)) if record is not None]
 
 
-__all__ = ["BASE", "Fetch", "NAME", "OpenLibrary", "Pacer", "SEARCH_LIMIT", "http_fetch"]
+__all__ = ["BASE", "Fetch", "NAME", "OpenLibrary", "Pacer", "SEARCH_LIMIT", "TIMEOUT_SECONDS", "http_fetch"]

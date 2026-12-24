@@ -13,12 +13,14 @@ from .schemas import IdentifierOut, LookupOut, LookupQuery, RecordOut, RefreshIn
 def record_out(record: Record) -> RecordOut:
     return RecordOut(provider=record.provider, title=record.title, authors=record.authors,
                      description=record.description, year=record.year, publisher=record.publisher,
+                     narrators=record.narrators, runtime_seconds=record.runtime_seconds, series=record.series,
+                     series_position=record.series_position,
                      identifiers=[IdentifierOut(scheme=scheme, value=value) for scheme, value in record.identifiers])
 
 
 def lookup(session: Session, acting: Acting, query: LookupQuery) -> LookupOut:
-    found = service.find(session, acting, isbn=query.isbn, title=query.title or "", authors=query.authors or "",
-                         refresh=query.refresh)
+    found = service.find(session, acting, isbn=query.isbn, asin=query.asin, title=query.title or "",
+                         authors=query.authors or "", refresh=query.refresh)
     return LookupOut(records=[record_out(record) for record in found.records], from_cache=found.from_cache)
 
 

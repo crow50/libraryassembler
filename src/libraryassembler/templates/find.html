@@ -2,12 +2,13 @@
 {% block title %}{{ app_name }} — Find{% endblock %}
 {% block content %}
 <h1>Find a book</h1>
-<p>Look a book up at Open Library by ISBN, or by title and author, then choose the one you mean. Nothing is added until you
+<p>Look a book up by ISBN or a title and author (Open Library), or an audiobook by its ASIN (Audnexus), then choose the one you mean. Nothing is added until you
 choose.</p>
 {% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
 <form method="get" action="{{ request.script_root }}/find">
   <input type="hidden" name="kind" value="{{ kind }}">
   <p><label for="isbn">ISBN</label><input id="isbn" name="isbn" type="text" inputmode="numeric" value="{{ values.get('isbn', '') }}"></p>
+  <p><label for="asin">ASIN</label><input id="asin" name="asin" type="text" maxlength="10" value="{{ values.get('asin', '') }}"><small>For an audiobook: the 10-character code in its Audible address.</small></p>
   <p>or</p>
   <p><label for="title">Title</label><input id="title" name="title" type="text" value="{{ values.get('title', '') }}"></p>
   <p><label for="authors">Author</label><input id="authors" name="authors" type="text" value="{{ values.get('authors', '') }}"></p>
@@ -17,16 +18,17 @@ choose.</p>
   {% if found.records %}
   <h2>{{ found.records|length }} found</h2>
   <p><small>{% if found.from_cache %}From what was looked up before.{% else %}Just asked {{ found.records[0].provider }}.{% endif %}
-    <a href="?{{ {'kind': kind, 'isbn': values.get('isbn', ''), 'title': values.get('title', ''), 'authors': values.get('authors', ''), 'refresh': '1'}|urlencode }}">Ask again</a></small></p>
+    <a href="?{{ {'kind': kind, 'isbn': values.get('isbn', ''), 'asin': values.get('asin', ''), 'title': values.get('title', ''), 'authors': values.get('authors', ''), 'refresh': '1'}|urlencode }}">Ask again</a></small></p>
   <ul class="candidates">
     {% for record in found.records %}
     <li>
       <strong>{{ record.title }}</strong>{% if record.authors %} by {{ record.authors|join(", ") }}{% endif %}
       {% if record.year %}<small>({{ record.year }})</small>{% endif %}
-      {% set isbn = record.isbn %}
+      {% set isbn = record.isbn %}{% set asin = record.asin %}
+      {% if record.narrators %}<br><small>narrated by {{ record.narrators|join(", ") }}{% if record.runtime_seconds %} · {{ "%d:%02d"|format(record.runtime_seconds // 3600, record.runtime_seconds % 3600 // 60) }} h{% endif %}{% if record.series %} · {{ record.series }}{% if record.series_position is not none %} #{{ "%g"|format(record.series_position) }}{% endif %}{% endif %}</small>{% endif %}
       <br>
-      <a href="{{ request.script_root }}/add?{{ {'kind': kind, 'title': record.title, 'authors': record.authors|join('; '), 'isbn': isbn or ''}|urlencode }}">Add this</a>
-      <small>{{ record.provider }}{% if isbn %} · ISBN {{ isbn }}{% endif %}</small>
+      <a href="{{ request.script_root }}/add?{{ {'kind': kind, 'title': record.title, 'authors': record.authors|join('; '), 'isbn': isbn or '', 'asin': asin or ''}|urlencode }}">Add this</a>
+      <small>{{ record.provider }}{% if isbn %} · ISBN {{ isbn }}{% endif %}{% if asin %} · ASIN {{ asin }}{% endif %}</small>
     </li>
     {% endfor %}
   </ul>

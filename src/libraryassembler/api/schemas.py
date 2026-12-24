@@ -170,6 +170,7 @@ class LookupQuery(BaseModel):
     """What to look up: an ISBN, or a title with optional authors."""
 
     isbn: str | None = Field(default=None, description="An ISBN-10 or ISBN-13")
+    asin: str | None = Field(default=None, description="An audiobook's ASIN, answered by Audnexus")
     title: str | None = None
     authors: str | None = Field(default=None, description="Author names, separated by semicolons")
     refresh: bool = Field(default=False, description="Ask the service again instead of using the cached answer")
@@ -183,6 +184,10 @@ class RecordOut(BaseModel):
     identifiers: list[IdentifierOut]
     year: int | None
     publisher: str | None
+    narrators: list[str]
+    runtime_seconds: int | None
+    series: str | None
+    series_position: float | None
 
 
 class LookupOut(BaseModel):

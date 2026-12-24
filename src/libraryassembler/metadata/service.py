@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from .. import version
 from ..library import fields, identifiers
+from ..library import series as series_service
 from ..library import media as media_service
 from ..library.models import Media
 from ..members.service import Acting
@@ -22,7 +23,9 @@ from ..provenance.vocabulary import ActivityKind, ActivityOutcome
 from ..refusal import Refusal
 from ..settings import service as settings
 from . import cache
-from .openlibrary import OpenLibrary, http_fetch
+from . import audnexus, openlibrary
+from .audnexus import Audnexus
+from .openlibrary import OpenLibrary
 from .providers import Provider, ProviderUnavailable, Record
 
 EXTENSION_KEY = "metadata_providers"
@@ -37,8 +40,14 @@ def registered() -> list[Provider]:
     """The providers this application can ask. A test puts fakes in ``app.extensions``."""
     extensions = current_app.extensions
     if EXTENSION_KEY not in extensions:
-        extensions[EXTENSION_KEY] = [OpenLibrary(http_fetch(user_agent()))]
+        extensions[EXTENSION_KEY] = [OpenLibrary(openlibrary.http_fetch(user_agent())),
+                                     Audnexus(audnexus.http_fetch(user_agent()))]
     return extensions[EXTENSION_KEY]
+
+
+def takes(provider: Provider) -> frozenset[str]:
+    """What a provider can be asked: ``isbn``, ``asin`` and ``search``. A provider that does not say takes all three."""
+    return getattr(provider, "takes", frozenset({"isbn", "asin", "search"}))
 
 
 def enabled(session: Session) -> list[Provider]:
@@ -52,28 +61,34 @@ class Lookup:
     from_cache: bool
 
 
-def _key(isbn: str | None, title: str, authors: str) -> str:
+def _key(isbn: str | None, title: str, authors: str, asin: str | None = None) -> str:
     if isbn:
         return f"isbn:{isbn}"
+    if asin:
+        return f"asin:{asin}"
     return f"search:{' '.join(title.casefold().split())}|{' '.join(authors.casefold().split())}"
 
 
-def find(session: Session, acting: Acting, *, isbn: str | None = None, title: str = "", authors: str = "",
-         refresh: bool = False, now: datetime | None = None) -> Lookup:
+def find(session: Session, acting: Acting, *, isbn: str | None = None, asin: str | None = None, title: str = "",
+         authors: str = "", refresh: bool = False, now: datetime | None = None) -> Lookup:
     """Ask the enabled providers about an ISBN or a title (and authors); a cached answer is used unless ``refresh``.
 
-    Refuses (``lookup_empty``, ``identifier_invalid``, ``metadata_providers_off``) before asking anyone. Raises
+    An ASIN is for audiobooks (Audnexus); an ISBN for books (Open Library). Refuses (``lookup_empty``,
+    ``identifier_invalid``, ``metadata_providers_off``) before asking anyone. Raises
     ``ProviderUnavailable`` if no provider answered; a fetch that was made is recorded as a metadata fetch and its
     answer kept.
     """
     wanted = identifiers.normalise("isbn", isbn)[1] if isbn and isbn.strip() else None
+    wanted_asin = identifiers.normalise("asin", asin)[1] if asin and asin.strip() else None
     title, authors = title.strip(), authors.strip()
-    if not wanted and not title:
+    if not wanted and not wanted_asin and not title:
         raise Refusal("lookup_empty")
     providers = enabled(session)
     if not providers:
         raise Refusal("metadata_providers_off")
-    key = _key(wanted, title, authors)
+    kind_of_lookup = "isbn" if wanted else "asin" if wanted_asin else "search"
+    providers = [provider for provider in providers if kind_of_lookup in takes(provider)]
+    key = _key(wanted, title, authors, wanted_asin)
     records: list[Record] = []
     fetched = False
     outages: list[ProviderUnavailable] = []
@@ -83,8 +98,8 @@ def find(session: Session, acting: Acting, *, isbn: str | None = None, title: st
             records.extend(cached)
             continue
         try:
-            if wanted:
-                record = provider.lookup_isbn(wanted)
+            if wanted or wanted_asin:
+                record = provider.lookup_isbn(wanted) if wanted else provider.lookup_asin(wanted_asin)
                 found = [record] if record else []
             else:
                 found = list(provider.search(title, authors))
@@ -102,7 +117,7 @@ def find(session: Session, acting: Acting, *, isbn: str | None = None, title: st
     return Lookup(records, from_cache=not fetched)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class Refreshed:
     media: Media
     provider: str | None
@@ -111,6 +126,7 @@ class Refreshed:
     kept: list[str] = field(default_factory=list)
     unchanged: list[str] = field(default_factory=list)
     from_cache: bool = False
+    series: str | None = None
 
     def say(self) -> str:
         """What happened, in a sentence or two."""
@@ -127,9 +143,13 @@ def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: b
     """Look a media up by its first ISBN and apply what the provider says to the fields no member has set."""
     media = media_service.get(session, media_id)
     isbn = next((item.value for item in media.identifiers if item.scheme == "isbn"), None)
-    if isbn is None:
+    asin = next((item.value for item in media.identifiers if item.scheme == "asin"), None)
+    if isbn is None and asin is None:
         raise Refusal("media_no_isbn", {"title": media.title})
-    lookup = find(session, acting, isbn=isbn, refresh=refresh)
+    # An audiobook is looked up by its ASIN when it has one (an ISBN on an audiobook is often its book's); a book by
+    # its ISBN.
+    by_asin = asin is not None and (media.kind == "audiobook" or isbn is None)
+    lookup = find(session, acting, isbn=None if by_asin else isbn, asin=asin if by_asin else None, refresh=refresh)
     if not lookup.records:
         return Refreshed(media, None, False, from_cache=lookup.from_cache)
     record = lookup.records[0]
@@ -150,6 +170,14 @@ def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: b
             media_service.add_identifier(session, acting, media.id, scheme, value)
         except Refusal:
             continue  # another media holds it, or the provider's form of it is not one the library takes
+    if record.series and not media.series_memberships:  # a provider never changes a series a member has chosen
+        try:
+            series_service.link(session, acting, media.id, record.series, audnexus_asin=record.series_asin,
+                                position=record.series_position)
+            result.applied.append("series")
+            result.series = record.series
+        except Refusal:
+            pass  # a name or place the library does not take: leave the media without a series
     media.unverified = False
     session.flush()
     return result
