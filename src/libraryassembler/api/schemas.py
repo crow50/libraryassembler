@@ -79,6 +79,14 @@ class CopyOut(BaseModel):
     state: str
 
 
+class MediaSeriesOut(BaseModel):
+    series_id: int
+    name: str
+    position: float | None = Field(description="Where it stands in the series; null when not known")
+    position_end: float | None = Field(description="The last place an omnibus covers; null for one book")
+    primary: bool = Field(description="The series that names this media; one at most")
+
+
 class MediaIn(BaseModel):
     """What a media is made with. Only the kind and title are required."""
 
@@ -114,7 +122,45 @@ class MediaOut(BaseModel):
     held: bool = Field(description="At least one copy is held")
     identifiers: list[IdentifierOut]
     copies: list[CopyOut]
+    series: list[MediaSeriesOut]
 
 
 class MediaPage(Page[MediaOut]):
     """One page of media."""
+
+
+class SeriesEntryOut(BaseModel):
+    media_id: int
+    title: str
+    kind: str
+    position: float | None
+    position_end: float | None
+    primary: bool
+
+
+class SeriesOut(BaseModel):
+    id: int
+    name: str
+    hardcover_id: str | None = Field(description="The series' id at Hardcover, when known")
+    audnexus_asin: str | None = Field(description="The series' ASIN at Audnexus, when known")
+    entries: list[SeriesEntryOut] = Field(description="In reading order; those with no place last")
+
+
+class SeriesPage(Page[SeriesOut]):
+    """One page of series."""
+
+
+class SeriesLinkIn(BaseModel):
+    """Put a media in a series. The library finds the series by its rule, or makes one; it never merges."""
+
+    name: str
+    hardcover_id: str | None = Field(default=None, description="Names the series first, before the name does")
+    audnexus_asin: str | None = None
+    position: float | None = Field(default=None, description="Optional decimal, such as 1 or 1.5")
+    position_end: float | None = Field(default=None, description="The last place, for an omnibus")
+    primary: bool = Field(default=False, description="Make this the media's primary series (the first is by default)")
+
+
+class SeriesLinkOut(BaseModel):
+    series: SeriesOut
+    matched_by: str = Field(description="provider_id, name_and_author or new")

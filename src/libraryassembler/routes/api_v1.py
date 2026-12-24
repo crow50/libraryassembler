@@ -7,8 +7,10 @@ from spectree import Response
 from .. import health, version
 from ..api import me
 from ..api import media as media_api
+from ..api import series as series_api
 from ..api.schemas import (HealthResponse, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch,
-                           MeResponse, ProblemDetails)
+                           MeResponse, PageParams, ProblemDetails, SeriesLinkIn, SeriesLinkOut, SeriesOut,
+                           SeriesPage)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -76,6 +78,32 @@ def edit_media(media_id: int, json: MediaPatch):
 def revert_media_field(media_id: int, field: str):
     """Take one field back to the value before its current one (a read-write key). The value stays in History."""
     return media_api.revert(get_session(), web.acting(), media_id, field)
+
+
+@bp.post("/media/<int:media_id>/series")
+@spec.validate(json=SeriesLinkIn, resp=Response(HTTP_200=SeriesLinkOut, HTTP_400=ProblemDetails,
+                                                HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                                                HTTP_404=ProblemDetails, HTTP_409=ProblemDetails),
+               tags=["series"], force_resp_serialize=True, operation_id="linkMediaToSeries")
+def link_media_to_series(media_id: int, json: SeriesLinkIn):
+    """Put a media in a series (a read-write key). The series is found by the library's rule or made; never merged."""
+    return series_api.link(get_session(), web.acting(), media_id, json)
+
+
+@bp.get("/series")
+@spec.validate(query=PageParams, resp=Response(HTTP_200=SeriesPage, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails),
+               tags=["series"], force_resp_serialize=True, operation_id="listSeries")
+def list_series(query: PageParams):
+    """List the series in the order they were made, one page at a time, each with its entries in reading order."""
+    return series_api.listing(get_session(), query)
+
+
+@bp.get("/series/<int:series_id>")
+@spec.validate(resp=Response(HTTP_200=SeriesOut, HTTP_401=ProblemDetails, HTTP_404=ProblemDetails), tags=["series"],
+               force_resp_serialize=True, operation_id="getSeries")
+def get_series(series_id: int):
+    """One series with its entries in reading order."""
+    return series_api.one(get_session(), series_id)
 
 
 @bp.get("/openapi.json")

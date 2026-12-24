@@ -65,6 +65,10 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `identifier_held` | media | `scheme` (text), `value` (text), `media_id` (number), `title` (text) | The {scheme} {value} already belongs to “{title}” (media {media_id}). An identifier names one media. |
 | `media_field_invalid` | media | `field` (text), `problem` (text) | The {field} {problem}. |
 | `media_nothing_to_revert` | media | `field` (text) | The {field} has only ever had one value, so there is nothing to go back to. |
+| `series_name_invalid` | media | `problem` (text) | A series' name {problem}. |
+| `series_not_found` | media | `series_id` (number) | There is no series {series_id} in the library. |
+| `series_position_invalid` | media | `problem` (text) | A place in a series {problem}. |
+| `series_ids_disagree` | media | `first` (text), `second` (text) | The series ids given point at two different series, “{first}” and “{second}”. Give one, or merge the series first. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

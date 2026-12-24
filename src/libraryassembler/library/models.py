@@ -10,13 +10,15 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database import Base, UTCDateTime
 
 #: How long a title may be, in characters.
 TITLE_LENGTH = 500
+#: How long a series' name may be, in characters.
+SERIES_NAME_LENGTH = 300
 #: Between author names in the ``authors`` column; a name never holds a semicolon, because input is split on it.
 AUTHOR_SEPARATOR = "; "
 
@@ -40,6 +42,8 @@ class Media(Base):
 
     identifiers: Mapped[list["Identifier"]] = relationship(back_populates="media", order_by="Identifier.id")
     copies: Mapped[list["Copy"]] = relationship(back_populates="media", order_by="Copy.id")
+    series_memberships: Mapped[list["SeriesMembership"]] = relationship(back_populates="media",
+                                                                        order_by="SeriesMembership.id")
 
     @property
     def author_names(self) -> list[str]:
@@ -110,4 +114,46 @@ class Part(Base):
     copy: Mapped[Copy] = relationship(back_populates="parts")
 
 
-__all__ = ["AUTHOR_SEPARATOR", "Copy", "Identifier", "Media", "Part", "TITLE_LENGTH"]
+class Series(Base):
+    """A light entity: a name and the provider ids it is known by. No description, cover or author list (spec 3)."""
+
+    __tablename__ = "series"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(SERIES_NAME_LENGTH))
+    #: ``series.name_key``: the name with case, punctuation and a leading "The" ignored. Not unique: two series by
+    #: different authors may share a name, and the library never merges on its own.
+    name_key: Mapped[str] = mapped_column(String(SERIES_NAME_LENGTH), index=True)
+    hardcover_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    audnexus_asin: Mapped[str | None] = mapped_column(String(10), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    memberships: Mapped[list["SeriesMembership"]] = relationship(back_populates="series")
+
+
+class SeriesMembership(Base):
+    """A media's place in a series: where it stands, and whether this is the series that names it (spec 3, 4.5)."""
+
+    __tablename__ = "series_membership"
+    __table_args__ = (
+        UniqueConstraint("media_id", "series_id", name="uq_series_membership_media_id_series_id"),
+        # Several series per media, one primary: it fills the series token and the sidecar.
+        Index("uq_series_membership_one_primary", "media_id", unique=True,
+              sqlite_where=text("is_primary"), postgresql_where=text("is_primary")),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    media_id: Mapped[int] = mapped_column(ForeignKey("media.id"), index=True)
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id"), index=True)
+    #: Optional decimal, so 0.5 and 1.5 fit. An omnibus covers a range: ``position`` to ``position_end``.
+    position: Mapped[float | None] = mapped_column(Float)
+    position_end: Mapped[float | None] = mapped_column(Float)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    media: Mapped[Media] = relationship(back_populates="series_memberships")
+    series: Mapped[Series] = relationship(back_populates="memberships")
+
+
+__all__ = ["AUTHOR_SEPARATOR", "Copy", "Identifier", "Media", "Part", "Series", "SeriesMembership", "TITLE_LENGTH",
+           "SERIES_NAME_LENGTH"]

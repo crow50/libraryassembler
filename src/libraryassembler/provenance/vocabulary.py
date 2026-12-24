@@ -24,6 +24,7 @@ class ActivityKind(StrEnum):
     METADATA_FETCH = "metadata_fetch"
     METADATA_EDIT = "metadata_edit"
     MEDIA_ADDED = "media_added"  # a media made by hand or by an API call; its first field values are generated with it
+    SERIES_LINKED = "series_linked"  # a media put in a series, which was found or made for it
     IDENTIFIER_ADDED = "identifier_added"  # an ISBN, ASIN or provider id attached to a media
     TRUTH_DISCOVERY_RUN = "truth_discovery_run"  # the nightly job (ADR 0008)
     RELEASE_SEEN = "release_seen"
@@ -85,6 +86,7 @@ class EntityKind(StrEnum):
     MEDIA = "media"
     COPY = "copy"
     PART = "part"  # identified by content hash
+    SERIES = "series"
     FIELD_VALUE = "field_value"  # one field of one media, versioned; superseded values are kept
     RELEASE = "release"  # a snapshot of an indexer's candidate when it was seen
     SETTING = "setting"
