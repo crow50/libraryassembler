@@ -15,7 +15,7 @@ When metadata sources disagree on a field, the library chooses the value by **tr
 - **Seeding and recomputing.** A new library starts with trust seeded in #26's order, so it behaves like the fixed precedence until there is evidence. Trust is recomputed across the whole library by a nightly scheduled job; a single lookup uses the current scores.
 - **A changed winner** is applied as an activity credited to the library and shown in History. Manual edits are never touched. A change to author, title or series would rename or move files, so it waits in the normal bulk preview, batched, as a naming change does.
 - **Close contests.** When the winner's confidence is close to the runner-up's, the field is marked **disputed** on the media page, with the alternatives and their sources. Picking one is a manual edit. A disputed field does not send the copy to review.
-- **Provenance (ADR 0003).** Each nightly run is a PROV activity that used the source claims and generated trust scores and chosen values; each chosen value is derived from the claims that supported it. "Where did this come from" can then say why a value won.
+- **Provenance (ADR 0003).** Each nightly run is a PROV activity that used the source claims and generated trust scores and chosen values; each chosen value names the claims that supported it. "Where did this come from" can then say why a value won. How this is stored is settled in the amendment to [ADR 0003](0003-one-shared-provenance-spine.md): a claim is a field of a kept extracted record, not an entity; trust scores are entities; a chosen value lists the ids of its supporting records and carries its own `disputed` mark.
 - **Identification is unchanged.** #20's signal order decides which media a copy is; truth discovery only chooses field values once a media is identified.
 
 ## Considered Options
@@ -26,7 +26,8 @@ When metadata sources disagree on a field, the library chooses the value by **tr
 
 ## Consequences
 
-- The scheduler gains a nightly trust job; it reads every stored provider record, so superseded records being kept (#26) matters.
+- The scheduler gains a nightly trust job; it reads every stored provider record, so superseded records being kept (#26) matters. They are: ADR 0003's amendment keeps every extracted record forever and never a raw body.
 - The thresholds (iterations, the "close contest" margin, per-field similarity) are spec values and need tuning against a real library.
 - A fresh library with few books learns little; the seeded order carries it until there is evidence.
 - The media page and the "where did this come from" view (#48) show disputed fields and why a value won.
+- Disputed is stored when a value is chosen, so retuning the close-contest margin takes effect at the next lookup or nightly run, not at once.
