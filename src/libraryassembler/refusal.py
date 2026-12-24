@@ -51,6 +51,11 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "api_key_invalid": 401,
     "api_key_label_invalid": 400,
     "api_key_choice_invalid": 400,
+    "media_not_found": 404,
+    "media_title_invalid": 400,
+    "media_kind_invalid": 400,
+    "identifier_invalid": 400,
+    "identifier_held": 409,
 }
 
 

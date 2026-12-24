@@ -6,7 +6,9 @@ from spectree import Response
 
 from .. import health, version
 from ..api import me
-from ..api.schemas import HealthResponse, MeResponse, ProblemDetails
+from ..api import media as media_api
+from ..api.schemas import (HealthResponse, MediaIn, MediaListQuery, MediaOut, MediaPage, MeResponse,
+                           ProblemDetails)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -30,6 +32,32 @@ def get_health():
 def get_me():
     """Say who the call is made as: the member, with the role they have now, and the key it came through."""
     return me.describe(web.current_key())
+
+
+@bp.get("/media")
+@spec.validate(query=MediaListQuery, resp=Response(HTTP_200=MediaPage, HTTP_400=ProblemDetails,
+                                                   HTTP_401=ProblemDetails), tags=["media"],
+               force_resp_serialize=True, operation_id="listMedia")
+def list_media(query: MediaListQuery):
+    """List the library's media, in the order they were made, one page at a time. Filter by kind."""
+    return media_api.listing(get_session(), query)
+
+
+@bp.get("/media/<int:media_id>")
+@spec.validate(resp=Response(HTTP_200=MediaOut, HTTP_401=ProblemDetails, HTTP_404=ProblemDetails), tags=["media"],
+               force_resp_serialize=True, operation_id="getMedia")
+def get_media(media_id: int):
+    """One media with its identifiers and copies."""
+    return media_api.one(get_session(), media_id)
+
+
+@bp.post("/media")
+@spec.validate(json=MediaIn, resp=Response(HTTP_201=MediaOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                           HTTP_403=ProblemDetails, HTTP_409=ProblemDetails), tags=["media"],
+               force_resp_serialize=True, operation_id="createMedia")
+def create_media(json: MediaIn):
+    """Add a media by hand. Needs a read-write key. An identifier another media already has is refused (409)."""
+    return media_api.create(get_session(), web.acting(), json), 201
 
 
 @bp.get("/openapi.json")

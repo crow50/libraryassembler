@@ -236,6 +236,13 @@ def field_origin(session: Session, media_id: int | str, field_name: str) -> Fiel
     return FieldOrigin(str(media_id), field_name, _step(current), chain)
 
 
+def latest_value(session: Session, media_id: int | str, field_name: str) -> Entity | None:
+    """The newest value of a field that was not reverted, as an entity to derive the next one from; ``None`` if none."""
+    values = _values_of(session, f"media:{media_id}", field_name)
+    live = [entity for entity in values if entity.invalidated_by_id is None]
+    return live[0] if live else None
+
+
 def _values_of(session: Session, subject: str, field_name: str) -> list[Entity]:
     return list(session.scalars(
         select(Entity).where(
