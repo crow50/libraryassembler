@@ -327,6 +327,8 @@ _REASONS = [
             "Only an admin may change {area}."),
     _reason("member_last_admin", {OUT.ACCOUNT}, [Detail("member"), Detail("action")],
             "{member} is the last admin and cannot be {action}. Make another member an admin first."),
+    _reason("member_not_removed", {OUT.ACCOUNT}, [Detail("member")],
+            "{member} has not been removed, so there is nothing to restore."),
     _reason("member_name_taken", {OUT.ACCOUNT}, [Detail("name")],
             "There is already a member called “{name}”."),
     _reason("member_name_invalid", {OUT.ACCOUNT}, [Detail("problem")],

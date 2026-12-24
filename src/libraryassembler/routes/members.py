@@ -30,7 +30,8 @@ def _back(message: str, category: str = CONFIRMATION):
 def members_page():
     """Who is in the household, with what each admin may do about them."""
     return render_template("members.html", members=service.members_for_admin(get_session(), web.acting()),
-                           roles=list(Role), keys=keys.all_keys(get_session(), web.acting()))
+                           roles=list(Role), keys=keys.all_keys(get_session(), web.acting()),
+                           removed=service.removed_members(get_session(), web.acting()))
 
 
 @bp.post("/settings/members")
@@ -44,6 +45,17 @@ def add_member():
     except (Refusal, ValueError) as refusal:
         return _back(getattr(refusal, "detail", "That role does not exist."), REFUSAL)
     return _back(f"{member.name} is now a member.")
+
+
+@bp.post("/settings/members/<int:member_id>/restore")
+def restore_member(member_id: int):
+    """Bring a removed member back with a new password. Their history is theirs again; their keys stay revoked."""
+    try:
+        member = service.restore_member(get_session(), web.acting(), member_id,
+                                        hash_new(request.form.get("password", "")))
+    except Refusal as refusal:
+        return _back(refusal.detail, REFUSAL)
+    return _back(f"{member.name} is back, with the password you gave. Their old API keys stay revoked.")
 
 
 @bp.post("/settings/members/<int:member_id>/role")

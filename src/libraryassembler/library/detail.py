@@ -30,7 +30,7 @@ def origin_text(step: ValueStep) -> str:
     when = _moment(step.recorded_at)
     if step.origin == "person" and step.source is not None:
         via = f", through key {step.key.name}" if step.key else ""
-        return f"by {step.source.name}{via}, {when}"
+        return f"by {step.source.label}{via}, {when}"
     if step.origin == "provider" and step.source is not None:
         return f"from {step.source.name}, {when}"
     if step.origin == "file":
