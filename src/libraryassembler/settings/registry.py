@@ -66,11 +66,22 @@ class Setting:
     nullable: bool = False
     #: Further checks of a value that has the right type, such as a folder that must exist. Raises ``Refusal``.
     check: Callable[[Any], None] | None = field(default=None, compare=False, repr=False)
-    #: What a successful save also does, such as making a root's working folder. Called after the value is stored.
-    after_save: Callable[[Any], None] | None = field(default=None, compare=False, repr=False)
+    #: What a save needs done first, such as making a root's working folder. Runs once every value has passed its
+    #: checks and before any is stored, so if it refuses, nothing was written. Raises ``Refusal``.
+    prepare: Callable[[Any], None] | None = field(default=None, compare=False, repr=False)
 
 
 REGISTRY: dict[str, Setting] = {}
+
+#: Checks that look at several settings together, such as two roots that must not overlap. Each is given the session
+#: and the values about to be saved (only those changing), and raises ``Refusal``; it reads the rest from the store.
+Validator = Callable[[Any, dict[str, Any]], None]
+VALIDATORS: list[Validator] = []
+
+
+def register_validator(validator: Validator) -> None:
+    if validator not in VALIDATORS:
+        VALIDATORS.append(validator)
 
 
 def register(*settings: Setting) -> None:

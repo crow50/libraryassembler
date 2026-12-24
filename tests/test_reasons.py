@@ -129,7 +129,8 @@ EXPECTED = {
         "role_admin_only", "member_last_admin", "member_name_taken", "member_name_invalid", "password_too_short",
         "password_too_common", "password_current_wrong", "setup_code_invalid", "setup_closed", "sign_in_refused",
         "attempts_slowed", "proxy_member_unknown", "api_key_label_invalid", "api_key_choice_invalid",
-        "setting_invalid", "csrf_refused",
+        "setting_invalid", "root_not_absolute", "root_missing", "root_not_writable", "root_no_hardlink",
+        "root_overlaps_other", "csrf_refused",
     ],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }

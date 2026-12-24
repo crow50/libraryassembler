@@ -28,7 +28,7 @@ from ..members.service import Acting
 from ..provenance import recording
 from ..refusal import Refusal
 from .models import SettingRow
-from .registry import Setting, Type, get as definition, in_group
+from .registry import VALIDATORS, Setting, Type, get as definition, in_group
 
 _MAX_TEXT = 500
 _MAX_SECRET = 2000
@@ -199,6 +199,8 @@ def change(session: Session, acting: Acting, changes: Mapping[str, Any], now: da
     """Change settings to typed values. Admins only. All are checked first; none is written if one will not do.
 
     Returns the keys that actually changed: a value equal to what is already there is not a change and is not recorded.
+    Order: each value is checked; then the checks that look at several together; then what a setting needs done first
+    (a root's working folder); then everything is stored and recorded.
     """
     require(acting.role, Area.HOUSEHOLD_SETTINGS)
     when = now or _now()
@@ -211,11 +213,14 @@ def change(session: Session, acting: Acting, changes: Mapping[str, Any], now: da
             if setting.check is not None and new is not None:
                 setting.check(new)
             pending.append((setting, old, new))
+    proposed = {setting.key: new for setting, _, new in pending}
+    for validator in VALIDATORS:
+        validator(session, proposed)
+    for setting, _, new in pending:
+        if setting.prepare is not None and new is not None:
+            setting.prepare(new)
     for setting, old, new in pending:
         _store(session, acting, setting, old, new, when)
-    for setting, _, new in pending:
-        if setting.after_save is not None and new is not None:
-            setting.after_save(new)
     return [setting.key for setting, _, _ in pending]
 
 
