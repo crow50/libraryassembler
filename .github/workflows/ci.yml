@@ -1,10 +1,26 @@
 name: CI
 
+# Pull requests only: a push to a branch with an open pull request used to run everything twice, and nothing here
+# deploys (blue is redeployed by hand with redeploy.sh), so a push to main runs nothing. A change that touches none of
+# the code, its tests or its tool settings (documentation, designs) skips CI. docs/reasons.md is listed because a test
+# keeps it in step with src/libraryassembler/reasons.py.
 on:
-  push:
-    branches:
-      - "**"
   pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'docs/reasons.md'
+      - 'pyproject.toml'
+      - '.flake8'
+      - '.github/workflows/ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new commit on a pull request cancels the older run on that pull request.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   test:
