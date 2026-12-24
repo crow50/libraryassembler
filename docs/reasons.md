@@ -58,6 +58,11 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `root_not_writable` | account | `path` (text), `error` (text, optional) | The library cannot write to “{path}”. It must be able to make files and folders there before anything is organized into it.[[ The system said: “{error}”.]] |
 | `root_no_hardlink` | account | `path` (text), `error` (text, optional) | “{path}” does not accept a hardlink, so torrents could not keep seeding from it and organizing could not keep one copy on disk. Choose a folder on a filesystem that supports hardlinks.[[ The system said: “{error}”.]] |
 | `root_overlaps_other` | account | `path` (text), `other` (text) | The roots “{path}” and “{other}” are the same folder, or one is inside the other. Each kind needs a folder of its own. |
+| `media_not_found` | media | `media_id` (number) | There is no media {media_id} in the library. |
+| `media_title_invalid` | media | `problem` (text) | A media's title {problem}. |
+| `media_kind_invalid` | media | `kind` (text) | “{kind}” is not a kind of media. The kinds are book and audiobook. |
+| `identifier_invalid` | media | `scheme` (text), `value` (text), `problem` (text) | “{value}” is not a usable {scheme} identifier: it {problem}. |
+| `identifier_held` | media | `scheme` (text), `value` (text), `media_id` (number), `title` (text) | The {scheme} {value} already belongs to “{title}” (media {media_id}). An identifier names one media. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

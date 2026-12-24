@@ -61,3 +61,51 @@ class MeResponse(BaseModel):
 
     member: MemberOut
     key: KeyOut
+
+
+class IdentifierIn(BaseModel):
+    scheme: str = Field(description="isbn, asin, openlibrary or hardcover")
+    value: str = Field(description="As the person has it; the library keeps it in one normal form")
+
+
+class IdentifierOut(BaseModel):
+    scheme: str
+    value: str = Field(description="In the scheme's normal form (an ISBN is always an ISBN-13 without hyphens)")
+
+
+class CopyOut(BaseModel):
+    id: int
+    format: str
+    state: str
+
+
+class MediaIn(BaseModel):
+    """What a media is made with. Only the kind and title are required."""
+
+    kind: str = Field(description="book or audiobook")
+    title: str
+    authors: list[str] = Field(default_factory=list, description="Author names, in order")
+    description: str | None = None
+    identifiers: list[IdentifierIn] = Field(default_factory=list)
+    wanted: bool = Field(default=False, description="The household wants a copy; this starts nothing by itself")
+
+
+class MediaListQuery(PageParams):
+    kind: str | None = Field(default=None, description="Only this kind: book or audiobook")
+
+
+class MediaOut(BaseModel):
+    id: int
+    kind: str
+    title: str
+    authors: list[str]
+    description: str | None
+    wanted: bool
+    unverified: bool = Field(description="No metadata provider has confirmed the title and authors yet")
+    held: bool = Field(description="At least one copy is held")
+    identifiers: list[IdentifierOut]
+    copies: list[CopyOut]
+
+
+class MediaPage(Page[MediaOut]):
+    """One page of media."""

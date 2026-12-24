@@ -41,6 +41,7 @@ class Outcome(StrEnum):
     REFUSED_UNDO = "refused_undo"  # an undo that was not done
     API = "api"  # an API or MCP call that was refused
     ACCOUNT = "account"  # a member, role, sign-in, password, API-key or household-setting action that was refused
+    MEDIA = "media"  # a media, identifier, series or field action on the library's own records that was refused
     MANUAL = "manual"  # something a member decided by hand
 
 
@@ -348,6 +349,18 @@ _REASONS = [
     _reason("root_overlaps_other", {OUT.ACCOUNT}, [Detail("path"), Detail("other")],
             "The roots “{path}” and “{other}” are the same folder, or one is inside the other. Each kind needs a "
             "folder of its own."),
+    # Media and identifiers (4.5, slice 4, #134). Not in section 7's list: slice 4 adds them, as the module's note says.
+    _reason("media_not_found", {OUT.MEDIA}, [Detail("media_id", N)],
+            "There is no media {media_id} in the library."),
+    _reason("media_title_invalid", {OUT.MEDIA}, [Detail("problem")],
+            "A media's title {problem}."),
+    _reason("media_kind_invalid", {OUT.MEDIA}, [Detail("kind")],
+            "“{kind}” is not a kind of media. The kinds are book and audiobook."),
+    _reason("identifier_invalid", {OUT.MEDIA}, [Detail("scheme"), Detail("value"), Detail("problem")],
+            "“{value}” is not a usable {scheme} identifier: it {problem}."),
+    _reason("identifier_held", {OUT.MEDIA}, [Detail("scheme"), Detail("value"), Detail("media_id", N),
+                                             Detail("title")],
+            "The {scheme} {value} already belongs to “{title}” (media {media_id}). An identifier names one media."),
     _reason("password_too_short", {OUT.ACCOUNT}, [Detail("minimum", N)],
             "The password is too short: it needs at least {minimum} characters."),
     _reason("password_too_common", {OUT.ACCOUNT}, [],

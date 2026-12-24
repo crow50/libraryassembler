@@ -132,6 +132,8 @@ EXPECTED = {
         "setting_invalid", "kind_not_set_up", "root_not_absolute", "root_missing", "root_not_writable",
         "root_no_hardlink", "root_overlaps_other", "csrf_refused",
     ],
+    Outcome.MEDIA: ["media_not_found", "media_title_invalid", "media_kind_invalid", "identifier_invalid",
+                    "identifier_held"],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }
 

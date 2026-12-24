@@ -23,6 +23,8 @@ class ActivityKind(StrEnum):
 
     METADATA_FETCH = "metadata_fetch"
     METADATA_EDIT = "metadata_edit"
+    MEDIA_ADDED = "media_added"  # a media made by hand or by an API call; its first field values are generated with it
+    IDENTIFIER_ADDED = "identifier_added"  # an ISBN, ASIN or provider id attached to a media
     TRUTH_DISCOVERY_RUN = "truth_discovery_run"  # the nightly job (ADR 0008)
     RELEASE_SEEN = "release_seen"
     RELEASE_REJECTED = "release_rejected"
