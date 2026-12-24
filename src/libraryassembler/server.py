@@ -9,6 +9,7 @@ import uvicorn
 
 from .asgi import create_asgi_app
 from .config import AppConfig
+from .datadir import permission_problems
 
 
 class SingleWorkerRequired(ValueError):
@@ -41,6 +42,9 @@ def serve(config: AppConfig | None = None, *, workers: int = 1) -> None:
     ensure_single_worker(workers)
     config = config or AppConfig.load()
     logging.getLogger("libraryassembler").setLevel(config.log_level.upper())
+    if config.home is not None:
+        for problem in permission_problems(config.home, config.database_url):
+            logging.getLogger("libraryassembler").warning(problem)
     uvicorn.run(
         create_asgi_app(config, announce_setup=True),
         host=config.host,
