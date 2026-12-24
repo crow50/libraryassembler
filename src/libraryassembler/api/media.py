@@ -7,7 +7,8 @@ from ..library import fields
 from ..library import media as service
 from ..library.models import Media
 from ..members.service import Acting
-from .schemas import CopyOut, IdentifierOut, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch
+from .schemas import (CopyOut, IdentifierOut, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch,
+                      MediaSeriesOut)
 
 
 def render(media: Media) -> MediaOut:
@@ -15,7 +16,10 @@ def render(media: Media) -> MediaOut:
         id=media.id, kind=media.kind, title=media.title, authors=media.author_names, description=media.description,
         wanted=media.wanted, unverified=media.unverified, held=bool(media.copies),
         identifiers=[IdentifierOut(scheme=item.scheme, value=item.value) for item in media.identifiers],
-        copies=[CopyOut(id=copy.id, format=copy.format, state=copy.state) for copy in media.copies])
+        copies=[CopyOut(id=copy.id, format=copy.format, state=copy.state) for copy in media.copies],
+        series=[MediaSeriesOut(series_id=entry.series_id, name=entry.series.name, position=entry.position,
+                               position_end=entry.position_end, primary=entry.is_primary)
+                for entry in media.series_memberships])
 
 
 def listing(session: Session, query: MediaListQuery) -> MediaPage:

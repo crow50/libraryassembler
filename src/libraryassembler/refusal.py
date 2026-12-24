@@ -58,6 +58,10 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "identifier_held": 409,
     "media_field_invalid": 400,
     "media_nothing_to_revert": 409,
+    "series_name_invalid": 400,
+    "series_not_found": 404,
+    "series_position_invalid": 400,
+    "series_ids_disagree": 409,
 }
 
 

@@ -1,0 +1,223 @@
+"""Series and the rule that links a media to one (spec 4.5, #136).
+
+A series is a light entity: a name and the provider ids it is known by. A media may be in several, with a place in each
+and one of them primary. The linking rule is the spec's and is the only way a series is found for a media:
+
+1. **A provider id first.** A Hardcover series id or an Audnexus series ASIN names one series.
+2. **Else the exact normalised name with an overlapping primary author.** Case, punctuation and a leading "The" are
+   ignored, and the media's first-listed author must be an author of a media already in that series.
+3. **Else a new series.**
+
+It never merges: two series with the same name by different authors stay apart, and a name that matches a series
+nobody in it shares an author with makes a new one. Merging is an explicit household action (a later ticket).
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from enum import StrEnum
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from ..api.paging import paginate
+from ..api.schemas import PageParams
+from ..members.service import Acting
+from ..provenance import history, recording
+from ..provenance.recording import NewEntity
+from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
+from ..refusal import Refusal
+from . import identifiers
+from . import media as media_service
+from .models import SERIES_NAME_LENGTH, Media, Series, SeriesMembership
+
+#: The largest place in a series that makes sense; stops a typo from becoming a value.
+MAX_POSITION = 100000
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Match(StrEnum):
+    """How the series a media was linked to was found."""
+
+    PROVIDER_ID = "provider_id"
+    NAME_AND_AUTHOR = "name_and_author"
+    NEW = "new"
+
+
+def key_of(text: str) -> str:
+    """Text for comparing: Unicode-folded, punctuation and spacing gone, a leading "The" dropped.
+
+    "The Lord of the Rings", "lord of the rings" and "Lord-of-the-Rings!" are the same series; "Thereafter" is not
+    "after".
+    """
+    folded = unicodedata.normalize("NFKC", text).casefold()
+    words = re.sub(r"[\W_]+", " ", folded).split()
+    if len(words) > 1 and words[0] == "the":
+        words = words[1:]
+    return " ".join(words)
+
+
+def clean_name(name: str) -> str:
+    text = re.sub(r"\s+", " ", unicodedata.normalize("NFC", name or "")).strip()
+    if not key_of(text):
+        raise Refusal("series_name_invalid", {"problem": "cannot be empty or only punctuation"})
+    if len(text) > SERIES_NAME_LENGTH:
+        raise Refusal("series_name_invalid", {"problem": f"cannot be longer than {SERIES_NAME_LENGTH} characters"})
+    return text
+
+
+def _place(value: float | int | None, what: str) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= MAX_POSITION:
+        raise Refusal("series_position_invalid", {"problem": f"({what}) must be a number from 0 to {MAX_POSITION}"})
+    return float(value)
+
+
+# --- reads ---------------------------------------------------------------------------------------------------------
+
+
+def get(session: Session, series_id: int) -> Series:
+    series = session.get(Series, series_id)
+    if series is None:
+        raise Refusal("series_not_found", {"series_id": series_id})
+    return series
+
+
+@dataclass(frozen=True, slots=True)
+class SeriesPage:
+    items: list[Series]
+    next_cursor: str | None
+
+
+def list_series(session: Session, params: PageParams | None = None) -> SeriesPage:
+    """Series in the order they were made, one page of them."""
+    rows, cursor = paginate(session, select(Series.id), [Series.id], params or PageParams())
+    ids = [row.id for row in rows]
+    loaded = {series.id: series for series in session.scalars(
+        select(Series).where(Series.id.in_(ids)).options(
+            selectinload(Series.memberships).selectinload(SeriesMembership.media)))}
+    return SeriesPage([loaded[series_id] for series_id in ids], cursor)
+
+
+def entries(series: Series) -> list[SeriesMembership]:
+    """A series' members in reading order: by place, those with none last, then by title."""
+    return sorted(series.memberships, key=lambda entry: (entry.position is None, entry.position or 0.0,
+                                                         entry.media.title.casefold(), entry.id))
+
+
+# --- the linking rule ----------------------------------------------------------------------------------------------
+
+
+def _by_provider_ids(session: Session, hardcover_id: str | None, audnexus_asin: str | None) -> Series | None:
+    found = []
+    if hardcover_id:
+        found.append(session.scalar(select(Series).where(Series.hardcover_id == hardcover_id)))
+    if audnexus_asin:
+        found.append(session.scalar(select(Series).where(Series.audnexus_asin == audnexus_asin)))
+    distinct = {series.id: series for series in found if series is not None}
+    if len(distinct) > 1:
+        first, second = sorted(distinct.values(), key=lambda series: series.id)
+        raise Refusal("series_ids_disagree", {"first": first.name, "second": second.name})
+    return next(iter(distinct.values()), None)
+
+
+def _by_name_and_author(session: Session, media: Media, key: str) -> Series | None:
+    for entry in media.series_memberships:  # a series the media is already in, linked again by name
+        if entry.series.name_key == key:
+            return entry.series
+    names = media.author_names
+    if not names:
+        return None
+    author = key_of(names[0])
+    for series in session.scalars(select(Series).where(Series.name_key == key).order_by(Series.id)):
+        for member in session.scalars(select(Media).join(SeriesMembership).where(
+                SeriesMembership.series_id == series.id, Media.id != media.id)):
+            if author in {key_of(name) for name in member.author_names}:
+                return series
+    return None
+
+
+def _memberships_value(media: Media) -> list[dict]:
+    return [{"series_id": entry.series_id, "name": entry.series.name, "position": entry.position,
+             "position_end": entry.position_end, "primary": entry.is_primary}
+            for entry in media.series_memberships]
+
+
+@dataclass(frozen=True, slots=True)
+class Linked:
+    series: Series
+    membership: SeriesMembership
+    matched_by: Match
+
+
+def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcover_id: str | None = None,
+         audnexus_asin: str | None = None, position: float | None = None, position_end: float | None = None,
+         primary: bool = False) -> Linked:
+    """Put a media in a series, finding or making the series by the rule above.
+
+    The first series a media is linked to is its primary; ``primary=True`` makes this one primary instead. Linking a
+    media to a series it is already in changes its place (when one is given) and nothing else. Refuses before it
+    writes (``series_name_invalid``, ``series_position_invalid``, ``series_ids_disagree``, ``identifier_invalid``).
+    """
+    media = media_service.get(session, media_id)
+    clean = clean_name(name)
+    start, end = _place(position, "position"), _place(position_end, "end")
+    if end is not None and (start is None or end < start):
+        raise Refusal("series_position_invalid", {"problem": "must not end before it starts, and needs a start"})
+    hardcover = identifiers.normalise("hardcover", hardcover_id)[1] if hardcover_id else None
+    asin = identifiers.normalise("asin", audnexus_asin)[1] if audnexus_asin else None
+    key = key_of(clean)
+    series = _by_provider_ids(session, hardcover, asin)
+    matched = Match.PROVIDER_ID if series else None
+    if series is None:
+        series = _by_name_and_author(session, media, key)
+        matched = Match.NAME_AND_AUTHOR if series else Match.NEW
+    now = _now()
+    made = series is None
+    if made:
+        series = Series(name=clean, name_key=key, hardcover_id=hardcover, audnexus_asin=asin, created_at=now)
+        session.add(series)
+    else:
+        # A provider id the series lacked is learned; one it has is never replaced.
+        series.hardcover_id = series.hardcover_id or hardcover
+        series.audnexus_asin = series.audnexus_asin or asin
+    session.flush()
+    entry = next((item for item in media.series_memberships if item.series_id == series.id), None)
+    before = _memberships_value(media)
+    if entry is None:
+        entry = SeriesMembership(media_id=media.id, series_id=series.id, position=start, position_end=end,
+                                 is_primary=False, created_at=now)
+        session.add(entry)
+        media.series_memberships.append(entry)
+    else:
+        if start is not None:
+            entry.position, entry.position_end = start, end
+    if primary or not any(item.is_primary for item in media.series_memberships if item is not entry):
+        for item in media.series_memberships:
+            if item is not entry:
+                item.is_primary = False
+        session.flush()  # the database allows one primary at a time, so the old one steps down first
+        entry.is_primary = True
+    session.flush()
+    session.refresh(media)
+    after = _memberships_value(media)
+    if made or after != before:
+        previous = history.latest_value(session, media.id, "series")
+        recording.record(
+            session, ActivityKind.SERIES_LINKED, acting.actor, through=acting.through,
+            outcome=ActivityOutcome.SUCCEEDED, used=[previous] if previous else [],
+            generated=([NewEntity(EntityKind.SERIES, subject_id=str(series.id), attributes={"name": series.name})]
+                       if made else [])
+            + [NewEntity(EntityKind.FIELD_VALUE, subject_id=f"media:{media.id}",
+                         attributes={"field": "series", "value": after},
+                         derived_from=[previous] if previous else [])])
+    return Linked(series, entry, matched)
+
+
+__all__ = ["Linked", "Match", "SeriesPage", "clean_name", "entries", "get", "key_of", "link", "list_series"]
