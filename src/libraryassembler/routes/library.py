@@ -5,10 +5,10 @@ of its reason: on a form that has values to keep, the form is drawn again with t
 """
 from __future__ import annotations
 
-from flask import Blueprint, make_response, render_template, request
+from flask import Blueprint, make_response, render_template, request, send_file
 
 from ..database import get_session
-from ..library import browse, detail, fields, media, series
+from ..library import browse, detail, fields, files, media, series
 from ..library.kinds import MediaKind
 from ..members import web
 from ..metadata import service as metadata
@@ -107,6 +107,13 @@ def edit(media_id: int):
             raise
         return _form_page("media_edit.html", refusal, media=media.get(get_session(), media_id), values=form)
     return _to(f"/media/{found.id}", "Saved. The old values are kept in History.")
+
+
+@bp.get("/copies/<int:copy_id>/parts/<int:position>")
+def download_part(copy_id: int, position: int):
+    """Give one file of a held copy back."""
+    path, name = files.part_file(get_session(), copy_id, position)
+    return send_file(path, as_attachment=True, download_name=name)
 
 
 @bp.post("/media/<int:media_id>/refresh")

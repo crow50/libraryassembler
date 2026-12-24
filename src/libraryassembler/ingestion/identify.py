@@ -144,8 +144,14 @@ def summary(file_count: int, arrival: Arrival, decided: list[Decision]) -> str:
     waiting = sum(1 for item in arrival.items if item.state == ItemState.IN_REVIEW.value)
     if placed:
         said += f" {placed} identified."
+    placed_files = sum(1 for item in arrival.items if item.state == ItemState.ORGANIZED.value)
+    failed = sum(1 for item in arrival.items if item.state == ItemState.FAILED.value)
+    if placed_files:
+        said += f" {placed_files} placed in the library."
     if waiting:
         said += f" {waiting} need{'s' if waiting == 1 else ''} a look."
+    if failed:
+        said += f" {failed} failed."
     return said
 
 

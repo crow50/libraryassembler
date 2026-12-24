@@ -77,8 +77,20 @@
 
 <h2>Copies</h2>
 {% if media.copies %}
-<ul>{% for copy in media.copies %}<li>{{ copy.format }} · {{ copy.state }}</li>{% endfor %}</ul>
-{% else %}<p>No copy is held. Bringing files in is built in a later slice.</p>{% endif %}
+<ul class="copies">
+  {% for copy in media.copies %}
+  <li>
+    <strong>{{ copy.format }}</strong> · {{ copy.state }}{% if copy.narrator %} · narrated by {{ copy.narrator }}{% endif %}{% if copy.year %} · {{ copy.year }}{% endif %}{% if copy.runtime_seconds %} · {{ "%d:%02d"|format(copy.runtime_seconds // 3600, copy.runtime_seconds % 3600 // 60) }} h{% endif %}
+    {% if copy.folder %}<br><small>in <code>{{ copy.folder }}</code>, added {{ copy.added_at.strftime("%Y-%m-%d") }}{% if copy.source %} from {{ copy.source }}{% endif %}</small>{% endif %}
+    <ol class="parts">
+      {% for part in copy.parts %}
+      <li><a href="{{ request.script_root }}/copies/{{ copy.id }}/parts/{{ part.position }}">{{ part.path }}</a> <small>{{ "%.1f"|format(part.size / 1048576) }} MB</small></li>
+      {% endfor %}
+    </ol>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p>No copy is held. <a href="{{ request.script_root }}/upload?kind={{ media.kind }}">Upload a file</a>.</p>{% endif %}
 
 {% if media.description %}<h2>Description</h2><p>{{ media.description }}</p>{% endif %}
 
