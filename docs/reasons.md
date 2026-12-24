@@ -63,6 +63,8 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `media_kind_invalid` | media | `kind` (text) | “{kind}” is not a kind of media. The kinds are book and audiobook. |
 | `identifier_invalid` | media | `scheme` (text), `value` (text), `problem` (text) | “{value}” is not a usable {scheme} identifier: it {problem}. |
 | `identifier_held` | media | `scheme` (text), `value` (text), `media_id` (number), `title` (text) | The {scheme} {value} already belongs to “{title}” (media {media_id}). An identifier names one media. |
+| `media_field_invalid` | media | `field` (text), `problem` (text) | The {field} {problem}. |
+| `media_nothing_to_revert` | media | `field` (text) | The {field} has only ever had one value, so there is nothing to go back to. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |

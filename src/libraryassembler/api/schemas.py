@@ -90,6 +90,15 @@ class MediaIn(BaseModel):
     wanted: bool = Field(default=False, description="The household wants a copy; this starts nothing by itself")
 
 
+class MediaPatch(BaseModel):
+    """The fields to change; a field left out is left alone, and a description of null clears it."""
+
+    title: str | None = None
+    authors: list[str] | None = None
+    description: str | None = None
+    wanted: bool | None = None
+
+
 class MediaListQuery(PageParams):
     kind: str | None = Field(default=None, description="Only this kind: book or audiobook")
 

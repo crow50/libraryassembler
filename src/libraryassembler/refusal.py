@@ -56,6 +56,8 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "media_kind_invalid": 400,
     "identifier_invalid": 400,
     "identifier_held": 409,
+    "media_field_invalid": 400,
+    "media_nothing_to_revert": 409,
 }
 
 

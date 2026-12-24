@@ -133,7 +133,7 @@ EXPECTED = {
         "root_no_hardlink", "root_overlaps_other", "csrf_refused",
     ],
     Outcome.MEDIA: ["media_not_found", "media_title_invalid", "media_kind_invalid", "identifier_invalid",
-                    "identifier_held"],
+                    "identifier_held", "media_field_invalid", "media_nothing_to_revert"],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }
 

@@ -7,8 +7,8 @@ from spectree import Response
 from .. import health, version
 from ..api import me
 from ..api import media as media_api
-from ..api.schemas import (HealthResponse, MediaIn, MediaListQuery, MediaOut, MediaPage, MeResponse,
-                           ProblemDetails)
+from ..api.schemas import (HealthResponse, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch,
+                           MeResponse, ProblemDetails)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -58,6 +58,24 @@ def get_media(media_id: int):
 def create_media(json: MediaIn):
     """Add a media by hand. Needs a read-write key. An identifier another media already has is refused (409)."""
     return media_api.create(get_session(), web.acting(), json), 201
+
+
+@bp.patch("/media/<int:media_id>")
+@spec.validate(json=MediaPatch, resp=Response(HTTP_200=MediaOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                              HTTP_403=ProblemDetails, HTTP_404=ProblemDetails), tags=["media"],
+               force_resp_serialize=True, operation_id="editMedia")
+def edit_media(media_id: int, json: MediaPatch):
+    """Change a media's title, authors, description or wanted flag (a read-write key). Each change is a revision."""
+    return media_api.patch(get_session(), web.acting(), media_id, json)
+
+
+@bp.post("/media/<int:media_id>/fields/<field>/revert")
+@spec.validate(resp=Response(HTTP_200=MediaOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                             HTTP_403=ProblemDetails, HTTP_404=ProblemDetails, HTTP_409=ProblemDetails),
+               tags=["media"], force_resp_serialize=True, operation_id="revertMediaField")
+def revert_media_field(media_id: int, field: str):
+    """Take one field back to the value before its current one (a read-write key). The value stays in History."""
+    return media_api.revert(get_session(), web.acting(), media_id, field)
 
 
 @bp.get("/openapi.json")
