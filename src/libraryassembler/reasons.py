@@ -410,6 +410,9 @@ _REASONS = [
             "“{label}” {problem}, so the library cannot tell where one book ends and the next begins."),
     _reason("review_weak_evidence", {OUT.IN_REVIEW}, [Detail("label")],
             "Nothing in “{label}” says what book it is except its file name, which is not enough to go on."),
+    _reason("review_conflicting_identifiers", {OUT.IN_REVIEW}, [Detail("label"), Detail("first"), Detail("second")],
+            "The identifiers in “{label}” name two different books, “{first}” and “{second}”, so the library cannot "
+            "tell which it is."),
     _reason("review_near_match", {OUT.IN_REVIEW}, [Detail("label"), Detail("title"), Detail("media_id", N)],
             "“{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so "
             "it may or may not be the same book."),

@@ -33,6 +33,7 @@ from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind, T
 from ..refusal import Refusal
 from . import media as media_service
 from .models import AUTHOR_SEPARATOR, Media
+from .names import key_of
 
 #: The fields a member can edit. Identifiers are not here: they only accumulate (``media.add_identifier``).
 EDITABLE = ("title", "authors", "description", "wanted")
@@ -71,6 +72,8 @@ def current(media: Media, field: str) -> Any:
 
 def _set(media: Media, field: str, value: Any) -> None:
     setattr(media, field, AUTHOR_SEPARATOR.join(value) if field == "authors" else value)
+    if field == "title":
+        media.title_key = key_of(value)
 
 
 def edit(session: Session, acting: Acting, media_id: int, changes: Mapping[str, Any]) -> Media:

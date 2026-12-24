@@ -30,6 +30,7 @@ from ..provenance.recording import NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
 from ..refusal import Refusal
 from . import identifiers
+from .names import key_of
 from . import media as media_service
 from .models import SERIES_NAME_LENGTH, Media, Series, SeriesMembership
 
@@ -47,19 +48,6 @@ class Match(StrEnum):
     PROVIDER_ID = "provider_id"
     NAME_AND_AUTHOR = "name_and_author"
     NEW = "new"
-
-
-def key_of(text: str) -> str:
-    """Text for comparing: Unicode-folded, punctuation and spacing gone, a leading "The" dropped.
-
-    "The Lord of the Rings", "lord of the rings" and "Lord-of-the-Rings!" are the same series; "Thereafter" is not
-    "after".
-    """
-    folded = unicodedata.normalize("NFKC", text).casefold()
-    words = re.sub(r"[\W_]+", " ", folded).split()
-    if len(words) > 1 and words[0] == "the":
-        words = words[1:]
-    return " ".join(words)
 
 
 def clean_name(name: str) -> str:

@@ -26,6 +26,7 @@ from ..provenance.recording import NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
 from ..refusal import Refusal
 from . import identifiers
+from .names import key_of
 from .kinds import MediaKind
 from .models import AUTHOR_SEPARATOR, TITLE_LENGTH, Identifier, Media
 
@@ -150,8 +151,8 @@ def create_media(session: Session, acting: Acting, *, kind: str, title: str, aut
     note = (description or "").strip() or None
     pairs = _check_identifiers(session, identifier_pairs)
     now = _now()
-    media = Media(kind=chosen.value, title=clean, authors=AUTHOR_SEPARATOR.join(names), description=note,
-                  wanted=bool(wanted), unverified=True, created_at=now)
+    media = Media(kind=chosen.value, title=clean, title_key=key_of(clean), authors=AUTHOR_SEPARATOR.join(names),
+                  description=note, wanted=bool(wanted), unverified=True, created_at=now)
     session.add(media)
     session.flush()
     for scheme, value in pairs:

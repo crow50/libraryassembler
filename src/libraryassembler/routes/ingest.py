@@ -8,7 +8,7 @@ from __future__ import annotations
 from flask import Blueprint, g, make_response, render_template, request
 
 from ..database import get_session
-from ..ingestion import service
+from ..ingestion import identify, service
 from ..library import overview
 from ..library.kinds import MediaKind
 from ..members import web
@@ -36,12 +36,11 @@ def upload():
     uploads = [(file.filename or "", file.stream) for file in request.files.getlist("files") if file.filename]
     try:
         arrival = service.receive_upload(get_session(), web.acting(), request.form.get("kind", ""), uploads)
+        decided = identify.identify_arrival(get_session(), web.acting(), arrival)
     except Refusal as refusal:
         return _page(refusal, request.form.get("kind", "book"))
-    count = len(arrival.items)
-    return redirect_with_flash(request.script_root + "/activity",
-                               f"Received {len(uploads)} file{'' if len(uploads) == 1 else 's'} as "
-                               f"{count} item{'' if count == 1 else 's'}.", CONFIRMATION)
+    return redirect_with_flash(request.script_root + "/activity", identify.summary(len(uploads), arrival, decided),
+                               CONFIRMATION)
 
 
 @bp.get("/activity")

@@ -393,8 +393,8 @@ def test_a_member_uploads_files_and_sees_them_on_the_activity_page(house, csrf_t
 
     assert done.status_code == 303 and done.headers["Location"].split("#")[0].endswith("/activity")
     shown = page(browser.get(done.headers["Location"]))
-    assert "Received 2 files as 2 items." in shown
-    assert "Arrival 1" in shown and "Dune" in shown and "Emma" in shown and "queued" in shown
+    assert "Received 2 files as 2 items. 2 need a look." in shown  # these are not real epubs: nothing to go on
+    assert "Arrival 1" in shown and "Dune" in shown and "Emma" in shown and "in review" in shown
     assert (tmp / "books" / ".libraryassembler" / "uploads" / "1" / "Dune.epub").read_bytes() == b"dune"
 
 
