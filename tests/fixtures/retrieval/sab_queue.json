@@ -1,0 +1,4 @@
+{"queue": {"status": "Downloading", "paused": false, "slots": [
+  {"nzo_id": "SABnzbd_nzo_abc123", "filename": "The Way of Kings INVENTED", "cat": "libraryassembler", "status": "Downloading", "percentage": "43", "mb": "2.30", "mbleft": "1.31"},
+  {"nzo_id": "SABnzbd_nzo_pausd1", "filename": "Another", "cat": "libraryassembler", "status": "Paused", "percentage": "0", "mb": "5", "mbleft": "5"},
+  {"nzo_id": "SABnzbd_nzo_queued", "filename": "Waiting", "cat": "libraryassembler", "status": "Queued", "percentage": "0", "mb": "5", "mbleft": "5"}]}}
