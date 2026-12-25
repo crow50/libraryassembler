@@ -22,6 +22,7 @@ from ..provenance.vocabulary import ActivityKind, ActivityOutcome
 from ..refusal import Refusal
 from ..settings import service as settings
 from ..truth import chooser
+from ..truth import isbn as isbn_rule
 from . import cache
 from . import audnexus, openlibrary
 from .audnexus import Audnexus
@@ -171,8 +172,11 @@ def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: b
             continue
         {chooser.APPLIED: result.applied, chooser.KEPT: result.kept, chooser.UNCHANGED: result.unchanged,
          chooser.WAITING: result.waiting}[choice.status].append(choice.field)
-    # Everything the provider lists (Open Library gives every edition's ISBN) goes in as one event.
-    media_service.add_identifiers(session, acting, media.id, record.identifiers)
+    # Keep only the most relevant ISBN (#171): the provider's own ids all go in, the ISBNs only as the rule picks.
+    chosen_isbn = isbn_rule.pick(session, media, lookup.records)
+    media_service.add_identifiers(session, acting, media.id, [
+        *[(scheme, value) for scheme, value in record.identifiers if scheme != "isbn"],
+        *([("isbn", chosen_isbn)] if chosen_isbn else [])])
     media.unverified = False
     session.flush()
     return result
