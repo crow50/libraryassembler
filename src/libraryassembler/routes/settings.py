@@ -1,9 +1,13 @@
 """The Settings pages: an index, and one page for each group of household settings. Admins only (spec section 5)."""
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from flask import Blueprint, abort, current_app, render_template, request
 
 from ..database import get_session
+from ..library import folders, roots
+from ..library.kinds import MediaKind
 from ..members import web
 from ..members.roles import Area, require
 from ..refusal import Refusal
@@ -32,6 +36,47 @@ def system_page():
     warnings, how to back up, and the settings of the System group."""
     return render_template("settings_system.html", info=system.describe(current_app.config["APP_CONFIG"]),
                            group=GROUPS["system"], views=service.group_views(get_session(), "system"))
+
+
+def _kind() -> MediaKind:
+    try:
+        return MediaKind(request.values.get("kind", "book"))
+    except ValueError:
+        return MediaKind.BOOK
+
+
+@bp.get("/settings/library/folders")
+def folder_page():
+    """Browse the server's folders to choose a root. Starts at the kind's root, or the home folder."""
+    kind = _kind()
+    path = request.args.get("path") or str(folders.start_path(get_session(), kind))
+    return render_template("folders.html", kind=kind, view=folders.listing(path))
+
+
+@bp.post("/settings/library/folders/create")
+def folder_create():
+    """Make a folder inside the one being looked at, then look inside it."""
+    kind = _kind()
+    try:
+        made = folders.create(request.form.get("path", ""), request.form.get("name", ""))
+    except Refusal as refusal:
+        return redirect_with_flash(f"{request.script_root}/settings/library/folders?kind={kind.value}&path="
+                                   f"{quote(request.form.get('path', '/'))}", refusal.detail, REFUSAL)
+    where = f"{request.script_root}/settings/library/folders?kind={kind.value}&path={quote(str(made))}"
+    return redirect_with_flash(where, f"Made “{made.name}”.", CONFIRMATION)
+
+
+@bp.post("/settings/library/folders/use")
+def folder_use():
+    """Save the folder as the kind's root, with every check a typed root gets (exists, writable, hardlink, apart)."""
+    kind, chosen = _kind(), request.form.get("path", "")
+    try:
+        service.change(get_session(), web.acting(), {roots.root_key(kind): chosen})
+    except Refusal as refusal:
+        where = f"{request.script_root}/settings/library/folders?kind={kind.value}&path={quote(chosen)}"
+        return redirect_with_flash(where, refusal.detail, REFUSAL)
+    return redirect_with_flash(f"{request.script_root}/settings/library", f"The {kind.noun} root is now {chosen}.",
+                               CONFIRMATION)
 
 
 @bp.get("/settings/<group>")

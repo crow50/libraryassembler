@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Choose the {{ kind.noun }} folder{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/settings/library">Settings, Library</a></p>
+<h1>Choose the folder for {{ kind.label|lower }}</h1>
+<p>You are in <code>{{ view.path }}</code>.{% if not view.writable %} <strong>The library cannot write here.</strong>{% endif %}</p>
+<nav class="kind-switch" aria-label="Which root">
+  {% for other in ("book", "audiobook") %}
+  <a href="?kind={{ other }}&path={{ view.path|urlencode }}"{% if other == kind.value %} aria-current="page"{% endif %}>{{ "Books" if other == "book" else "Audiobooks" }}</a>
+  {% endfor %}
+</nav>
+<ul class="folders">
+  {% if view.parent %}<li><a href="?kind={{ kind.value }}&path={{ view.parent|string|urlencode }}">⬑ up to <code>{{ view.parent }}</code></a></li>{% endif %}
+  {% for name in view.folders %}<li><a href="?kind={{ kind.value }}&path={{ (view.path|string + ("" if view.path|string == "/" else "/") + name)|urlencode }}">{{ name }}</a></li>{% endfor %}
+</ul>
+{% if view.more %}<p><small>There are more folders than are shown here. Make or find the one you want by name below.</small></p>{% endif %}
+{% if not view.folders %}<p><small>There are no folders in here.</small></p>{% endif %}
+
+<form class="inline-form" method="post" action="{{ request.script_root }}/settings/library/folders/use">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="kind" value="{{ kind.value }}">
+  <input type="hidden" name="path" value="{{ view.path }}">
+  <button type="submit">Use <code>{{ view.path }}</code> for {{ kind.label|lower }}</button>
+</form>
+
+<h2>Make a new folder here</h2>
+<form class="inline-form" method="post" action="{{ request.script_root }}/settings/library/folders/create">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="kind" value="{{ kind.value }}">
+  <input type="hidden" name="path" value="{{ view.path }}">
+  <label for="name">Name</label><input id="name" name="name" type="text" maxlength="100" required>
+  <button type="submit">Make it and go in</button>
+</form>
+<p><small>Choosing a folder checks that it exists, that the library can write in it and make a hardlink, and that it does not overlap the other kind's folder, exactly as typing the path does.</small></p>
+{% endblock %}
