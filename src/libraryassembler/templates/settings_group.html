@@ -5,6 +5,11 @@
 <p><a href="{{ request.script_root }}/settings">Settings</a></p>
 <h1>{{ group.title }}</h1>
 <p>{{ group.about }}</p>
+{% if group.slug == "library" %}
+<p>Or <strong>browse the server's folders</strong> to choose a root, and make the folder if it is not there yet:
+  <a href="{{ request.script_root }}/settings/library/folders?kind=book">choose the books folder</a>,
+  <a href="{{ request.script_root }}/settings/library/folders?kind=audiobook">choose the audiobooks folder</a>.</p>
+{% endif %}
 {% if group.slug == "downloading" %}
 <p class="banner" id="not-built-yet" role="status"><strong>Indexers and download clients are not built yet.</strong>
   Adding Prowlarr and the indexers it finds, SABnzbd and qBittorrent, and mapping their folders, arrives with

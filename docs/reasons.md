@@ -91,6 +91,9 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `part_not_found` | media | `copy_id` (number), `position` (number) | Copy {copy_id} has no file {position} that can be given back. |
 | `copy_not_found` | media | `copy_id` (number) | There is no copy {copy_id} in the library. |
 | `history_filter_invalid` | media | `field` (text), `problem` (text) | The History filter {field} {problem}. |
+| `folder_not_found` | account | `path` (text) | The folder “{path}” does not exist, is not a folder, or cannot be read. |
+| `folder_name_invalid` | account | `problem` (text) | A folder's name {problem}. |
+| `folder_not_creatable` | account | `path` (text), `error` (text) | The folder “{path}” could not be made: {error}. |
 | `password_too_short` | account | `minimum` (number) | The password is too short: it needs at least {minimum} characters. |
 | `password_too_common` | account | none | That password is on the list of common passwords, so it is too easy to guess. Choose another. |
 | `password_current_wrong` | account | none | The current password is not right. |
