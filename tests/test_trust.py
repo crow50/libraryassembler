@@ -104,7 +104,8 @@ def keys(ready_app, add_member, sign_in):
         token = re.search(r'name="csrf_token" value="([^"]+)"', client.get("/account").get_data(as_text=True)).group(1)
         client.post("/account/keys", data={"csrf_token": token, "label": f"{name}-key", "scope": "read_only",
                                            "expiry": "never"})
-        out[name] = re.findall(r"la_[A-Za-z0-9]{8}_[A-Za-z0-9_-]{43}", client.get("/account").get_data(as_text=True))[-1]
+        page = client.get("/account").get_data(as_text=True)
+        out[name] = re.findall(r"la_[A-Za-z0-9]{8}_[A-Za-z0-9_-]{43}", page)[-1]
     return app, out
 
 
