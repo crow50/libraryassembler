@@ -41,6 +41,9 @@ class Record:
     series: str | None = None
     series_position: float | None = None
     series_asin: str | None = None
+    #: What a provider says of particular editions: ``{"isbns": [...], "publishers": [...], "year": 1987}``. It lets
+    #: a media keep the ISBN of the edition that matches its file (#171).
+    editions: list[dict[str, Any]] = field(default_factory=list)
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -52,7 +55,8 @@ class Record:
                    identifiers=[(scheme, value) for scheme, value in data.get("identifiers", [])],
                    year=data.get("year"), publisher=data.get("publisher"), narrators=list(data.get("narrators", [])),
                    runtime_seconds=data.get("runtime_seconds"), series=data.get("series"),
-                   series_position=data.get("series_position"), series_asin=data.get("series_asin"))
+                   series_position=data.get("series_position"), series_asin=data.get("series_asin"),
+                   editions=list(data.get("editions", [])))
 
     @property
     def asin(self) -> str | None:
