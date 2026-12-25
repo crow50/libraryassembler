@@ -171,6 +171,16 @@ def revert(media_id: int, field: str):
     return _to(f"/media/{found.id}", f"The {field} is back to what it was before.")
 
 
+@bp.post("/media/<int:media_id>/fields/<field>/use")
+def use_value(media_id: int, field: str):
+    """Set a field to a value another source claimed (a disputed or waiting one). It is the member's own edit."""
+    try:
+        found = fields.edit(get_session(), web.acting(), media_id, {field: request.form.get("value", "")})
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{found.id}", f"The {field} is now the one you picked. The old value is kept in History.")
+
+
 @bp.post("/media/<int:media_id>/identifiers")
 def add_identifier(media_id: int):
     """Name the media one more way: an ISBN or an ASIN."""

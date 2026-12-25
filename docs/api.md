@@ -22,7 +22,7 @@ The v1 values for the API and MCP server, settled in the grilling round on secti
 
 ## Media (built in slice 4)
 
-- **`GET /api/v1/media`** lists media in the order they were made, one page at a time; `kind=book` or `kind=audiobook` filters. **`GET /api/v1/media/{id}`** reads one, with its identifiers and copies.
+- **`GET /api/v1/media`** lists media in the order they were made, one page at a time; `kind=book` or `kind=audiobook` filters. **`GET /api/v1/media/{id}`** reads one, with its identifiers and copies and, in `chosen`, what truth discovery chose for each field: the value, the sources and records (`supported_by`) that supported it, `disputed` with the `runner_up` when the contest was close, and a `waiting` value when a title or author was not applied because copies are filed under the current one. A list leaves `chosen` null. Taking the runner-up is an ordinary `PATCH` of that field, which makes it your edit.
 - **`POST /api/v1/media`** adds one (a read-write key): a kind and a title are required; authors, a description, identifiers and `wanted` are optional. An identifier is kept in one normal form (an ISBN is always an ISBN-13 without hyphens) and names one media: one another media already has is refused with 409 `identifier_held`, which says which media holds it.
 
 ## Truth discovery (built in slice 4)

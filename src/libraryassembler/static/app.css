@@ -176,6 +176,15 @@ dl.fields dd {
 ul.history {
   font-size: 0.9rem;
 }
+.why {
+  color: var(--text-muted, #6a6a6a);
+}
+.disputed {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--links, #0076d1);
+  background: var(--background, transparent);
+}
 details.setup {
   margin-top: 1.5rem;
 }
