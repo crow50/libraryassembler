@@ -30,6 +30,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `connection_off_authentication_failed` | connection | `connection` (text) | {connection} was switched off because it refused the library's credentials. |
 | `connection_off_suspended` | connection | `connection` (text) | {connection} was switched off because the service reports the account as suspended. |
 | `connection_off_gone_from_prowlarr` | connection | `connection` (text) | {connection} was switched off because Prowlarr no longer lists it. |
+| `connection_off_by_admin` | connection | `connection` (text) | {connection} was switched off by an admin. |
 | `connection_off_failed_test_on_save` | connection | `connection` (text), `error` (text, optional) | {connection} was saved switched off because its test failed.[[ It said: “{error}”.]] |
 | `connection_client_unreachable` | connection | `connection` (text), `error` (text, optional) | {connection} cannot be reached.[[ It said: “{error}”.]] |
 | `connection_completed_folder_unreachable` | connection | `connection` (text), `path` (text) | The completed folder “{path}” of {connection} cannot be reached through its path mapping. |
@@ -97,6 +98,12 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `recycle_not_restorable` | media | `state` (text) | This copy cannot be restored: it is {state}. |
 | `restore_place_taken` | media | `path` (text) | “{path}” is now taken, so the copy was not restored. Nothing was moved. |
 | `restore_file_changed` | media | `path` (text) | The file for “{path}” in the recycle area is gone or has changed since the copy was removed, so the copy was not restored. Nothing was moved. |
+| `connection_invalid` | account | `what` (text), `problem` (text) | The {what} {problem}. |
+| `connection_not_found` | account | `what` (text) | {what} does not exist. |
+| `connection_name_taken` | account | `name` (text) | There is already a connection called “{name}”. Names are how the pages and History tell them apart. |
+| `connection_gone` | account | `name` (text) | Prowlarr no longer lists “{name}”, so it cannot be switched on. Add it to Prowlarr again and it comes back by itself. |
+| `connection_from_prowlarr` | account | `name` (text) | “{name}” is read from Prowlarr, so the library does not delete it. Switch it off here, or remove it in Prowlarr. |
+| `client_in_use` | account | `name` (text), `grabs` (list) | “{name}” is still downloading {grabs}, so it cannot be removed yet. |
 | `merge_admin_only` | media | `action` (text) | {action} is for an admin. |
 | `merge_same_media` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) cannot be merged into itself. |
 | `merge_kind_differs` | media | `title` (text), `kind` (text), `into_title` (text), `into_kind` (text) | “{title}” is a {kind} and “{into_title}” is {into_kind}. A book and an audiobook are different media, so only two of the same kind can be merged. |

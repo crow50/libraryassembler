@@ -144,6 +144,12 @@ register(
             "Used when the indexer gives none. Seeding ends at the ratio or the days, whichever comes first.",
             minimum=0, maximum=100),
     Setting("seed_days", Type.INT, 7, "downloading", "Seed goal: days", minimum=0, maximum=3650),
+    Setting("prowlarr_url", Type.TEXT, None, "downloading", "Prowlarr address",
+            "Optional. Where Prowlarr answers, such as http://localhost:9696. The library reads its list of indexers "
+            "once a day; it never changes Prowlarr.", nullable=True, check=checks.http_address),
+    Setting("prowlarr_api_key", Type.SECRET, None, "downloading", "Prowlarr API key",
+            "From Prowlarr, Settings, General. Kept in plain text in the database, behind the data directory's "
+            "permissions, and never shown again."),
     Setting("follow_sync_days", Type.INT, 7, "downloading", "Follow sync interval (days)",
             "How often followed authors and series are checked for new entries.", minimum=1, maximum=365),
     Setting("follow_batch_threshold", Type.INT, 10, "downloading", "Large follow batch",

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% from "_settings_fields.html" import field %}
+{% block title %}{{ app_name }} — Downloading settings{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<h1>{{ group.title }}</h1>
+<p>{{ group.about }}</p>
+<p class="banner" role="status">Searching these indexers and handing a download to these clients arrives with the next
+  tickets of retrieval. What you set up here is saved now, and each connection says whether it has been tried.</p>
+
+<h2>Limits and Prowlarr</h2>
+<form method="post" action="{{ request.script_root }}/settings/downloading">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for view in views %}{{ field(view) }}{% endfor %}
+  <p><button type="submit">Save</button></p>
+</form>
+
+<h2 id="indexers">Indexers</h2>
+<p>An indexer answers searches over Newznab (Usenet) or Torznab (torrents). Prowlarr's are read, not changed; one you
+  add here is a generic endpoint of your own.</p>
+{% if indexers %}
+<ul class="connections">
+  {% for item in indexers %}
+  <li id="indexer-{{ item.id }}">
+    <strong>{{ item.name }}</strong> · {{ item.protocol }} · {{ "from Prowlarr" if item.source == "prowlarr" else "added by hand" }} ·
+    <span class="state-{{ item.state }}">{{ {"untested": "not tried yet", "active": "working", "paused": "paused", "off": "off"}[item.state] }}</span>
+    {% if item.gone_from_prowlarr %}<strong>(gone from Prowlarr)</strong>{% endif %}
+    {% if why(item) %}<br><small>{{ why(item) }}</small>{% endif %}
+    <details><summary>Change</summary>
+      <form method="post" action="{{ request.script_root }}/settings/downloading/indexers/{{ item.id }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p><label>Name <input name="name" value="{{ item.name }}" maxlength="100" required></label></p>
+        <p><label>Address <input name="url" type="url" value="{{ item.url }}" required></label></p>
+        <p><label>API key <strong>{{ "Set." if item.api_key else "Not set." }}</strong>
+          <input name="api_key" type="password" autocomplete="off" placeholder="{{ 'Type a new one to replace it' if item.api_key else 'Type it here' }}"></label>
+          {% if item.api_key %}<label><input type="checkbox" name="clear_api_key"> Clear it</label>{% endif %}</p>
+        <p><label>Priority <input name="priority" type="number" min="1" max="50" value="{{ item.priority }}"></label>
+          <small>The lowest number is tried first.</small></p>
+        <p><label><input type="checkbox" name="automatic"{% if item.automatic %} checked{% endif %}> Used for the library's own searches</label>
+          <label><input type="checkbox" name="interactive"{% if item.interactive %} checked{% endif %}> Offered in interactive search</label></p>
+        <p><label>Book categories <input name="book_categories" value="{{ item.categories.book|join(', ') }}"></label>
+          <label>Audiobook categories <input name="audiobook_categories" value="{{ item.categories.audiobook|join(', ') }}"></label></p>
+        {% if item.protocol == "torrent" %}
+        <p><label>Seed ratio <input name="seed_ratio" type="number" step="any" min="0" value="{{ item.seed_ratio if item.seed_ratio is not none else '' }}"></label>
+          <label>Seed days <input name="seed_days" type="number" min="0" value="{{ item.seed_days if item.seed_days is not none else '' }}"></label>
+          <small>Empty uses the household's goal above.</small></p>
+        {% endif %}
+        <button type="submit">Save</button>
+      </form>
+    </details>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/indexers/{{ item.id }}/switch">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="enabled" value="{{ '1' if item.state == 'off' else '0' }}">
+      <button type="submit">{{ "Switch on" if item.state == "off" else "Switch off" }}</button>
+    </form>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/indexers/{{ item.id }}/test">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Test it</button>
+    </form>
+    {% if item.source == "hand" %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/indexers/{{ item.id }}/remove">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Remove</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p>No indexer yet. Add Prowlarr above, or add one by hand below.</p>{% endif %}
+<details><summary>Add an indexer by hand</summary>
+  <form method="post" action="{{ request.script_root }}/settings/downloading/indexers">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p><label>Name <input name="name" maxlength="100" required></label>
+      <label>Kind <select name="protocol">{% for p in protocols %}<option value="{{ p }}">{{ "Usenet (Newznab)" if p == "usenet" else "Torrents (Torznab)" }}</option>{% endfor %}</select></label></p>
+    <p><label>Address <input name="url" type="url" placeholder="https://indexer.example/api" required></label></p>
+    <p><label>API key <input name="api_key" type="password" autocomplete="off"></label></p>
+    <p><label>Priority <input name="priority" type="number" min="1" max="50" value="25"></label>
+      <label><input type="checkbox" name="automatic" checked> Used for the library's own searches</label>
+      <label><input type="checkbox" name="interactive" checked> Offered in interactive search</label></p>
+    <p><label>Book categories <input name="book_categories" placeholder="7020"></label>
+      <label>Audiobook categories <input name="audiobook_categories" placeholder="3030"></label></p>
+    <button type="submit">Add the indexer</button>
+  </form>
+</details>
+
+<h2 id="clients">Download clients</h2>
+<p>SABnzbd takes Usenet downloads and qBittorrent torrents. The library uses one category in each, and a grab goes to
+  the highest-priority client that works for its kind.</p>
+{% if clients %}
+<ul class="connections">
+  {% for item in clients %}
+  <li id="client-{{ item.id }}">
+    <strong>{{ item.name }}</strong> · {{ "SABnzbd" if item.type == "sabnzbd" else "qBittorrent" }} ·
+    <span class="state-{{ item.state }}">{{ "off" if not item.enabled else {"untested": "not tried yet", "active": "working", "paused": "paused", "off": "off"}[item.state] }}</span>
+    {% if why(item) %}<br><small>{{ why(item) }}</small>{% endif %}
+    <details><summary>Change</summary>
+      <form method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p><label>Name <input name="name" value="{{ item.name }}" maxlength="100" required></label>
+          <label>Address <input name="url" type="url" value="{{ item.url }}" required></label></p>
+        {% if item.type == "sabnzbd" %}
+        <p><label>API key <strong>{{ "Set." if item.api_key else "Not set." }}</strong>
+          <input name="api_key" type="password" autocomplete="off" placeholder="{{ 'Type a new one to replace it' if item.api_key else 'Type it here' }}"></label>
+          {% if item.api_key %}<label><input type="checkbox" name="clear_api_key"> Clear it</label>{% endif %}</p>
+        {% else %}
+        <p><label>User name <input name="username" value="{{ item.username or '' }}" autocomplete="off"></label>
+          <label>Password <strong>{{ "Set." if item.password else "Not set." }}</strong>
+          <input name="password" type="password" autocomplete="off" placeholder="{{ 'Type a new one to replace it' if item.password else 'Type it here' }}"></label>
+          {% if item.password %}<label><input type="checkbox" name="clear_password"> Clear it</label>{% endif %}</p>
+        {% endif %}
+        <p><label>Category <input name="category" value="{{ item.category }}" maxlength="100"></label>
+          <label>Priority <input name="priority" type="number" min="1" max="50" value="{{ item.priority }}"></label></p>
+        <button type="submit">Save</button>
+      </form>
+    </details>
+    <h4>Path mappings</h4>
+    <p><small>When the client reports a folder, the library reads it at the folder it is mapped to. With no mapping a
+      finished download waits and is never counted as a failure.</small></p>
+    {% if item.mappings %}
+    <ul>{% for mapping in item.mappings %}
+      <li><code>{{ mapping.client_path }}</code> → <code>{{ mapping.library_path }}</code>
+        <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/mappings/{{ mapping.id }}/remove">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Remove</button></form></li>
+    {% endfor %}</ul>
+    {% else %}<p>No mapping.</p>{% endif %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}/mappings">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Client's folder <input name="client_path" placeholder="/downloads/complete" required></label>
+      <label>The library's folder <input name="library_path" placeholder="/srv/downloads/complete" required></label>
+      <button type="submit">Add a mapping</button>
+    </form>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}/switch">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="enabled" value="{{ '0' if item.enabled else '1' }}">
+      <button type="submit">{{ "Switch off" if item.enabled else "Switch on" }}</button>
+    </form>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}/test">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Test it</button>
+    </form>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}/remove">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Remove</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p>No download client yet.</p>{% endif %}
+<details><summary>Add a download client</summary>
+  <form method="post" action="{{ request.script_root }}/settings/downloading/clients">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p><label>Name <input name="name" maxlength="100" required></label>
+      <label>Kind <select name="type">{% for t in client_types %}<option value="{{ t }}">{{ "SABnzbd (Usenet)" if t == "sabnzbd" else "qBittorrent (torrents)" }}</option>{% endfor %}</select></label></p>
+    <p><label>Address <input name="url" type="url" placeholder="http://localhost:8080" required></label></p>
+    <p><label>API key (SABnzbd) <input name="api_key" type="password" autocomplete="off"></label></p>
+    <p><label>User name (qBittorrent) <input name="username" autocomplete="off"></label>
+      <label>Password <input name="password" type="password" autocomplete="off"></label></p>
+    <p><label>Category <input name="category" placeholder="libraryassembler"></label>
+      <label>Priority <input name="priority" type="number" min="1" max="50" value="25"></label></p>
+    <button type="submit">Add the client</button>
+  </form>
+</details>
+{% endblock %}

@@ -54,7 +54,6 @@ class Item:
 
 #: Items that belong to a later slice: key -> where they arrive. A test can take one out to see the checklist finish.
 LATER = {
-    "downloading": "Download clients and indexers arrive with retrieval (slice 8).",
     "adoption": "Bringing in an existing library arrives with adoption (slice 11).",
     "notifications": "Notification targets arrive with notifications (slice 12).",
 }
@@ -62,6 +61,8 @@ LATER = {
 
 def items(session: Session) -> list[Item]:
     """The checklist as it stands, in the order of section 5."""
+    from ..retrieval import connections  # retrieval imports the library, so it is looked up when needed
+
     status = roots.status(session)
     dismissed = set(settings.get(session, DISMISSED))
     drop = settings.get(session, "drop_folder")
@@ -78,7 +79,7 @@ def items(session: Session) -> list[Item]:
         item("metadata", "Metadata", "Open Library and Audnexus work with no account. A Hardcover token is optional "
              "and adds series, narrators and audiobook search.", False, "/settings/metadata", token is not None),
         item("downloading", "Download client and indexers", "Through Prowlarr. Needed to get media that is missing.",
-             True, None, False),
+             True, "/settings/downloading", connections.ready(session)),
         item("adoption", "Bring in an existing library", "Calibre or plain folders, through a preview you can read "
              "before anything moves.", False, None, False),
         item("drop_folder", "Drop folder", "An optional folder the library watches for files you put there.", False,

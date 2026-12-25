@@ -283,6 +283,8 @@ _REASONS = [
             "{connection} was switched off because the service reports the account as suspended."),
     _reason("connection_off_gone_from_prowlarr", {OUT.CONNECTION}, [Detail("connection")],
             "{connection} was switched off because Prowlarr no longer lists it."),
+    _reason("connection_off_by_admin", {OUT.CONNECTION}, [Detail("connection")],
+            "{connection} was switched off by an admin."),
     _reason("connection_off_failed_test_on_save", {OUT.CONNECTION}, [Detail("connection"), _quote("error")],
             "{connection} was saved switched off because its test failed.[[ It said: “{error}”.]]"),
     _reason("connection_client_unreachable", {OUT.CONNECTION}, [Detail("connection"), _quote("error")],
@@ -446,6 +448,21 @@ _REASONS = [
     _reason("restore_file_changed", {OUT.MEDIA}, [Detail("path")],
             "The file for “{path}” in the recycle area is gone or has changed since the copy was removed, so the "
             "copy was not restored. Nothing was moved."),
+    # Connections: indexers, download clients and path mappings (4.6, #199).
+    _reason("connection_invalid", {OUT.ACCOUNT}, [Detail("what"), Detail("problem")],
+            "The {what} {problem}."),
+    _reason("connection_not_found", {OUT.ACCOUNT}, [Detail("what")],
+            "{what} does not exist."),
+    _reason("connection_name_taken", {OUT.ACCOUNT}, [Detail("name")],
+            "There is already a connection called “{name}”. Names are how the pages and History tell them apart."),
+    _reason("connection_gone", {OUT.ACCOUNT}, [Detail("name")],
+            "Prowlarr no longer lists “{name}”, so it cannot be switched on. Add it to Prowlarr again and it comes "
+            "back by itself."),
+    _reason("connection_from_prowlarr", {OUT.ACCOUNT}, [Detail("name")],
+            "“{name}” is read from Prowlarr, so the library does not delete it. Switch it off here, or remove it in "
+            "Prowlarr."),
+    _reason("client_in_use", {OUT.ACCOUNT}, [Detail("name"), Detail("grabs", kind=L)],
+            "“{name}” is still downloading {grabs}, so it cannot be removed yet."),
     # Merging two media (4.10, #190).
     _reason("merge_admin_only", {OUT.MEDIA}, [Detail("action")],
             "{action} is for an admin."),
