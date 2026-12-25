@@ -93,3 +93,35 @@ def test_init_db_brings_a_new_database_to_the_head(make_app):
         init_db()
 
     assert _current(get_engine(app)) == ScriptDirectory.from_config(_config()).get_current_head()
+
+
+def test_a_library_that_already_has_media_migrates_to_the_head_with_every_row_kept(engine):
+    """Alembic's batch mode rebuilds a SQLite table with ``DROP TABLE``, which the database refuses while a row refers
+    to it: 0014 failed on the household's real library, and an empty test database never showed it."""
+    from sqlalchemy import text
+
+    _upgrade(engine, "0013")
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO media (id, kind, title, title_key, authors, wanted, unverified, created_at) "
+            "VALUES (1, 'book', 'Dune', 'dune', 'Frank Herbert', 0, 1, '2026-12-25 10:00:00+00:00'), "
+            "(2, 'book', 'Emma', 'emma', 'Jane Austen', 0, 1, '2026-12-25 10:00:00+00:00')"))
+        connection.execute(text(
+            "INSERT INTO identifier (media_id, scheme, value, created_at) "
+            "VALUES (1, 'asin', 'B000000001', '2026-12-25 10:00:00+00:00')"))
+        connection.execute(text(
+            "INSERT INTO copy (media_id, format, state, added_at) VALUES (1, 'epub', 'organized', "
+            "'2026-12-25 10:00:00+00:00')"))
+
+    _upgrade(engine, "head")
+
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT id, title, merged_into_id FROM media ORDER BY id")).all() == [
+            (1, "Dune", None), (2, "Emma", None)]
+        assert connection.execute(text("SELECT media_id FROM identifier")).scalars().all() == [1]
+        assert connection.execute(text("SELECT media_id FROM copy")).scalars().all() == [1]
+        if engine.dialect.name == "sqlite":
+            assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+        connection.rollback()
+    with engine.begin() as connection:  # and the new columns work
+        connection.execute(text("UPDATE media SET merged_into_id = 2 WHERE id = 1"))
