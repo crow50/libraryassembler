@@ -85,6 +85,13 @@ def get(session: Session, media_id: int) -> Media:
     return media
 
 
+def _open(session: Session, media_id: int) -> Media:
+    """The media, or ``Refusal`` if there is none or it was merged into another (``media_merged``)."""
+    from . import merge
+
+    return merge.get_open(session, media_id)
+
+
 def find_by_identifier(session: Session, scheme: str, value: str) -> Media | None:
     """The media an identifier names, or ``None``. The value may be typed any way the scheme allows."""
     scheme, value = identifiers.normalise(scheme, value)
@@ -99,7 +106,7 @@ class MediaPage:
 
 def list_media(session: Session, *, kind: str | None = None, params: PageParams | None = None) -> MediaPage:
     """Media in the order they were made, one page of them, optionally of one kind."""
-    statement = select(Media.id)
+    statement = select(Media.id).where(Media.merged_into_id.is_(None))
     if kind:
         statement = statement.where(Media.kind == clean_kind(kind).value)
     rows, cursor = paginate(session, statement, [Media.id], params or PageParams())
@@ -174,7 +181,7 @@ def create_media(session: Session, acting: Acting, *, kind: str, title: str, aut
 
 def add_identifier(session: Session, acting: Acting, media_id: int, scheme: str, value: str) -> Media:
     """Name a media one more way. Adding one it already has changes nothing; one another media has is refused."""
-    media = get(session, media_id)
+    media = _open(session, media_id)
     [pair] = _check_identifiers(session, [(scheme, value)], own=media)
     if pair in {(identifier.scheme, identifier.value) for identifier in media.identifiers}:
         return media
@@ -198,7 +205,7 @@ def add_identifiers(session: Session, acting: Acting, media_id: int,
     Returns the media and the identifiers that were added. One that is not valid, that the media already has, or that
     another media holds is skipped, not refused: this is for what a provider volunteered, not for what a member typed.
     """
-    media = get(session, media_id)
+    media = _open(session, media_id)
     have = {(item.scheme, item.value) for item in media.identifiers}
     added: list[tuple[str, str]] = []
     for scheme, value in pairs:

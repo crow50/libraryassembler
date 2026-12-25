@@ -98,6 +98,12 @@ class MediaIn(BaseModel):
     wanted: bool = Field(default=False, description="The household wants a copy; this starts nothing by itself")
 
 
+class MergeIn(BaseModel):
+    """The media to keep: the one in the path is merged into it."""
+
+    into: int = Field(description="The id of the media that survives; it must be of the same kind")
+
+
 class MediaPatch(BaseModel):
     """The fields to change; a field left out is left alone, and a description of null clears it."""
 
@@ -143,6 +149,9 @@ class MediaOut(BaseModel):
     series: list[MediaSeriesOut]
     chosen: list[ChosenOut] | None = Field(default=None, description="What truth discovery chose for the media's "
                                            "fields, with its support; only in the answer for one media, null in lists")
+    merged_into: int | None = Field(default=None, description="Set when this media was merged into another: that "
+                                    "media's id. A merged media keeps its record but has no copies or identifiers, "
+                                    "and is not in the library's lists")
 
 
 class MediaPage(Page[MediaOut]):

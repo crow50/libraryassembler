@@ -39,6 +39,7 @@ class ActivityKind(StrEnum):
     UNDO = "undo"
     COPY_REMOVED = "copy_removed"  # a copy moved to the recycle area; its moves are the journal's detail (#189)
     COPY_RESTORED = "copy_restored"  # a recycled copy brought back as a new copy
+    MEDIA_MERGED = "media_merged"  # two media that were the same book became one; the loser stays, hidden (#190)
     COPY_PURGED = "copy_purged"  # retention is over: a recycled copy's files were deleted, the record kept
     SETTINGS_CHANGE = "settings_change"
     FOLLOW_WANT = "follow_want"

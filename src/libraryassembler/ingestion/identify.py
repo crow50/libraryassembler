@@ -93,7 +93,8 @@ def identify_item(session: Session, acting: Acting, item: Item) -> Decision:
     elif found.title:
         wanted_authors = author_keys(found.authors)
         candidates = list(session.scalars(select(Media).where(Media.kind == kind.value,
-                                                              Media.title_key == key_of(found.title))
+                                                              Media.title_key == key_of(found.title),
+                                                              Media.merged_into_id.is_(None))
                                           .order_by(Media.id)))
         same = [candidate for candidate in candidates if wanted_authors and
                 author_keys(candidate.author_names) == wanted_authors]

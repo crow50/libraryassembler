@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..library import authors, fields
 from ..library import media as service
+from ..library import merge as merge_service
 from ..library.models import Media
 from ..members.service import Acting
 from ..truth import chosen as chosen_values
@@ -19,6 +20,7 @@ def render(media: Media, session: Session | None = None) -> MediaOut:
         wanted=media.wanted, unverified=media.unverified, held=bool(media.copies),
         identifiers=[IdentifierOut(scheme=item.scheme, value=item.value) for item in media.identifiers],
         copies=[CopyOut(id=copy.id, format=copy.format, state=copy.state) for copy in media.copies],
+        merged_into=media.merged_into_id,
         series=[MediaSeriesOut(series_id=entry.series_id, name=entry.series.name, position=entry.position,
                                position_end=entry.position_end, primary=entry.is_primary)
                 for entry in media.series_memberships])
@@ -51,6 +53,16 @@ def create(session: Session, acting: Acting, body: MediaIn) -> MediaOut:
     return render(media, session)
 
 
+def merge(session: Session, acting: Acting, media_id: int, into: int) -> MediaOut:
+    """Merge a media into another; the answer is the survivor."""
+    return render(merge_service.merge(session, acting, media_id, into), session)
+
+
+def undo_merge(session: Session, acting: Acting, media_id: int) -> MediaOut:
+    """Split a merged media from its survivor; the answer is the media that is back."""
+    return render(merge_service.undo_merge(session, acting, media_id), session)
+
+
 def author(session: Session, name: str) -> AuthorOut:
     page = authors.works_of(session, name)
     return AuthorOut(name=page.name, media=[render(media) for media in page.works])
@@ -65,4 +77,4 @@ def revert(session: Session, acting: Acting, media_id: int, field: str) -> Media
     return render(fields.revert(session, acting, media_id, field), session)
 
 
-__all__ = ["author", "create", "patch", "revert", "listing", "one", "render"]
+__all__ = ["author", "create", "merge", "patch", "revert", "listing", "one", "render", "undo_merge"]

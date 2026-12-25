@@ -32,6 +32,7 @@ from ..provenance.recording import Actor, NewEntity, Who
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind, Through
 from ..refusal import Refusal
 from . import media as media_service
+from . import merge
 from .models import AUTHOR_SEPARATOR, Media
 from .names import key_of
 
@@ -86,7 +87,7 @@ def edit(session: Session, acting: Acting, media_id: int, changes: Mapping[str, 
 
     Every value is checked before any is written, so a refusal changes nothing.
     """
-    media = media_service.get(session, media_id)
+    media = merge.get_open(session, media_id)
     cleaned = {field: clean(field, value) for field, value in changes.items()}
     for field, value in cleaned.items():
         if value == current(media, field):
@@ -110,7 +111,7 @@ def revert(session: Session, acting: Acting, media_id: int, field: str) -> Media
 
     The current value is invalidated by a new activity and stays in History; the value before it is current again.
     """
-    media = media_service.get(session, media_id)
+    media = merge.get_open(session, media_id)
     if field not in EDITABLE:
         raise _invalid(field, "is not a field that can be edited")
     latest = history.latest_value(session, media.id, field)
@@ -154,7 +155,7 @@ def apply_provider_value(session: Session, media_id: int, field: str, value: Any
     """
     if field not in FROM_PROVIDERS:
         raise _invalid(field, "is not a field a provider can supply")
-    media = media_service.get(session, media_id)
+    media = merge.get_open(session, media_id)
     cleaned = clean(field, value)
     if member_set(session, media, field) or cleaned == current(media, field):
         return False

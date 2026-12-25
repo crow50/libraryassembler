@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% set media = view.media %}
+{% block title %}{{ app_name }} — {{ media.title }} (merged){% endblock %}
+{% block content %}
+<h1>{{ media.title }}</h1>
+<div class="disputed" role="note">
+  <strong>This media was merged into <a href="{{ request.script_root }}/media/{{ survivor.id }}">“{{ survivor.title }}”</a></strong>
+  on {{ media.merged_at.strftime("%Y-%m-%d %H:%M UTC") }}. It is no longer in the library; its copies, identifiers and series
+  places are on that media now.
+  {% if may_undo %}
+  <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/merge/undo">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Undo the merge</button>
+    <small>Everything it moved goes back where it was.</small>
+  </form>
+  {% endif %}
+</div>
+<h2>What it said</h2>
+<dl class="fields">
+  <dt>Title</dt><dd>{{ media.title }}</dd>
+  <dt>Authors</dt><dd>{{ media.author_names|join(", ") or "(none)" }}</dd>
+  <dt>Description</dt><dd>{{ media.description or "(none)" }}</dd>
+</dl>
+{% if moved %}
+<h2>What moved</h2>
+<ul>
+  <li>{{ moved.copies|length }} cop{{ "y" if moved.copies|length == 1 else "ies" }}{% if moved.recycled %}, {{ moved.recycled|length }} in the recycle area{% endif %}</li>
+  <li>{{ moved.identifiers|length }} identifier{{ "" if moved.identifiers|length == 1 else "s" }}</li>
+  <li>{{ moved.memberships|length }} series place{{ "" if moved.memberships|length == 1 else "s" }}</li>
+</ul>
+{% endif %}
+<h2>History</h2>
+<ul class="history">
+  {% for line in view.history %}
+  <li>{{ line.kind }} — by {{ line.by }}{% if line.through != "web" %}, through {{ line.through }}{% endif %}, {{ line.when }}{% if line.outcome != "succeeded" %} ({{ line.outcome }}){% endif %}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

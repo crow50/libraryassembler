@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from .. import version
 from ..library import identifiers
 from ..library import media as media_service
+from ..library import merge
 from ..library.models import Media
 from ..members.service import Acting
 from ..provenance import recording
@@ -146,7 +147,7 @@ class Refreshed:
 
 def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: bool = False) -> Refreshed:
     """Look a media up by its first ISBN and apply what the provider says to the fields no member has set."""
-    media = media_service.get(session, media_id)
+    media = merge.get_open(session, media_id)
     isbn = next((item.value for item in media.identifiers if item.scheme == "isbn"), None)
     asin = next((item.value for item in media.identifiers if item.scheme == "asin"), None)
     if isbn is None and asin is None:

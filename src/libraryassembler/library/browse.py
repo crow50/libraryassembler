@@ -134,7 +134,7 @@ def browse(session: Session, kind: str | MediaKind | None, *, sort: str | Sort =
         chosen = Sort.TITLE
     kind = None if all_kinds else _kind(kind)
     query = " ".join((query or "").split())[:200]
-    statement = select(Media).outerjoin(SeriesMembership, _primary())
+    statement = select(Media).where(Media.merged_into_id.is_(None)).outerjoin(SeriesMembership, _primary())
     statement = statement.outerjoin(Series, Series.id == SeriesMembership.series_id)
     if kind is not None:
         statement = statement.where(Media.kind == kind.value)
@@ -155,12 +155,13 @@ def browse(session: Session, kind: str | MediaKind | None, *, sort: str | Sort =
 
 def counts(session: Session) -> dict[MediaKind, int]:
     """How many media of each kind the library has."""
-    found = dict(session.execute(select(Media.kind, func.count(Media.id)).group_by(Media.kind)).all())
+    counted = select(Media.kind, func.count(Media.id)).where(Media.merged_into_id.is_(None)).group_by(Media.kind)
+    found = dict(session.execute(counted).all())
     return {kind: found.get(kind.value, 0) for kind in MediaKind}
 
 
 def wanted_count(session: Session) -> int:
-    return session.scalar(select(func.count(Media.id)).where(Media.wanted)) or 0
+    return session.scalar(select(func.count(Media.id)).where(Media.wanted, Media.merged_into_id.is_(None))) or 0
 
 
 def held_count(session: Session) -> int:

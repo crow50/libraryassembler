@@ -316,7 +316,7 @@ def test_a_read_write_key_makes_a_media_and_reads_it_back(house):
     assert body == {"id": body["id"], "kind": "book", "title": "The Hobbit", "authors": ["J. R. R. Tolkien"],
                     "description": "There and back.", "wanted": True, "unverified": True, "held": False,
                     "identifiers": [{"scheme": "isbn", "value": "9780306406157"}], "copies": [], "series": [],
-                    "chosen": []}
+                    "chosen": [], "merged_into": None}
     assert api(app, keys["ro"], "GET", f"/api/v1/media/{body['id']}").get_json() == body
 
 
