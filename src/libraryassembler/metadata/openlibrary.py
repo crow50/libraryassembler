@@ -127,11 +127,14 @@ class OpenLibrary:
         ordered = [pair for pair in rest if pair[0] != "isbn"] + [wanted] + [pair for pair in rest if pair[0] == "isbn"]
         return replace(record, identifiers=ordered)
 
-    def search(self, title: str, authors: str = "") -> Sequence[Record]:
-        query = {"title": title}
-        if authors.strip():
-            query["author"] = authors.strip()
-        return [record for record in (_record(doc) for doc in self._search(**query)) if record is not None]
+    def search(self, title: str = "", authors: str = "") -> Sequence[Record]:
+        """Books by title, by author, or both. A title that finds nothing is tried once more as a general query, so a
+        name typed where the title goes (James Corey) still finds the author's books (#194)."""
+        query = {name: text.strip() for name, text in (("title", title), ("author", authors)) if text.strip()}
+        docs = self._search(**query)
+        if not docs and query.keys() == {"title"}:
+            docs = self._search(q=query["title"])
+        return [record for record in (_record(doc) for doc in docs) if record is not None]
 
 
 __all__ = ["BASE", "Fetch", "NAME", "OpenLibrary", "Pacer", "SEARCH_LIMIT", "TIMEOUT_SECONDS", "http_fetch"]

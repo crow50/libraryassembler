@@ -82,7 +82,7 @@ def find(session: Session, acting: Acting, *, isbn: str | None = None, asin: str
     wanted = identifiers.normalise("isbn", isbn)[1] if isbn and isbn.strip() else None
     wanted_asin = identifiers.normalise("asin", asin)[1] if asin and asin.strip() else None
     title, authors = title.strip(), authors.strip()
-    if not wanted and not wanted_asin and not title:
+    if not wanted and not wanted_asin and not (title or authors):
         raise Refusal("lookup_empty")
     providers = enabled(session)
     if not providers:
