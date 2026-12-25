@@ -20,8 +20,8 @@ from ..library.names import key_of
 from .truthfinder import Implication
 
 #: The single-valued facts truth discovery chooses. Identifiers are a union and a description is the most trusted
-#: source's, so neither is here (ADR 0008). Series and position wait for their own ticket.
-FIELDS = ("title", "authors", "narrators", "publisher", "year", "runtime_seconds")
+#: source's, so neither is here (ADR 0008). A series fact is a series name with a place in it (#188).
+FIELDS = ("title", "authors", "narrators", "publisher", "year", "runtime_seconds", "series")
 #: The paper's threshold for a positive implication.
 BASE_SIMILARITY = 0.5
 _FLIPPED = re.compile(r"^([^,]+),\s*([^,]+)$")
@@ -58,9 +58,18 @@ def _year(value: Any) -> int | None:
     return int(value) if value not in (None, "", 0) else None
 
 
+def _series(value: Any) -> tuple[str, float | None] | None:
+    """A series and the place in it: ``{"name": ..., "position": ...}`` as a name key and a number."""
+    name = key_of(str(value.get("name") or "")) if isinstance(value, dict) else ""
+    if not name:
+        return None
+    position = value.get("position")
+    return name, float(position) if position not in (None, "") else None
+
+
 _KEYS: dict[str, Callable[[Any], Hashable | None]] = {
     "title": _text, "publisher": _text, "authors": _people, "narrators": _people, "year": _year,
-    "runtime_seconds": _minutes,
+    "runtime_seconds": _minutes, "series": _series,
 }
 
 
@@ -85,9 +94,14 @@ def _by_distance(first: Hashable, second: Hashable) -> float:
     return 0.0 if abs(first - second) <= 1 else -BASE_SIMILARITY  # type: ignore[operator]
 
 
+def _by_series(first: Hashable, second: Hashable) -> float:
+    """The same series with another place in it is partly the same claim; another series is a conflict."""
+    return 0.25 if first[0] == second[0] else -BASE_SIMILARITY  # type: ignore[index]
+
+
 _IMPLICATIONS: dict[str, Implication] = {
     "title": _by_text, "publisher": _by_text, "authors": _by_set, "narrators": _by_set, "year": _by_distance,
-    "runtime_seconds": _by_distance,
+    "runtime_seconds": _by_distance, "series": _by_series,
 }
 
 

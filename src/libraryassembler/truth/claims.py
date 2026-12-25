@@ -43,14 +43,22 @@ _EVIDENCE = {"title": "title", "authors": "authors", "narrators": "narrators", "
 
 
 def _record_claims(source: str, record: Record, ref: str) -> list[FieldClaim]:
-    return [FieldClaim(source, field, getattr(record, attribute), ref) for field, attribute in _RECORD.items()
-            if facts.fact_key(field, getattr(record, attribute)) is not None]
+    found = [FieldClaim(source, field, getattr(record, attribute), ref) for field, attribute in _RECORD.items()
+             if facts.fact_key(field, getattr(record, attribute)) is not None]
+    if record.series:
+        found.append(FieldClaim(source, "series", {"name": record.series, "position": record.series_position,
+                                                   "asin": record.series_asin}, ref))
+    return found
 
 
 def _evidence_claims(evidence: Evidence, ref: str) -> list[FieldClaim]:
-    return [FieldClaim(sources.EMBEDDED_FILE_METADATA, field, getattr(evidence, attribute), ref)
-            for field, attribute in _EVIDENCE.items()
-            if facts.fact_key(field, getattr(evidence, attribute)) is not None]
+    found = [FieldClaim(sources.EMBEDDED_FILE_METADATA, field, getattr(evidence, attribute), ref)
+             for field, attribute in _EVIDENCE.items()
+             if facts.fact_key(field, getattr(evidence, attribute)) is not None]
+    if evidence.series:
+        found.append(FieldClaim(sources.EMBEDDED_FILE_METADATA, "series",
+                                {"name": evidence.series, "position": evidence.series_index}, ref))
+    return found
 
 
 def descriptions(session: Session, media_ids: Collection[int] | None = None) -> dict[int, list[FieldClaim]]:

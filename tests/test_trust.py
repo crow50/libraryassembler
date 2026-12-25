@@ -120,7 +120,7 @@ def test_the_trust_endpoint_lists_seeds_and_learned_scores_for_an_admin_only(key
 
     answer = call("Ana").get_json()["items"]
     by = {(row["source"], row["field"]): row for row in answer}
-    assert len(answer) == 30
+    assert len(answer) == 35
     assert by[("Open Library", "title")] == {"source": "Open Library", "field": "title", "trust": 0.61, "seed": 0.7,
                                              "claims": 12, "computed_at": NOW.isoformat()}
     assert by[("Hardcover", "title")]["trust"] == 0.9 and by[("Hardcover", "title")]["computed_at"] is None

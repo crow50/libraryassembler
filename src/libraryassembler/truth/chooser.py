@@ -28,11 +28,14 @@ from sqlalchemy.orm import Session
 
 from ..library import fields
 from ..library import media as media_service
+from ..library import series as series_service
 from ..library.models import Media
+from ..members import Acting, Role
 from ..provenance import history, recording
 from ..provenance.models import Entity
 from ..provenance.recording import Actor, NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind, Through
+from ..refusal import Refusal
 from . import claims as claims_module
 from . import facts, sources, trust, truthfinder
 from .claims import FieldClaim
@@ -41,6 +44,8 @@ from .claims import FieldClaim
 MARGIN = 0.1
 #: Who a chosen value is credited to: the library, by component (ADR 0008).
 LIBRARY = Actor.library("truth discovery")
+#: Who links a media to the series the claims chose.
+_SERIES_ACTING = Acting(LIBRARY, Role.MEMBER, Through.BACKGROUND, None)
 #: The fields that are columns of a media; the rest are held by their chosen value alone.
 COLUMNS = ("title", "authors", "description")
 #: A change to these would rename or move files that are already filed.
@@ -73,6 +78,9 @@ def _shown(field: str, value: Any) -> Any:
         return [str(name) for name in ([value] if isinstance(value, str) else value)]
     if field in ("year", "runtime_seconds"):
         return int(value)
+    if field == "series":
+        return {"name": " ".join(str(value["name"]).split()), "position": value.get("position"),
+                "asin": value.get("asin")}
     return " ".join(str(value).split())
 
 
@@ -82,6 +90,9 @@ def _held(media: Media) -> bool:
 
 
 def _current_value(session: Session, media: Media, field: str) -> Any:
+    if field == "series":
+        primary = next((entry for entry in media.series_memberships if entry.is_primary), None)
+        return {"name": primary.series.name, "position": primary.position} if primary else None
     if field in COLUMNS:
         return fields.current(media, field)
     latest = history.latest_value(session, media.id, field)
@@ -115,7 +126,7 @@ def choose_media(
     for claim in claims:
         by_field[claim.field].append(claim)
     choices: list[Choice] = []
-    for field in ("title", "authors", "description", "narrators", "publisher", "year", "runtime_seconds"):
+    for field in ("title", "authors", "description", "narrators", "publisher", "year", "runtime_seconds", "series"):
         if field == "description":
             choice = _choose_description(session, media, described, scores, trust_entities, now)
         elif by_field.get(field):
@@ -179,7 +190,7 @@ def _choose_field(session: Session, media: Media, field: str, claims: Sequence[F
     previous = history.latest_value(session, media.id, field)
     prior = (previous.attributes or {}) if previous is not None else {}
     changed = winner != current_key
-    if changed and field in FILE_NAMING and _held(media):
+    if changed and ((field in FILE_NAMING and _held(media)) or (field == "series" and media.series_memberships)):
         waiting = history.waiting_value(session, media.id, field)
         if waiting is None or facts.fact_key(field, waiting.attributes["value"]) != winner:
             _record(session, media, field, dict(chosen, applied=False), previous, supporters, claims,
@@ -190,8 +201,21 @@ def _choose_field(session: Session, media: Media, field: str, claims: Sequence[F
     if field in COLUMNS and changed:
         fields.put(media, field, fields.clean(field, value))
         session.flush()
+    if field == "series" and changed and not _link(session, media, value):
+        return Choice(field, KEPT, current)
     _record(session, media, field, chosen, previous, supporters, claims, trust_entities, now)
     return Choice(field, APPLIED if changed else UNCHANGED, value, disputed, tuple(sources_of))
+
+
+def _link(session: Session, media: Media, value: Mapping[str, Any]) -> bool:
+    """Put a media with no series in the one the claims chose, by the linking rule (#140). A series a member chose is
+    never replaced by a provider: this runs only when the media has none. ``False`` if the library does not take it."""
+    try:
+        series_service.link(session, _SERIES_ACTING, media.id, value["name"], audnexus_asin=value.get("asin"),
+                            position=value.get("position"))
+    except Refusal:
+        return False
+    return True
 
 
 def _worth_recording(prior: Mapping[str, Any], chosen: Mapping[str, Any]) -> bool:

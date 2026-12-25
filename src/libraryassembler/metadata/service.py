@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 
 from .. import version
 from ..library import identifiers
-from ..library import series as series_service
 from ..library import media as media_service
 from ..library.models import Media
 from ..members.service import Acting
@@ -163,20 +162,17 @@ def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: b
     # never touched, a title or author that would rename filed copies waits, and what it chose says which records
     # supported it.
     for choice in chooser.choose_media(session, media.id):
+        if choice.field == "series":
+            if choice.status == chooser.APPLIED:
+                result.applied.append("series")
+                result.series = choice.value["name"]
+            continue
         if choice.field not in ("title", "authors", "description"):
             continue
         {chooser.APPLIED: result.applied, chooser.KEPT: result.kept, chooser.UNCHANGED: result.unchanged,
          chooser.WAITING: result.waiting}[choice.status].append(choice.field)
     # Everything the provider lists (Open Library gives every edition's ISBN) goes in as one event.
     media_service.add_identifiers(session, acting, media.id, record.identifiers)
-    if record.series and not media.series_memberships:  # a provider never changes a series a member has chosen
-        try:
-            series_service.link(session, acting, media.id, record.series, audnexus_asin=record.series_asin,
-                                position=record.series_position)
-            result.applied.append("series")
-            result.series = record.series
-        except Refusal:
-            pass  # a name or place the library does not take: leave the media without a series
     media.unverified = False
     session.flush()
     return result
