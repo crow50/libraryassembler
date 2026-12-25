@@ -29,6 +29,10 @@ dev = [
     "httpx2>=2.0",
     "openapi-spec-validator>=0.7",
 ]
+# Review screenshots (e2e/screenshots/capture.py, docs/screenshots.md); not needed to run or test the app.
+screenshots = [
+    "playwright>=1.66",
+]
 # The driver for PostgreSQL. ADR 0004 keeps the schema portable and CI runs the tests on both engines, but the
 # household default is SQLite, which needs nothing extra.
 postgres = [

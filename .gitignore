@@ -36,3 +36,6 @@ env.bak/
 
 # Written at build time by `python -m libraryassembler.version stamp`; never edited or committed
 src/libraryassembler/_build_info.json
+
+# Review screenshots (python e2e/screenshots/capture.py)
+/screenshots/

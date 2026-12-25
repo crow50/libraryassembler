@@ -13,6 +13,10 @@
 - **Branching**: Use feature branches for new work (`feature/name`).
 - **Pull Requests**: Open PRs for review before merging to main.
 
+## Review screenshots
+
+`python e2e/screenshots/capture.py` writes a fixed set of phone and desktop pictures to `screenshots/latest/`, for a UI review. See `docs/screenshots.md`.
+
 ## Agent skills
 
 ### Issue tracker
