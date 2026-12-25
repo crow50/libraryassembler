@@ -25,6 +25,10 @@ The v1 values for the API and MCP server, settled in the grilling round on secti
 - **`GET /api/v1/media`** lists media in the order they were made, one page at a time; `kind=book` or `kind=audiobook` filters. **`GET /api/v1/media/{id}`** reads one, with its identifiers and copies.
 - **`POST /api/v1/media`** adds one (a read-write key): a kind and a title are required; authors, a description, identifiers and `wanted` are optional. An identifier is kept in one normal form (an ISBN is always an ISBN-13 without hyphens) and names one media: one another media already has is refused with 409 `identifier_held`, which says which media holds it.
 
+## Truth discovery (built in slice 4)
+
+- **`GET /api/v1/truth-discovery/trust`** (an admin's key) lists how far each source is trusted for each field: Hardcover, Audnexus, Open Library, Embedded file metadata and Calibre record, for title, authors, narrators, publisher, year and runtime_seconds. `trust` is the nightly run's score, or the seed (`seed`, from the spec) while none has been computed (`claims` 0, `computed_at` null). A trust score is an entity on the provenance spine, so History shows a source's trust change from one run to the next.
+
 ## Switching the API off (built in slice 2)
 
 An admin can switch the whole API off with one household setting, **The API is on**, on Settings > System. It is on by default, and a change is recorded in History like any setting. While it is off, every call that needs a key is refused with the reason `api_switched_off` (503), before the key is looked at: a valid key, a revoked key and no key at all get the same answer, and nothing is counted against the client address. `GET /api/v1/health` and `GET /api/v1/openapi.json` still answer, so a monitor can tell the library is up. The pages are not affected, and keys can still be made and revoked on the account page. The MCP server (slice 14) uses the same keys and must be refused the same way.
