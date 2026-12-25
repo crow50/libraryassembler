@@ -206,6 +206,8 @@ class RefreshOut(BaseModel):
     applied: list[str] = Field(description="Fields the service filled in")
     kept: list[str] = Field(description="Fields left alone because a member set them")
     unchanged: list[str] = Field(description="Fields that already said the same")
+    waiting: list[str] = Field(default_factory=list, description="Fields whose chosen value waits, because the copies "
+                               "are already filed under the old title or author (ADR 0008)")
     from_cache: bool
     summary: str = Field(description="What happened, as a sentence")
 

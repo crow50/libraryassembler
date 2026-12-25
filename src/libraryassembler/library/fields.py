@@ -76,6 +76,11 @@ def _set(media: Media, field: str, value: Any) -> None:
         media.title_key = key_of(value)
 
 
+def put(media: Media, field: str, value: Any) -> None:
+    """Set a field's current value on the media, already cleaned. The caller records who set it and why."""
+    _set(media, field, value)
+
+
 def edit(session: Session, acting: Acting, media_id: int, changes: Mapping[str, Any]) -> Media:
     """Change fields of a media. A field whose value does not change records nothing.
 
@@ -165,4 +170,5 @@ def apply_provider_value(session: Session, media_id: int, field: str, value: Any
     return True
 
 
-__all__ = ["EDITABLE", "FROM_PROVIDERS", "apply_provider_value", "clean", "current", "edit", "member_set", "revert"]
+__all__ = ["EDITABLE", "FROM_PROVIDERS", "apply_provider_value", "clean", "current", "edit", "member_set", "put",
+           "revert"]

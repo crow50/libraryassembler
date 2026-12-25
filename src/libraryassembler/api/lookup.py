@@ -27,8 +27,8 @@ def lookup(session: Session, acting: Acting, query: LookupQuery) -> LookupOut:
 def refresh(session: Session, acting: Acting, media_id: int, body: RefreshIn) -> RefreshOut:
     done = service.refresh_media(session, acting, media_id, refresh=body.refresh)
     return RefreshOut(media=media_api.render(done.media), found=done.found, provider=done.provider,
-                      applied=done.applied, kept=done.kept, unchanged=done.unchanged, from_cache=done.from_cache,
-                      summary=done.say())
+                      applied=done.applied, kept=done.kept, unchanged=done.unchanged, waiting=done.waiting,
+                      from_cache=done.from_cache, summary=done.say())
 
 
 __all__ = ["lookup", "record_out", "refresh"]

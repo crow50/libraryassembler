@@ -27,6 +27,7 @@ The v1 values for the API and MCP server, settled in the grilling round on secti
 
 ## Truth discovery (built in slice 4)
 
+- **`POST /api/v1/media/{id}/refresh`** looks the media up and lets truth discovery choose each field from every kept claim about it. The answer lists `applied`, `kept` (a member set them), `unchanged` and `waiting` fields: a changed title or author on a media that has copies filed on disk waits, because applying it would rename them.
 - **`GET /api/v1/truth-discovery/trust`** (an admin's key) lists how far each source is trusted for each field: Hardcover, Audnexus, Open Library, Embedded file metadata and Calibre record, for title, authors, narrators, publisher, year and runtime_seconds. `trust` is the nightly run's score, or the seed (`seed`, from the spec) while none has been computed (`claims` 0, `computed_at` null). A trust score is an entity on the provenance spine, so History shows a source's trust change from one run to the next.
 
 ## Switching the API off (built in slice 2)
