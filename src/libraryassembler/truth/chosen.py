@@ -14,11 +14,11 @@ from sqlalchemy.orm import Session
 from ..provenance import history
 
 #: The fields held only by their chosen value, which a member cannot edit.
-HELD_ALONE = ("narrators", "publisher", "year", "runtime_seconds")
+HELD_ALONE = ("narrators", "publisher", "year", "runtime_seconds", "series")
 #: The fields a member can set from a disputed or waiting value: they are columns of a media.
 EDITABLE = ("title", "authors", "description")
 LABELS = {"title": "Title", "authors": "Authors", "description": "Description", "narrators": "Narrators",
-          "publisher": "Publisher", "year": "Published", "runtime_seconds": "Length"}
+          "publisher": "Publisher", "year": "Published", "runtime_seconds": "Length", "series": "Series"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +80,9 @@ def shown(name: str, value: Any) -> str:
         return f"{int(value) // 3600}:{int(value) % 3600 // 60:02d} h"
     if isinstance(value, list):
         return ", ".join(str(item) for item in value)
+    if isinstance(value, dict):  # a series and its place
+        place = value.get("position")
+        return f"{value.get('name')}" + (f" #{place:g}" if place not in (None, "") else "")
     return str(value)
 
 

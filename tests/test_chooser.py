@@ -282,3 +282,67 @@ def test_the_weighing_uses_the_trust_a_run_recorded(session):
     used = session.scalars(select(Usage.entity_id).where(Usage.activity_id == entity.generated_by_id)).all()
     weighed = [e for e in session.scalars(select(Entity).where(Entity.id.in_(used))) if e.kind == "trust_score"]
     assert {e.attributes["source"] for e in weighed} == {"Open Library", "Embedded file metadata"}
+
+
+# --- series and position as chosen facts (#188) --------------------------------------------------------------------
+
+
+def _with_series_claims(session, file_series=None, audnexus_series=None, title="x"):
+    media = _library_made(session, title=title, isbn="9780441172719")
+    session.add(Identifier(media_id=media.id, scheme="asin", value="B000SEIBB8", created_at=NOW))
+    session.flush()
+    if file_series:
+        _item(session, media, title=title, series=file_series[0], series_index=file_series[1])
+    if audnexus_series:
+        say(session, "Audnexus", "asin:B000SEIBB8", title=title, series=audnexus_series[0],
+            series_position=audnexus_series[1], series_asin="B0SERIES01")
+    return media
+
+
+def test_sources_that_agree_on_a_series_link_a_media_that_has_none_and_say_so_once(session):
+    media = _with_series_claims(session, ("Dune", 1.0), ("dune", 1.0))
+
+    first = choose_in(session, media)
+    second = choose_in(session, media)
+
+    assert first["series"].status == chooser.APPLIED and second["series"].status == chooser.UNCHANGED
+    [entry] = media.series_memberships
+    assert (entry.series.name.casefold(), entry.position, entry.is_primary) == ("dune", 1.0, True)
+    attributes = chosen(session, media, "series")
+    assert sorted(attributes["sources"]) == ["Audnexus", "Embedded file metadata"]
+    assert attributes["value"]["name"].casefold() == "dune" and attributes["disputed"] is False
+
+
+def test_two_sources_that_disagree_on_the_series_give_a_chosen_series_with_the_runner_up(session):
+    media = _with_series_claims(session, ("Dune Chronicles", 1.0), ("Arrakis Cycle", 1.0))
+
+    done = choose_in(session, media)
+
+    assert done["series"].status == chooser.APPLIED and done["series"].disputed is True
+    attributes = chosen(session, media, "series")
+    assert attributes["runner_up"]["value"]["name"] != attributes["value"]["name"]
+    assert len(media.series_memberships) == 1  # one is linked; the library never links both or merges
+
+
+def test_a_series_a_member_chose_is_never_replaced_and_the_other_claim_waits(session):
+    from libraryassembler.library import series as series_service
+
+    media = _with_series_claims(session, ("Dune", 1.0), ("Dune", 1.0))
+    series_service.link(session, SAM, media.id, "My Own Shelf", position=3)
+
+    done = choose_in(session, media)
+
+    assert done["series"].status == chooser.WAITING
+    assert [entry.series.name for entry in media.series_memberships] == ["My Own Shelf"]
+    assert history.waiting_value(session, media.id, "series").attributes["value"]["name"] in ("Dune", "dune")
+
+
+def test_series_facts_compare_by_name_and_place():
+    from libraryassembler.truth import facts
+
+    one = facts.fact_key("series", {"name": "The Dune Chronicles", "position": 1})
+    assert one == facts.fact_key("series", {"name": "dune chronicles", "position": 1.0})
+    assert one != facts.fact_key("series", {"name": "dune chronicles", "position": 2})
+    assert facts.fact_key("series", {"name": "", "position": 1}) is None
+    assert facts.implication("series")(one, facts.fact_key("series", {"name": "Dune Chronicles", "position": 2})) > 0
+    assert facts.implication("series")(one, facts.fact_key("series", {"name": "Other", "position": 1})) < 0
