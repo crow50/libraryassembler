@@ -30,4 +30,5 @@ When metadata sources disagree on a field, the library chooses the value by **tr
 - The thresholds (iterations, the "close contest" margin, per-field similarity) are spec values and need tuning against a real library.
 - A fresh library with few books learns little; the seeded order carries it until there is evidence.
 - The media page and the "where did this come from" view (#48) show disputed fields and why a value won.
+- A winner that would rename filed copies is recorded as not applied, and the media keeps its value, until the bulk preview exists to apply it (slice 11). A member's edit, and a value a member took back with Undo, are never chosen over.
 - Disputed is stored when a value is chosen, so retuning the close-contest margin takes effect at the next lookup or nightly run, not at once.
