@@ -13,7 +13,7 @@ from flask import current_app
 from sqlalchemy.orm import Session
 
 from .. import version
-from ..library import fields, identifiers
+from ..library import identifiers
 from ..library import series as series_service
 from ..library import media as media_service
 from ..library.models import Media
@@ -22,6 +22,7 @@ from ..provenance import recording
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome
 from ..refusal import Refusal
 from ..settings import service as settings
+from ..truth import chooser
 from . import cache
 from . import audnexus, openlibrary
 from .audnexus import Audnexus
@@ -125,6 +126,8 @@ class Refreshed:
     applied: list[str] = field(default_factory=list)
     kept: list[str] = field(default_factory=list)
     unchanged: list[str] = field(default_factory=list)
+    #: Fields whose chosen value would rename filed copies, so it waits (ADR 0008).
+    waiting: list[str] = field(default_factory=list)
     from_cache: bool = False
     series: str | None = None
 
@@ -136,6 +139,8 @@ class Refreshed:
         said.append(f"Filled in: {', '.join(self.applied)}." if self.applied else "Nothing needed filling in.")
         if self.kept:
             said.append(f"Left as you set them: {', '.join(self.kept)}.")
+        if self.waiting:
+            said.append(f"Waiting, because the files are already filed under the old name: {', '.join(self.waiting)}.")
         return " ".join(said)
 
 
@@ -153,18 +158,15 @@ def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: b
     if not lookup.records:
         return Refreshed(media, None, False, from_cache=lookup.from_cache)
     record = lookup.records[0]
-    provider = recording.service(record.provider)
     result = Refreshed(media, record.provider, True, from_cache=lookup.from_cache)
-    for name, value in (("title", record.title), ("authors", record.authors), ("description", record.description)):
-        if value in (None, "", []):
+    # Truth discovery chooses each field from every kept claim about this media (ADR 0008): a field a member set is
+    # never touched, a title or author that would rename filed copies waits, and what it chose says which records
+    # supported it.
+    for choice in chooser.choose_media(session, media.id):
+        if choice.field not in ("title", "authors", "description"):
             continue
-        if fields.clean(name, value) == fields.current(media, name):
-            result.unchanged.append(name)
-        elif fields.member_set(session, media, name):
-            result.kept.append(name)
-        else:
-            fields.apply_provider_value(session, media.id, name, value, provider)
-            result.applied.append(name)
+        {chooser.APPLIED: result.applied, chooser.KEPT: result.kept, chooser.UNCHANGED: result.unchanged,
+         chooser.WAITING: result.waiting}[choice.status].append(choice.field)
     # Everything the provider lists (Open Library gives every edition's ISBN) goes in as one event.
     media_service.add_identifiers(session, acting, media.id, record.identifiers)
     if record.series and not media.series_memberships:  # a provider never changes a series a member has chosen

@@ -334,13 +334,35 @@ def latest_value(session: Session, media_id: int | str, field_name: str) -> Enti
     return live[0] if live else None
 
 
-def _values_of(session: Session, subject: str, field_name: str) -> list[Entity]:
-    return list(session.scalars(
+def _values_of(session: Session, subject: str, field_name: str, *, waiting: bool = False) -> list[Entity]:
+    """Every value recorded for a field, newest first. A chosen value that is waiting to be applied (``applied`` is
+    false: the winner of a media that has files filed under its old name, ADR 0008) is not a current value, and is
+    returned only when ``waiting`` is true."""
+    values = session.scalars(
         select(Entity).where(
             Entity.kind == EntityKind.FIELD_VALUE.value, Entity.subject_id == subject,
             Entity.attributes["field"].as_string() == field_name,
         ).order_by(Entity.created_at.desc(), Entity.id.desc())
-    ))
+    )
+    return [entity for entity in values if ((entity.attributes or {}).get("applied", True) is True) is not waiting]
+
+
+def waiting_value(session: Session, media_id: int | str, field_name: str) -> Entity | None:
+    """The newest chosen value for a field that is waiting to be applied and is newer than the current value."""
+    subject = f"media:{media_id}"
+    waiting = [entity for entity in _values_of(session, subject, field_name, waiting=True)
+               if entity.invalidated_by_id is None]
+    current = latest_value(session, media_id, field_name)
+    if not waiting:
+        return None
+    if current is not None and (current.created_at, current.id) > (waiting[0].created_at, waiting[0].id):
+        return None
+    return waiting[0]
+
+
+def all_values(session: Session, media_id: int | str, field_name: str) -> list[Entity]:
+    """Every applied value of a field, reverted ones too, newest first."""
+    return _values_of(session, f"media:{media_id}", field_name)
 
 
 def _step(entity: Entity, removed: frozenset[str] = frozenset()) -> ValueStep:
@@ -376,9 +398,11 @@ __all__ = [
     "Person",
     "ValueStep",
     "activity_log",
+    "all_values",
     "copy_history",
     "field_origin",
     "media_history",
     "member_history",
     "release_history",
+    "waiting_value",
 ]

@@ -66,7 +66,7 @@ def _row(entity: Entity) -> Trust:
 
 def current(session: Session) -> dict[tuple[str, str], Trust]:
     """The current trust of every source and field a run has scored. A pair not in the answer is still its seed."""
-    return {key: _row(entity) for key, entity in _current_entities(session).items()}
+    return {key: _row(entity) for key, entity in entities(session).items()}
 
 
 def get(scores: Mapping[tuple[str, str], Trust], source: str, field: str) -> Trust:
@@ -108,7 +108,7 @@ def record_run(
 ) -> RecordedRun:
     """Record one truth discovery run: it used the scores it started from and generated these, each derived from the
     last. A source and field the run did not score keeps the score it had. Never commits."""
-    before = {key: entity for key, entity in _current_entities(session).items() if key in scores}
+    before = {key: entity for key, entity in entities(session).items() if key in scores}
     activity = recording.start(session, ActivityKind.TRUTH_DISCOVERY_RUN, actor, through=through,
                                used=before.values(), now=now)
     new = [NewEntity(EntityKind.TRUST_SCORE, subject_id=subject(source, field),
@@ -118,11 +118,12 @@ def record_run(
                      derived_from=[before[(source, field)]] if (source, field) in before else [],
                      attributed_to=[sources.who(source)])
            for (source, field), score in scores.items()]
-    entities = recording.finish(session, activity, ActivityOutcome.SUCCEEDED, generated=new, now=now)
-    return RecordedRun(activity, dict(zip(scores, entities)))
+    made = recording.finish(session, activity, ActivityOutcome.SUCCEEDED, generated=new, now=now)
+    return RecordedRun(activity, dict(zip(scores, made)))
 
 
-def _current_entities(session: Session) -> dict[tuple[str, str], Entity]:
+def entities(session: Session) -> dict[tuple[str, str], Entity]:
+    """The current trust score of every source and field a run has scored, as the entities a choice can use."""
     newest = (select(func.max(Entity.id)).where(Entity.kind == EntityKind.TRUST_SCORE.value,
                                                 Entity.invalidated_by_id.is_(None)).group_by(Entity.subject_id))
     found = {}
@@ -131,4 +132,4 @@ def _current_entities(session: Session) -> dict[tuple[str, str], Entity]:
     return found
 
 
-__all__ = ["RecordedRun", "Score", "Trust", "current", "get", "listing", "record_run", "subject", "values"]
+__all__ = ["RecordedRun", "Score", "Trust", "current", "entities", "get", "listing", "record_run", "subject", "values"]
