@@ -28,7 +28,8 @@
 {% endif %}
 {% if checklist %}
 <details id="setup-checklist" class="setup"{% if not listing.rows and not listing.query %} open{% endif %}>
-  <summary><strong>Setting up</strong>: {{ checklist|length }} item{{ "" if checklist|length == 1 else "s" }} left</summary>
+  {% set left = checklist|rejectattr("done")|list|length %}
+  <summary><strong>Setting up</strong>: {% if left %}{{ left }} item{{ "" if left == 1 else "s" }} left{% else %}everything is done{% endif %} <small>({{ checklist|length - left }} of {{ checklist|length }} done)</small></summary>
   <p>What is left to do before the library is ready. Only admins see this, until the needed items are done.</p>
   {{ checklist_items(checklist) }}
 </details>
