@@ -5,7 +5,7 @@
 {% if series_list %}
 <ul>
   {% for one in series_list %}
-  <li><a href="{{ request.script_root }}/series/{{ one.id }}">{{ one.name }}</a> <small>{{ one.memberships|length }} in the library</small></li>
+  <li><a href="{{ request.script_root }}/series/{{ one.id }}">{{ one.name }}</a> <small>{{ one.members|length }} in the library</small></li>
   {% endfor %}
 </ul>
 {% else %}

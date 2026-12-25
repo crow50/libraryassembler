@@ -35,7 +35,8 @@ def works_of(session: Session, name: str) -> AuthorPage:
     # A cheap narrowing by the longest word, then the exact comparison in Python (names are short, libraries modest).
     longest = max(wanted.split(), key=len)
     candidates = session.scalars(
-        select(Media).where(func.lower(Media.authors).like(f"%{_escape(longest)}%", escape="\\"))
+        select(Media).where(func.lower(Media.authors).like(f"%{_escape(longest)}%", escape="\\"),
+                            Media.merged_into_id.is_(None))
         .options(selectinload(Media.copies), selectinload(Media.series_memberships).selectinload(
             SeriesMembership.series))).all()
     works = [media for media in candidates if wanted in {key_of(author) for author in media.author_names}]

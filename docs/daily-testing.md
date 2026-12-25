@@ -24,6 +24,12 @@ to say what you found. Updated 25 December 2026.
   with the day it will be deleted. "Restore it" puts the same files back in the same folder as a new copy. Try
   putting a different file at the old place first: restoring refuses, says why and moves nothing. Only an admin and
   the member who brought the copy in may remove or restore it.
+- **Merge two media (admins).** Add the same book twice by hand (or upload a file that made a second entry), open
+  the one you want gone and choose "Merge into another media...", search for the one to keep. The confirmation lists
+  what moves (copies, identifiers, series places, the wanted flag) and where the two disagree; what you set on the one
+  you keep stays. Afterwards the loser is out of the library and its page says where it went; the kept one lists
+  "Merged into this one". "Undo the merge" on the loser's page splits them with every copy, identifier and series
+  place back where it was. Nothing is deleted and no file moves. A book and an audiobook cannot be merged.
 - **The drop folder.** Put an epub or a folder of mp3s in it, wait a minute and a half.
 - **Browse.** Library tabs (Books, Audiobooks), search, sort by title, author or series, the Series list and an Author
   page (click an author's name).
@@ -42,7 +48,7 @@ to say what you found. Updated 25 December 2026.
 - **The review screen** for things the library will not guess: near matches, conflicting identifiers, file names with
   nothing else to go on. It is waiting for one of you to try its prototype (branch `prototype/review-queue-59`) and
   say how it felt on issue #69.
-- **Replacing a held copy**, merging two media, upgrades (slice 7). Removing a copy and restoring it works; "Take it
+- **Replacing a held copy** and upgrades (slice 7; they need the review queue). Removing a copy and restoring it works; "Take it
   back" is still the way to undo an arrival.
 - **Hardcover** (needs a token), covers from audio files, truth discovery between providers, notifications, MCP.
 - Series have no gaps and no follow switch; authors are not followable.

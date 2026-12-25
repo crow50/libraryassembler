@@ -10,7 +10,7 @@ from flask import Blueprint, make_response, render_template, request, send_file
 from ..api.schemas import PageParams
 from ..database import get_session
 from ..ingestion import recycle, undo
-from ..library import authors, browse, detail, fields, files, media, series
+from ..library import authors, browse, detail, fields, files, media, merge, series
 from ..library.kinds import MediaKind
 from ..members import web
 from ..metadata import service as metadata
@@ -110,12 +110,60 @@ def media_page(media_id: int):
     """One media: each field with where it came from, its series, copies and History."""
     view, acting = detail.detail(get_session(), media_id), web.acting()
     session = get_session()
+    if view.media.merged_into_id is not None:
+        return render_template("media_merged.html", view=view, survivor=media.get(session, view.media.merged_into_id),
+                               moved=view.media.merge_record, may_undo=merge.may_undo(acting))
     return render_template("media.html", view=view, schemes=["isbn", "asin"],
                            recycled=recycle.of_media(session, media_id),
+                           merged_here=merge.merged_into_here(session, view.media),
+                           may_merge=merge.may_undo(acting),
                            may_undo=lambda copy: undo.may_undo_copy(session, acting, copy),
                            may_remove=lambda copy: recycle.may_remove(session, acting, copy),
                            may_restore=lambda one: recycle.may_restore(acting, one),
                            note=lambda one: recycle.retention_note(session, one))
+
+
+@bp.get("/media/<int:media_id>/merge")
+def merge_page(media_id: int):
+    """Pick the media this one is the same book as: a search over the media of its kind."""
+    query = request.args.get("q", "")
+    try:
+        found, rows = merge.candidates(get_session(), web.acting(), media_id, query)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return render_template("merge.html", media=found, rows=rows, query=query, plan=None)
+
+
+@bp.get("/media/<int:media_id>/merge/<int:into_id>")
+def merge_confirm(media_id: int, into_id: int):
+    """Say what merging would move, and ask once."""
+    try:
+        found = merge.preview(get_session(), web.acting(), media_id, into_id)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return render_template("merge.html", media=found.loser, rows=[], query="", plan=found)
+
+
+@bp.post("/media/<int:media_id>/merge")
+def merge_post(media_id: int):
+    """Merge this media into the one the form names. Nothing is deleted, and it can be undone."""
+    try:
+        survivor = merge.merge(get_session(), web.acting(), media_id, request.form.get("into", type=int) or 0)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{survivor.id}", f"Merged into “{survivor.title}”. Everything it had is here now, and the "
+                                        "merge can be undone from the merged media's page.")
+
+
+@bp.post("/media/<int:media_id>/merge/undo")
+def merge_undo(media_id: int):
+    """Split a merged media from its survivor again: everything the merge moved goes back."""
+    try:
+        back = merge.undo_merge(get_session(), web.acting(), media_id)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{back.id}", f"Split from the media it was merged into. “{back.title}” has its own copies, "
+                                    "identifiers and series back.")
 
 
 @bp.get("/media/<int:media_id>/edit")

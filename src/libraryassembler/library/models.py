@@ -44,6 +44,14 @@ class Media(Base):
     #: have looked at it.
     unverified: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    #: The media this one was merged into (slice 7, #190). A merged media is never deleted: it stays as a row that
+    #: points at its survivor and is hidden from the library, so Undo can split the two again.
+    merged_into_id: Mapped[int | None] = mapped_column(ForeignKey("media.id"), index=True)
+    merged_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: The ``media_merged`` activity that did it; its undo invalidates it.
+    merged_activity_id: Mapped[int | None] = mapped_column(ForeignKey("activity.id"))
+    #: What the merge moved, by id, so the undo puts each row back where it was (see ``library/merge.py``).
+    merge_record: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
     identifiers: Mapped[list["Identifier"]] = relationship(back_populates="media", order_by="Identifier.id")
     copies: Mapped[list["Copy"]] = relationship(back_populates="media", order_by="Copy.id")
@@ -191,6 +199,11 @@ class Series(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
     memberships: Mapped[list["SeriesMembership"]] = relationship(back_populates="series")
+
+    @property
+    def members(self) -> list["SeriesMembership"]:
+        """The memberships of media that are in the library: a media merged into another is not counted."""
+        return [entry for entry in self.memberships if entry.media.merged_into_id is None]
 
 
 class SeriesMembership(Base):

@@ -15,7 +15,18 @@
     <input type="hidden" name="wanted" value="{{ '0' if media.wanted else '1' }}">
     <button type="submit">{{ "Stop wanting this" if media.wanted else "Want this" }}</button>
   </form>
+  {% if may_merge %}<a href="{{ request.script_root }}/media/{{ media.id }}/merge">Merge into another media…</a>{% endif %}
 </p>
+{% if merged_here %}
+<div class="note" role="note">
+  <strong>Merged into this one:</strong>
+  <ul>
+    {% for one in merged_here %}
+    <li><a href="{{ request.script_root }}/media/{{ one.id }}">“{{ one.title }}”</a>{% if one.author_names %} by {{ one.author_names|join(", ") }}{% endif %}, {{ one.merged_at.strftime("%Y-%m-%d") }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
 
 <h2>Where each field came from</h2>
 <dl class="fields">

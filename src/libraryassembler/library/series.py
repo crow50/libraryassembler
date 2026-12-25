@@ -31,7 +31,7 @@ from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
 from ..refusal import Refusal
 from . import identifiers
 from .names import key_of
-from . import media as media_service
+from . import merge
 from .models import SERIES_NAME_LENGTH, Media, Series, SeriesMembership
 
 #: The largest place in a series that makes sense; stops a typo from becoming a value.
@@ -105,8 +105,8 @@ def list_series(session: Session, params: PageParams | None = None) -> SeriesPag
 
 def entries(series: Series) -> list[SeriesMembership]:
     """A series' members in reading order: by place, those with none last, then by title."""
-    return sorted(series.memberships, key=lambda entry: (entry.position is None, entry.position or 0.0,
-                                                         entry.media.title.casefold(), entry.id))
+    return sorted(series.members, key=lambda entry: (entry.position is None, entry.position or 0.0,
+                                                     entry.media.title.casefold(), entry.id))
 
 
 # --- the linking rule ----------------------------------------------------------------------------------------------
@@ -135,7 +135,7 @@ def _by_name_and_author(session: Session, media: Media, key: str) -> Series | No
     author = key_of(names[0])
     for series in session.scalars(select(Series).where(Series.name_key == key).order_by(Series.id)):
         for member in session.scalars(select(Media).join(SeriesMembership).where(
-                SeriesMembership.series_id == series.id, Media.id != media.id)):
+                SeriesMembership.series_id == series.id, Media.id != media.id, Media.merged_into_id.is_(None))):
             if author in {key_of(name) for name in member.author_names}:
                 return series
     return None
@@ -163,7 +163,7 @@ def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcove
     media to a series it is already in changes its place (when one is given) and nothing else. Refuses before it
     writes (``series_name_invalid``, ``series_position_invalid``, ``series_ids_disagree``, ``identifier_invalid``).
     """
-    media = media_service.get(session, media_id)
+    media = merge.get_open(session, media_id)
     clean = clean_name(name)
     start, end = _place(position, "position"), _place(position_end, "end")
     if end is not None and (start is None or end < start):

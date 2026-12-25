@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Merge {{ media.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/media/{{ media.id }}">← {{ media.title }}</a></p>
+<h1>Merge “{{ media.title }}” into another media</h1>
+{% if not plan %}
+<p>Use this when two entries are the same {{ "audiobook" if media.kind == "audiobook" else "book" }}. Pick the one to
+keep. Nothing is deleted: “{{ media.title }}” stays, hidden, and the merge can be undone.</p>
+<form method="get" action="{{ request.script_root }}/media/{{ media.id }}/merge" class="inline-form" role="search">
+  <label for="merge-q">Find the one to keep</label>
+  <input id="merge-q" name="q" type="search" value="{{ query }}" maxlength="200" placeholder="Title or author" required>
+  <button type="submit">Search</button>
+</form>
+{% if query %}
+  {% if rows %}
+  <table>
+    <thead><tr><th>Title</th><th>Authors</th><th>Held</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr><td>{{ row.title }}</td><td>{{ row.authors }}</td><td>{{ "yes" if row.held else "no" }}</td>
+        <td><a href="{{ request.script_root }}/media/{{ media.id }}/merge/{{ row.id }}">Merge into this one…</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No other {{ "audiobook" if media.kind == "audiobook" else "book" }} matches “{{ query }}”. Only media of the same kind can be merged.</p>{% endif %}
+{% endif %}
+{% else %}
+<p>You are about to merge <strong>“{{ plan.loser.title }}”</strong> into <strong>“{{ plan.survivor.title }}”</strong>.
+“{{ plan.survivor.title }}” is kept. “{{ plan.loser.title }}” stays as a hidden record that points at it.</p>
+<h2>What moves</h2>
+<ul>
+  <li>{{ plan.copies|length }} cop{{ "y" if plan.copies|length == 1 else "ies" }} held (the files stay where they are){% if plan.recycled %}, and {{ plan.recycled|length }} in the recycle area (they can still be restored, to “{{ plan.survivor.title }}”){% endif %}</li>
+  <li>{{ plan.identifiers|length }} identifier{{ "" if plan.identifiers|length == 1 else "s" }}{% if plan.identifiers %}: {% for item in plan.identifiers[:6] %}{{ item.scheme|upper }} <code>{{ item.value }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% if plan.identifiers|length > 6 %} and {{ plan.identifiers|length - 6 }} more{% endif %}{% endif %}</li>
+  <li>{{ plan.memberships_moved|length }} series place{{ "" if plan.memberships_moved|length == 1 else "s" }}{% if plan.memberships_moved %}: {% for entry in plan.memberships_moved %}{{ entry.series.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if plan.memberships_kept %}. Already in {% for entry in plan.memberships_kept %}“{{ entry.series.name }}”{% if not loop.last %}, {% endif %}{% endfor %}, so its place there stays as it is{% endif %}</li>
+  {% if plan.wanted_moves %}<li>The wanted flag: “{{ plan.survivor.title }}” becomes wanted too.</li>{% endif %}
+</ul>
+{% if plan.differing %}
+<h2>Where they disagree</h2>
+<p>What you set on “{{ plan.survivor.title }}” is kept. What “{{ plan.loser.title }}” says stays on its record and in History.</p>
+<table>
+  <thead><tr><th></th><th>Kept</th><th>Not kept</th></tr></thead>
+  <tbody>{% for label, kept, other in plan.differing %}<tr><th scope="row">{{ label }}</th><td>{{ kept }}</td><td>{{ other }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+<form method="post" action="{{ request.script_root }}/media/{{ plan.loser.id }}/merge">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="into" value="{{ plan.survivor.id }}">
+  <button type="submit">Merge “{{ plan.loser.title|truncate(40) }}” into “{{ plan.survivor.title|truncate(40) }}”</button>
+  <a href="{{ request.script_root }}/media/{{ plan.loser.id }}/merge">Choose another</a>
+</form>
+<p><small>An admin can undo the merge afterwards from the merged media's page, as long as “{{ plan.survivor.title }}” has not itself been merged into another.</small></p>
+{% endif %}
+{% endblock %}

@@ -15,7 +15,8 @@ from ..api import series as series_api
 from ..api import truth as truth_api
 from ..api.schemas import (ArrivalOut, ArrivalPage, AuthorOut, AuthorQuery, HealthResponse, HistoryPage,
                            HistoryQuery, ItemOut, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut,
-                           MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails, RecycledOut, RecycledPage,
+                           MediaPage, MediaPatch, MergeIn, MeResponse, PageParams, ProblemDetails, RecycledOut,
+                           RecycledPage,
                            RefreshIn, RefreshOut, RemoveQuery, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage,
                            TrustList, TruthRunOut)
 from ..api.spec import PREFIX, spec
@@ -85,6 +86,29 @@ def edit_media(media_id: int, json: MediaPatch):
 def revert_media_field(media_id: int, field: str):
     """Take one field back to the value before its current one (a read-write key). The value stays in History."""
     return media_api.revert(get_session(), web.acting(), media_id, field)
+
+
+@bp.post("/media/<int:media_id>/merge")
+@spec.validate(json=MergeIn, resp=Response(HTTP_200=MediaOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                           HTTP_403=ProblemDetails, HTTP_404=ProblemDetails, HTTP_409=ProblemDetails),
+               tags=["media"], force_resp_serialize=True, operation_id="mergeMedia")
+def merge_media(media_id: int, json: MergeIn):
+    """Merge this media into another of the same kind (an admin's read-write key). Its copies, identifiers, series
+    places and wanted flag move to `into`; it stays as a hidden record (`merged_into`) and nothing is deleted. The
+    answer is the survivor. Refused, changing nothing: itself (`merge_same_media`), another kind
+    (`merge_kind_differs`), either already merged (`media_merged`), not an admin (`merge_admin_only`)."""
+    return media_api.merge(get_session(), web.acting(), media_id, json.into)
+
+
+@bp.post("/media/<int:media_id>/merge/undo")
+@spec.validate(resp=Response(HTTP_200=MediaOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["media"],
+               force_resp_serialize=True, operation_id="undoMerge")
+def undo_media_merge(media_id: int):
+    """Split a merged media from its survivor (an admin's read-write key): every row the merge moved goes back where
+    it was. The answer is the media that is back. Refused, changing nothing, when it is not merged
+    (`merge_not_merged`) or its survivor was itself merged since (`merge_undo_blocked`)."""
+    return media_api.undo_merge(get_session(), web.acting(), media_id)
 
 
 @bp.post("/media/<int:media_id>/series")

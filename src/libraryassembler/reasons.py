@@ -446,6 +446,23 @@ _REASONS = [
     _reason("restore_file_changed", {OUT.MEDIA}, [Detail("path")],
             "The file for “{path}” in the recycle area is gone or has changed since the copy was removed, so the "
             "copy was not restored. Nothing was moved."),
+    # Merging two media (4.10, #190).
+    _reason("merge_admin_only", {OUT.MEDIA}, [Detail("action")],
+            "{action} is for an admin."),
+    _reason("merge_same_media", {OUT.MEDIA}, [Detail("media_id", N), Detail("title")],
+            "“{title}” (media {media_id}) cannot be merged into itself."),
+    _reason("merge_kind_differs", {OUT.MEDIA}, [Detail("title"), Detail("kind"), Detail("into_title"),
+                                                Detail("into_kind")],
+            "“{title}” is a {kind} and “{into_title}” is {into_kind}. A book and an audiobook are different media, "
+            "so only two of the same kind can be merged."),
+    _reason("media_merged", {OUT.MEDIA}, [Detail("media_id", N), Detail("title"), Detail("into_id", N),
+                                          Detail("into_title")],
+            "“{title}” (media {media_id}) was merged into “{into_title}” (media {into_id}), so it can no longer be "
+            "changed or merged. Use “{into_title}”, or undo the merge."),
+    _reason("merge_not_merged", {OUT.MEDIA}, [Detail("media_id", N), Detail("title")],
+            "“{title}” (media {media_id}) has not been merged into another media, so there is nothing to undo."),
+    _reason("merge_undo_blocked", {OUT.MEDIA}, [Detail("title"), Detail("problem")],
+            "The merge of “{title}” cannot be undone yet: {problem}. Nothing was changed."),
     _reason("history_filter_invalid", {OUT.MEDIA}, [Detail("field"), Detail("problem")],
             "The History filter {field} {problem}."),
     _reason("folder_not_found", {OUT.ACCOUNT}, [Detail("path")],
