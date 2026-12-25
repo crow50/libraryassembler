@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from ..members.roles import Area, require
 from ..members.service import Acting
-from ..truth import trust
-from .schemas import TrustList, TrustOut
+from ..truth import nightly, trust
+from .schemas import TrustList, TrustOut, TruthRunOut
 
 
 def trust_list(session: Session, acting: Acting) -> TrustList:
@@ -17,4 +17,12 @@ def trust_list(session: Session, acting: Acting) -> TrustList:
         for row in trust.listing(session)])
 
 
-__all__ = ["trust_list"]
+def run_now(session: Session, acting: Acting) -> TruthRunOut:
+    """Run truth discovery now, as the member (or the command line) who asked."""
+    require(acting.role, Area.HOUSEHOLD_SETTINGS)
+    done = nightly.run(session, acting.actor, through=acting.through)
+    return TruthRunOut(scores=done.scores, media=done.media, changed=done.changed, waiting=done.waiting,
+                       disputed=done.disputed)
+
+
+__all__ = ["run_now", "trust_list"]
