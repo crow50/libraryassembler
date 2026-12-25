@@ -15,7 +15,7 @@ from ..api import truth as truth_api
 from ..api.schemas import (ArrivalOut, ArrivalPage, AuthorOut, AuthorQuery, HealthResponse, HistoryPage,
                            HistoryQuery, ItemOut, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut,
                            MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails, RefreshIn, RefreshOut,
-                           SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage, TrustList)
+                           SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage, TrustList, TruthRunOut)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -190,6 +190,14 @@ def get_history(query: HistoryQuery):
 def get_trust():
     """How far each source is trusted for each field: the nightly run's score, or the seed until one is computed."""
     return truth_api.trust_list(get_session(), web.acting())
+
+
+@bp.post("/truth-discovery/run")
+@spec.validate(resp=Response(HTTP_200=TruthRunOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails),
+               tags=["truth discovery"], force_resp_serialize=True, operation_id="runTruthDiscovery")
+def run_truth_discovery():
+    """Recompute every source's trust and choose every media's fields again, now (an admin's read-write key)."""
+    return truth_api.run_now(get_session(), web.acting())
 
 
 @bp.get("/openapi.json")

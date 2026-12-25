@@ -87,6 +87,28 @@ def reset_password_command(name: str):
     click.echo(f"{member.name}'s password is reset and they are signed out everywhere.")
 
 
+@cli.group("truth-discovery")
+def truth_discovery_group():
+    """Truth discovery: how far each metadata source is trusted, and the values chosen from them (ADR 0008)."""
+
+
+@truth_discovery_group.command("run")
+def truth_discovery_run_command():
+    """Recompute every source's trust across the library and choose every media's fields again, now.
+
+    The worker does this by itself once a day after 03:00; this is for after a lot of lookups, or to see what it does.
+    """
+    from .api import truth as truth_api
+    from .database import session_scope
+    from .members import Acting
+
+    app = create_app(_config())
+    with app.app_context(), session_scope(app) as session:
+        done = truth_api.run_now(session, Acting.command_line())
+    click.echo(f"Scored {done.scores} source fields and looked at {done.media} media: {done.changed} changed, "
+               f"{done.waiting} waiting, {done.disputed} disputed.")
+
+
 @cli.command("backup")
 @click.argument("destination", type=click.Path(file_okay=False))
 def backup_command(destination: str):

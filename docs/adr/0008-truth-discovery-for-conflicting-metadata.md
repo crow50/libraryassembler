@@ -28,7 +28,7 @@ When metadata sources disagree on a field, the library chooses the value by **tr
 
 - The scheduler gains a nightly trust job; it reads every stored provider record, so superseded records being kept (#26) matters. They are: ADR 0003's amendment keeps every extracted record forever and never a raw body.
 - The thresholds (iterations, the "close contest" margin, per-field similarity) are spec values and need tuning against a real library.
-- A fresh library with few books learns little; the seeded order carries it until there is evidence.
+- A fresh library with few books learns little; the seeded order carries it until there is evidence. Concretely (#180): TruthFinder's learned scores are put back at the level of the seeds, so only the differences between sources are learned, and each score is then blended with its seed as if the seed were `PRIOR_WEIGHT` (10, PROPOSED) extra claims. With 30 books of evidence a provider that disagrees with the files and the other provider has fallen below one that agrees, whatever order they were seeded in; with two books nothing has moved.
 - The media page and the "where did this come from" view (#48) show disputed fields and why a value won.
 - A winner that would rename filed copies is recorded as not applied, and the media keeps its value, until the bulk preview exists to apply it (slice 11). A member's edit, and a value a member took back with Undo, are never chosen over.
 - Disputed is stored when a value is chosen, so retuning the close-contest margin takes effect at the next lookup or nightly run, not at once.

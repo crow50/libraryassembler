@@ -302,3 +302,13 @@ class TrustOut(BaseModel):
 
 class TrustList(BaseModel):
     items: list[TrustOut]
+
+
+class TruthRunOut(BaseModel):
+    """What a truth discovery run covered."""
+
+    scores: int = Field(description="Source and field pairs whose trust was recomputed")
+    media: int = Field(description="Media with a claim that were chosen again")
+    changed: int = Field(description="Fields whose chosen value changed")
+    waiting: int = Field(description="Chosen titles and authors waiting because copies are filed under the old name")
+    disputed: int = Field(description="Fields chosen in a close contest")
