@@ -518,8 +518,8 @@ def test_the_same_association_is_not_recorded_twice(session):
     session.rollback()
 
 
-@pytest.mark.parametrize("kind", ["claim", "trust_score", "moment"])
-def test_an_entity_kind_outside_the_set_is_refused_until_the_adrs_are_reconciled(kind):
+@pytest.mark.parametrize("kind", ["claim", "moment"])  # a claim is a field of a kept record, not an entity (#167)
+def test_an_entity_kind_outside_the_set_is_refused(kind):
     with pytest.raises(ValueError, match="closed"):
         Entity(kind=kind, created_at=NOW)
 
@@ -604,4 +604,4 @@ def test_the_vocabulary_names_match_the_adrs():
     assert {kind.value for kind in AgentKind} == {"member", "library", "service", "api_key"}
     assert {way.value for way in Through} >= {"web", "api", "mcp", "cli"}
     assert {kind.value for kind in EntityKind} == {
-        "media", "series", "copy", "part", "field_value", "release", "setting", "member", "api_key"}
+        "media", "series", "copy", "part", "field_value", "trust_score", "release", "setting", "member", "api_key"}

@@ -11,10 +11,11 @@ from ..api import history as history_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
 from ..api import series as series_api
+from ..api import truth as truth_api
 from ..api.schemas import (ArrivalOut, ArrivalPage, AuthorOut, AuthorQuery, HealthResponse, HistoryPage,
                            HistoryQuery, ItemOut, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut,
                            MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails, RefreshIn, RefreshOut,
-                           SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage)
+                           SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage, TrustList)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -181,6 +182,14 @@ def get_author(query: AuthorQuery):
 def get_history(query: HistoryQuery):
     """Everything that happened, newest first, filtered by member, kind of event and date (an admin's key only)."""
     return history_api.listing(get_session(), web.acting(), query)
+
+
+@bp.get("/truth-discovery/trust")
+@spec.validate(resp=Response(HTTP_200=TrustList, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails),
+               tags=["truth discovery"], force_resp_serialize=True, operation_id="getTrust")
+def get_trust():
+    """How far each source is trusted for each field: the nightly run's score, or the seed until one is computed."""
+    return truth_api.trust_list(get_session(), web.acting())
 
 
 @bp.get("/openapi.json")

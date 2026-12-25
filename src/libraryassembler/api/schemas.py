@@ -285,3 +285,18 @@ class HistoryItemOut(BaseModel):
 
 class HistoryPage(Page[HistoryItemOut]):
     """One page of the log, newest first."""
+
+
+class TrustOut(BaseModel):
+    """How far one source is believed for one field (ADR 0008)."""
+
+    source: str = Field(description="A metadata provider, Embedded file metadata or Calibre record")
+    field: str = Field(description="title, authors, narrators, publisher, year or runtime_seconds")
+    trust: float = Field(description="Between 0 and 1: the nightly run's score, or the seed until one was computed")
+    seed: float = Field(description="The starting value from the spec")
+    claims: int = Field(description="How many facts the score rests on; 0 while it is still the seed")
+    computed_at: str | None = Field(description="When the run that computed it recorded it; null while it is the seed")
+
+
+class TrustList(BaseModel):
+    items: list[TrustOut]

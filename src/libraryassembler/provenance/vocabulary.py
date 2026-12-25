@@ -80,8 +80,9 @@ class AssociationRole(StrEnum):
 class EntityKind(StrEnum):
     """What a recorded thing is (PROV entities), from ADR 0003.
 
-    ADR 0008 adds a provider's claim, a trust score and a chosen value; they are not here until ADR 0003 and ADR 0008
-    are reconciled (see AGENTS.md, Gaps found). They need no migration: add them to this set.
+    A provider's claim is not an entity: it is a field of a kept extracted record (ADR 0003's amendment). A trust score
+    is one, and a chosen value is a ``field_value`` that names the records that supported it. New kinds need no
+    migration: add them to this set.
     """
 
     MEDIA = "media"
@@ -89,6 +90,7 @@ class EntityKind(StrEnum):
     PART = "part"  # identified by content hash
     SERIES = "series"
     FIELD_VALUE = "field_value"  # one field of one media, versioned; superseded values are kept
+    TRUST_SCORE = "trust_score"  # a source's reliability for one field, one per run, derived from the run before
     RELEASE = "release"  # a snapshot of an indexer's candidate when it was seen
     SETTING = "setting"
     MEMBER = "member"  # a household member as they were then (name and role); each change is a new version
