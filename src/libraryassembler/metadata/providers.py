@@ -81,8 +81,8 @@ class Provider(Protocol):
     def lookup_asin(self, asin: str) -> Record | None:
         """The record for this ASIN, or ``None`` if the service does not know it (or does not take ASINs)."""
 
-    def search(self, title: str, authors: str = "") -> Sequence[Record]:
-        """The books that match, best first."""
+    def search(self, title: str = "", authors: str = "") -> Sequence[Record]:
+        """The books that match a title, an author or both (at least one is given), best first."""
 
 
 __all__ = ["Provider", "ProviderUnavailable", "Record"]

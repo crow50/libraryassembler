@@ -2,7 +2,7 @@
 {% block title %}{{ app_name }} — Find{% endblock %}
 {% block content %}
 <h1>Find a book</h1>
-<p>Look a book up by ISBN or a title and author (Open Library), or an audiobook by its ASIN (Audnexus), then choose the one you mean. Nothing is added until you
+<p>Look a book up by ISBN, or by title, author or both (Open Library), or an audiobook by its ASIN (Audnexus), then choose the one you mean. Nothing is added until you
 choose.</p>
 {% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
 <form method="get" action="{{ request.script_root }}/find">

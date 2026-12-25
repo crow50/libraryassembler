@@ -381,7 +381,7 @@ _REASONS = [
             "The series ids given point at two different series, “{first}” and “{second}”. Give one, or merge the "
             "series first."),
     _reason("lookup_empty", {OUT.MEDIA}, [],
-            "Give an ISBN, or a title, to look up."),
+            "Give an ISBN, a title or an author to look up."),
     _reason("media_no_isbn", {OUT.MEDIA}, [Detail("title")],
             "“{title}” has no ISBN or ASIN, so there is nothing to look it up by. Add one to it, or find it by title."),
     _reason("metadata_providers_off", {OUT.MEDIA}, [],

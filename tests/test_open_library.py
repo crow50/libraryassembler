@@ -634,3 +634,51 @@ def test_the_pages_have_no_script_and_the_forms_have_tokens(browser):
     for path in ("/find", f"/find?isbn={ISBN}"):
         html_text = client.get(path).get_data(as_text=True)
         assert html_text.count("<script") == 1 and html_text.count('method="post"') == html_text.count("csrf_token")
+
+
+# --- searching by author alone (#194) ------------------------------------------------------------------------------
+
+
+def test_an_author_alone_is_searched_as_an_author_and_sends_no_title():
+    provider, asked = ol({"/search.json": {"docs": [{"key": "/works/OL1W", "title": "Leviathan Wakes",
+                                                    "author_name": ["James S. A. Corey"]}]}})
+
+    records = provider.search("", " James Corey ")
+
+    assert [record.title for record in records] == ["Leviathan Wakes"] and len(asked) == 1
+    assert "author=James+Corey" in asked[0] and "title=" not in asked[0].replace("subtitle", "")
+
+
+def test_a_name_typed_as_a_title_that_finds_nothing_is_tried_as_a_general_query():
+    provider, asked = ol({"/search.json?title": {"docs": []},
+                          "/search.json?q": {"docs": [{"key": "/works/OL1W", "title": "Leviathan Wakes"}]}})
+
+    records = provider.search("James Corey")
+
+    assert [record.title for record in records] == ["Leviathan Wakes"] and len(asked) == 2
+    assert "q=James+Corey" in asked[1]
+
+
+def test_a_title_and_author_that_find_nothing_are_not_widened():
+    provider, asked = ol({"/search.json": {"docs": []}})
+
+    assert provider.search("zzzz", "nobody") == [] and len(asked) == 1
+
+
+def test_find_and_the_lookup_endpoint_take_an_author_alone(library, fake):
+    _, session = library
+
+    found = service.find(session, SAM, authors="Sanderson")
+
+    assert [record.title for record in found.records] == ["The Way of Kings"]
+    assert fake.calls == [("search", "", "Sanderson")]
+    with refused("lookup_empty"):
+        service.find(session, SAM)
+
+
+def test_the_find_page_and_the_api_answer_an_author_typed_alone(browser):
+    app, client, fake = browser
+
+    found = page(client.get("/find?authors=sanderson"))
+
+    assert "1 found" in found and "The Way of Kings" in found and 'value="sanderson"' in found

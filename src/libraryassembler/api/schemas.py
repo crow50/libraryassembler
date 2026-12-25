@@ -187,7 +187,7 @@ class SeriesLinkOut(BaseModel):
 
 
 class LookupQuery(BaseModel):
-    """What to look up: an ISBN, or a title with optional authors."""
+    """What to look up: an ISBN, an ASIN, or a title, an author or both."""
 
     isbn: str | None = Field(default=None, description="An ISBN-10 or ISBN-13")
     asin: str | None = Field(default=None, description="An audiobook's ASIN, answered by Audnexus")
