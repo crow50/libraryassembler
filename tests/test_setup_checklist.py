@@ -424,3 +424,33 @@ def test_the_api_would_say_the_same_thing_as_problem_details(house):
 
     assert refusal.detail == ("Audiobooks are not set up yet: they have no root folder. An admin can set one under "
                               "Settings, Library.")
+
+
+def test_the_summary_counts_what_is_left_not_everything_listed(ready_app, add_member, sign_in, tmp_path):
+    """#169: after the roots are set, the header said "7 items left" with two of them done."""
+    import re
+
+    from libraryassembler.database import session_scope
+    from libraryassembler.members import Acting
+    from libraryassembler.settings import service as settings
+
+    add_member(ready_app, "Ana", role="admin")
+    ana = ready_app.test_client()
+    sign_in(ana, "Ana")
+
+    def summary() -> str:
+        page = ana.get("/").get_data(as_text=True)
+        return re.search(r"<summary>(.*?)</summary>", page, re.S).group(1)
+
+    before = summary()
+    for name in ("books", "audio"):
+        (tmp_path / name).mkdir()
+    with ready_app.app_context(), session_scope(ready_app) as session:
+        settings.change(session, Acting.command_line(), {"books_root": str(tmp_path / "books"),
+                                                         "audiobooks_root": str(tmp_path / "audio")})
+    after = summary()
+
+    first, second = (int(re.search(r"(\d+) items? left", text).group(1)) for text in (before, after))
+    assert second == first - 1  # the one item that Library roots was
+    done = lambda text: int(re.search(r"\((\d+) of \d+ done\)", text).group(1))  # noqa: E731
+    assert (done(before), done(after)) == (done(before), done(before) + 1)
