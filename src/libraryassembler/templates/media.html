@@ -41,7 +41,13 @@
 
 <h2>Identifiers</h2>
 {% if media.identifiers %}
-<ul>{% for identifier in media.identifiers %}<li>{{ identifier.scheme|upper }} <code>{{ identifier.value }}</code></li>{% endfor %}</ul>
+{% set shown = 5 %}
+<ul>{% for identifier in media.identifiers[:shown] %}<li>{{ identifier.scheme|upper }} <code>{{ identifier.value }}</code></li>{% endfor %}</ul>
+{% if media.identifiers|length > shown %}
+<details class="more-identifiers"><summary>and {{ media.identifiers|length - shown }} more</summary>
+  <ul>{% for identifier in media.identifiers[shown:] %}<li>{{ identifier.scheme|upper }} <code>{{ identifier.value }}</code></li>{% endfor %}</ul>
+</details>
+{% endif %}
 {% else %}<p>None yet.</p>{% endif %}
 <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/identifiers">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

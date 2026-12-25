@@ -191,5 +191,43 @@ def add_identifier(session: Session, acting: Acting, media_id: int, scheme: str,
     return media
 
 
-__all__ = ["MediaPage", "add_identifier", "clean_authors", "clean_kind", "clean_title", "create_media",
-           "find_by_identifier", "get", "identifier_pairs", "list_media"]
+def add_identifiers(session: Session, acting: Acting, media_id: int,
+                    pairs: Iterable[tuple[str, str]]) -> tuple[Media, list[tuple[str, str]]]:
+    """Name a media several more ways at once, as **one** event in History (a provider can list dozens of ISBNs).
+
+    Returns the media and the identifiers that were added. One that is not valid, that the media already has, or that
+    another media holds is skipped, not refused: this is for what a provider volunteered, not for what a member typed.
+    """
+    media = get(session, media_id)
+    have = {(item.scheme, item.value) for item in media.identifiers}
+    added: list[tuple[str, str]] = []
+    for scheme, value in pairs:
+        try:
+            pair = identifiers.normalise(scheme, value)
+        except Refusal:
+            continue
+        if pair in have or pair in added or session.scalar(
+                select(Media).join(Identifier).where(Identifier.scheme == pair[0],
+                                                     Identifier.value == pair[1])):
+            continue
+        added.append(pair)
+    if not added:
+        return media, []
+    previous = history.latest_value(session, media.id, "identifiers")
+    now = _now()
+    for scheme, value in added:
+        session.add(Identifier(media_id=media.id, scheme=scheme, value=value, created_at=now))
+    session.flush()
+    session.refresh(media)
+    recording.record(
+        session, ActivityKind.IDENTIFIER_ADDED, acting.actor, through=acting.through,
+        outcome=ActivityOutcome.SUCCEEDED, used=[previous] if previous else [],
+        generated=[NewEntity(EntityKind.FIELD_VALUE, subject_id=f"media:{media.id}",
+                             attributes={"field": "identifiers", "value": _identifier_values(media),
+                                         "added": [f"{scheme}:{value}" for scheme, value in added]},
+                             derived_from=[previous] if previous else [])])
+    return media, added
+
+
+__all__ = ["MediaPage", "add_identifier", "add_identifiers", "clean_authors", "clean_kind", "clean_title",
+           "create_media", "find_by_identifier", "get", "identifier_pairs", "list_media"]

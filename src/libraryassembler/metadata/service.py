@@ -165,11 +165,8 @@ def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: b
         else:
             fields.apply_provider_value(session, media.id, name, value, provider)
             result.applied.append(name)
-    for scheme, value in record.identifiers:
-        try:
-            media_service.add_identifier(session, acting, media.id, scheme, value)
-        except Refusal:
-            continue  # another media holds it, or the provider's form of it is not one the library takes
+    # Everything the provider lists (Open Library gives every edition's ISBN) goes in as one event.
+    media_service.add_identifiers(session, acting, media.id, record.identifiers)
     if record.series and not media.series_memberships:  # a provider never changes a series a member has chosen
         try:
             series_service.link(session, acting, media.id, record.series, audnexus_asin=record.series_asin,

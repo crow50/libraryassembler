@@ -416,3 +416,45 @@ def test_the_media_routes_are_in_the_openapi_document(house):
 
     assert set(document["paths"]["/api/v1/media"]) == {"get", "post"}
     assert "get" in document["paths"]["/api/v1/media/{media_id}"]
+
+
+# --- #171: a provider can volunteer dozens of identifiers; that is one event, and the page folds them ----------------
+
+
+def test_several_identifiers_added_at_once_are_one_history_event_naming_them(db_session):
+    media = media_service.create_media(db_session, SAM, kind="book", title="Dune",
+                                       identifier_pairs=[("isbn", "9780306406157")])
+    other = media_service.create_media(db_session, SAM, kind="audiobook", title="Other",
+                                       identifier_pairs=[("asin", "B002V0QK4C")])
+
+    def isbn(n: int) -> str:  # a valid ISBN-13 for each number: 978 + 9 digits + the check digit
+        body = f"978{n:09d}"
+        check = (10 - sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(body)) % 10) % 10
+        return body + str(check)
+
+    pairs = [("isbn", isbn(n)) for n in range(1, 41)] + [
+        ("isbn", "0306406152"), ("asin", "b002v0qk4c"), ("isbn", "12345"), ("openlibrary", "OL1W"),
+        ("isbn", "9780306406157")]
+
+    before = len([i for i in history.media_history(db_session, media.id).items
+                  if i.kind == ActivityKind.IDENTIFIER_ADDED.value])
+    _, added = media_service.add_identifiers(db_session, SAM, media.id, pairs)
+
+    after = [i for i in history.media_history(db_session, media.id).items
+             if i.kind == ActivityKind.IDENTIFIER_ADDED.value]
+    assert len(added) == 41 and ("openlibrary", "OL1W") in added and ("isbn", "9780306406157") not in added
+    assert ("asin", "B002V0QK4C") not in added  # another media holds it: skipped, not refused
+    assert len(after) == before + 1  # one event, however many were added
+    assert other.identifiers[0].value == "B002V0QK4C"
+    value = history.field_origin(db_session, media.id, "identifiers").current.value
+    assert len(value) == 1 + len(added)
+
+
+def test_adding_nothing_new_records_nothing(db_session):
+    media = media_service.create_media(db_session, SAM, kind="book", title="Dune",
+                                       identifier_pairs=[("isbn", "9780306406157")])
+    events = db_session.scalar(select(func.count(Activity.id)))
+
+    _, added = media_service.add_identifiers(db_session, SAM, media.id, [("isbn", "0-306-40615-2"), ("isbn", "x")])
+
+    assert added == [] and db_session.scalar(select(func.count(Activity.id))) == events

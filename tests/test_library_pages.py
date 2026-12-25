@@ -361,3 +361,20 @@ def test_a_title_with_markup_is_shown_as_text(house, csrf_token):
     for path in ("/", f"/media/{made}", f"/media/{made}/edit", "/?q=script"):
         raw = sam.get(path).get_data(as_text=True)
         assert "<script>alert(1)" not in raw and "<b>Eve</b>" not in raw, path
+
+
+def test_a_media_with_many_identifiers_shows_the_first_few_and_folds_the_rest(house, csrf_token):
+    """#171: about 70 ISBNs from Open Library made the media page a wall of text."""
+    app, browsers = house
+    sam = browsers["Sam"]
+    made = media_id(add_book(sam, csrf_token))
+    with app.app_context(), session_scope(app) as session:
+        media_service.add_identifiers(session, SAM, made, [("openlibrary", f"OL{n}W") for n in range(1, 31)])
+
+    page = text(sam.get(f"/media/{made}"))
+
+    assert page.count("<code>") == 30 and "and 25 more" in page
+    assert page.index("and 25 more") < page.index("OL30W") and page.index("OL5W") < page.index("and 25 more")
+    assert '<details class="more-identifiers">' in page
+    few = text(sam.get(f"/media/{media_id(add_book(sam, csrf_token, title='Other'))}"))
+    assert "more</summary>" not in few
