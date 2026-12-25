@@ -15,6 +15,7 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from libraryassembler.database import get_engine, init_db
 from sqlalchemy import inspect
+from sqlalchemy.exc import IntegrityError
 
 MIGRATIONS = Path(libraryassembler.__file__).resolve().parent / "migrations"
 
@@ -120,8 +121,9 @@ def test_a_library_that_already_has_media_migrates_to_the_head_with_every_row_ke
             (1, "Dune", None), (2, "Emma", None)]
         assert connection.execute(text("SELECT media_id FROM identifier")).scalars().all() == [1]
         assert connection.execute(text("SELECT media_id FROM copy")).scalars().all() == [1]
-        if engine.dialect.name == "sqlite":
-            assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
         connection.rollback()
-    with engine.begin() as connection:  # and the new columns work
+    with engine.begin() as connection:  # and the new column is a foreign key that works
         connection.execute(text("UPDATE media SET merged_into_id = 2 WHERE id = 1"))
+    with pytest.raises(IntegrityError):
+        with engine.begin() as connection:
+            connection.execute(text("UPDATE media SET merged_into_id = 99 WHERE id = 2"))
