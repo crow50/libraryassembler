@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import html
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 from libraryassembler.api.schemas import PageParams
@@ -75,7 +75,7 @@ def test_the_filters_narrow_the_log_and_combine(house):
         sams = history.log(session, history.parse_filters({"member": str(ids["Sam"])}))
         added = history.log(session, history.parse_filters({"kind": "media_added"}))
         both = history.log(session, history.parse_filters({"kind": "media_added", "member": str(ids["Ana"])}))
-        today = date.today().isoformat()
+        today = datetime.now(timezone.utc).date().isoformat()  # the log is in UTC, so is the filter
         in_range = history.log(session, history.parse_filters({"since": today, "until": today}))
         past = history.log(session, history.parse_filters({"until": "2020-01-01"}))
         future = history.log(session, history.parse_filters({"since": "2999-01-01"}))
