@@ -7,12 +7,14 @@ from ..library import authors, fields
 from ..library import media as service
 from ..library.models import Media
 from ..members.service import Acting
-from .schemas import (AuthorOut, CopyOut, IdentifierOut, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch,
-                      MediaSeriesOut)
+from ..truth import chosen as chosen_values
+from .schemas import (AlternativeOut, AuthorOut, ChosenOut, CopyOut, IdentifierOut, MediaIn, MediaListQuery, MediaOut,
+                      MediaPage, MediaPatch, MediaSeriesOut)
 
 
-def render(media: Media) -> MediaOut:
-    return MediaOut(
+def render(media: Media, session: Session | None = None) -> MediaOut:
+    """A media as the API says it. With a session the answer also says what truth discovery chose (one media only)."""
+    out = MediaOut(
         id=media.id, kind=media.kind, title=media.title, authors=media.author_names, description=media.description,
         wanted=media.wanted, unverified=media.unverified, held=bool(media.copies),
         identifiers=[IdentifierOut(scheme=item.scheme, value=item.value) for item in media.identifiers],
@@ -20,6 +22,16 @@ def render(media: Media) -> MediaOut:
         series=[MediaSeriesOut(series_id=entry.series_id, name=entry.series.name, position=entry.position,
                                position_end=entry.position_end, primary=entry.is_primary)
                 for entry in media.series_memberships])
+    if session is not None:
+        out.chosen = [ChosenOut(field=item.field, value=item.value, sources=list(item.sources),
+                                supported_by=list(item.supported_by), disputed=item.disputed,
+                                runner_up=_alternative(item.runner_up), waiting=_alternative(item.waiting))
+                      for item in chosen_values.all_of(session, media.id)]
+    return out
+
+
+def _alternative(found) -> AlternativeOut | None:
+    return AlternativeOut(value=found.value, sources=list(found.sources)) if found else None
 
 
 def listing(session: Session, query: MediaListQuery) -> MediaPage:
@@ -28,14 +40,15 @@ def listing(session: Session, query: MediaListQuery) -> MediaPage:
 
 
 def one(session: Session, media_id: int) -> MediaOut:
-    return render(service.get(session, media_id))
+    """One media with what truth discovery chose for its fields."""
+    return render(service.get(session, media_id), session)
 
 
 def create(session: Session, acting: Acting, body: MediaIn) -> MediaOut:
     media = service.create_media(
         session, acting, kind=body.kind, title=body.title, authors=body.authors, description=body.description,
         identifier_pairs=[(item.scheme, item.value) for item in body.identifiers], wanted=body.wanted)
-    return render(media)
+    return render(media, session)
 
 
 def author(session: Session, name: str) -> AuthorOut:
@@ -45,11 +58,11 @@ def author(session: Session, name: str) -> AuthorOut:
 
 def patch(session: Session, acting: Acting, media_id: int, body: MediaPatch) -> MediaOut:
     """Change the fields the body names. A field the body leaves out is not touched, and null is a value."""
-    return render(fields.edit(session, acting, media_id, body.model_dump(exclude_unset=True)))
+    return render(fields.edit(session, acting, media_id, body.model_dump(exclude_unset=True)), session)
 
 
 def revert(session: Session, acting: Acting, media_id: int, field: str) -> MediaOut:
-    return render(fields.revert(session, acting, media_id, field))
+    return render(fields.revert(session, acting, media_id, field), session)
 
 
 __all__ = ["author", "create", "patch", "revert", "listing", "one", "render"]

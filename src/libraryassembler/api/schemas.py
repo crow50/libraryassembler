@@ -111,6 +111,24 @@ class MediaListQuery(PageParams):
     kind: str | None = Field(default=None, description="Only this kind: book or audiobook")
 
 
+class AlternativeOut(BaseModel):
+    value: Any = Field(description="What the sources said: text, a list of names or a number")
+    sources: list[str]
+
+
+class ChosenOut(BaseModel):
+    """What truth discovery decided for one field of a media, and why (ADR 0008)."""
+
+    field: str = Field(description="title, authors, description, narrators, publisher, year or runtime_seconds")
+    value: Any = Field(description="The chosen value now in force; null when only a waiting value exists")
+    sources: list[str] = Field(description="The sources that supported it")
+    supported_by: list[str] = Field(description="The records it was read from: provider_record:<id> or item:<id>")
+    disputed: bool = Field(description="A close contest: the runner-up is in runner_up")
+    runner_up: AlternativeOut | None
+    waiting: AlternativeOut | None = Field(description="A winner not applied because the copies are filed under the "
+                                                       "current title or authors")
+
+
 class MediaOut(BaseModel):
     id: int
     kind: str
@@ -123,6 +141,8 @@ class MediaOut(BaseModel):
     identifiers: list[IdentifierOut]
     copies: list[CopyOut]
     series: list[MediaSeriesOut]
+    chosen: list[ChosenOut] | None = Field(default=None, description="What truth discovery chose for the media's "
+                                           "fields, with its support; only in the answer for one media, null in lists")
 
 
 class MediaPage(Page[MediaOut]):

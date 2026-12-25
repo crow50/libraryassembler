@@ -26,6 +26,31 @@
     {% elif field.name == "wanted" %}{{ "yes" if field.value else "no" }}
     {% else %}{{ field.value or "(none)" }}{% endif %}
     {% if field.origin %}<br><small>{{ field.origin }}</small>{% endif %}
+    {% set choice = view.chosen.get(field.name) %}
+    {% if choice %}
+    {% if choice.why %}<br><small class="why">{{ choice.why }}</small>{% endif %}
+    {% if choice.disputed and choice.alternative %}
+    <div class="disputed" role="note">
+      <strong>Disputed.</strong> The sources that have a say are about equally trusted, so this was a close call.
+      {{ choice.alternative.sources }} said “{{ choice.alternative.text }}”.
+      <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/fields/{{ field.name }}/use">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="value" value="{{ choice.alternative.form_value }}">
+        <button type="submit">Use “{{ choice.alternative.text|truncate(40) }}” instead</button>
+      </form>
+    </div>
+    {% endif %}
+    {% if choice.waiting %}
+    <div class="disputed" role="note">
+      <strong>A different {{ field.label|lower }} is waiting.</strong> {{ choice.waiting_text }}
+      <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/fields/{{ field.name }}/use">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="value" value="{{ choice.waiting.form_value }}">
+        <button type="submit">Use “{{ choice.waiting.text|truncate(40) }}”</button>
+      </form>
+    </div>
+    {% endif %}
+    {% endif %}
     {% if field.can_revert %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/fields/{{ field.name }}/revert">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -38,6 +63,18 @@
   </dd>
   {% endfor %}
 </dl>
+
+{% if view.also %}
+<h2>Also reported</h2>
+<dl class="fields">
+  {% for item in view.also %}
+  <dt>{{ item.label }}</dt>
+  <dd>{{ item.text }}<br><small class="why">{{ item.why }}</small>
+    {% if item.disputed and item.alternative %}<div class="disputed" role="note"><strong>Disputed.</strong> {{ item.alternative.sources }} said “{{ item.alternative.text }}”. Nobody can edit this by hand yet.</div>{% endif %}
+  </dd>
+  {% endfor %}
+</dl>
+{% endif %}
 
 <h2>Identifiers</h2>
 {% if media.identifiers %}

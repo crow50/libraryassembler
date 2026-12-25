@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..api.schemas import PageParams
 from ..provenance.history import HistoryItem, ValueStep, field_origin, media_history
+from ..truth import chosen as chosen_values
 from . import media as media_service
 from .models import Media, SeriesMembership
 
@@ -61,8 +62,40 @@ class HistoryLine:
 
 
 @dataclass(frozen=True, slots=True)
+class Alternative:
+    """A value another source claimed, or the one that waits, with what a "Use this" button posts."""
+
+    text: str
+    sources: str
+    form_value: str
+
+
+@dataclass(frozen=True, slots=True)
+class ChosenView:
+    """What truth discovery decided about a field, in words (#181, ADR 0008)."""
+
+    field: str
+    label: str
+    #: The value in force, for fields that have no column of their own.
+    text: str
+    why: str
+    disputed: bool
+    #: The runner-up of a close contest: a member may pick it, which is their edit.
+    alternative: Alternative | None
+    #: A winner not applied because the copies are filed under the current name.
+    waiting: Alternative | None
+    waiting_text: str
+    #: The field is a column a member can set (the others are only reported).
+    can_use: bool
+
+
+@dataclass(frozen=True, slots=True)
 class Detail:
     media: Media
+    #: What was chosen, by field name; only fields the library has chosen or has a winner waiting for.
+    chosen: dict[str, ChosenView]
+    #: The chosen fields that have no column of their own: narrators, publisher, year, length.
+    also: list[ChosenView]
     fields: list[FieldView]
     series: list[SeriesMembership]
     history: list[HistoryLine]
@@ -93,12 +126,29 @@ def _line(item: HistoryItem) -> HistoryLine:
                        item.outcome, item.reason)
 
 
+def _alternative(name: str, found: chosen_values.Alternative | None) -> Alternative | None:
+    if found is None:
+        return None
+    return Alternative(chosen_values.shown(name, found.value), ", ".join(found.sources),
+                       chosen_values.form_value(name, found.value))
+
+
+def _view(item: chosen_values.Chosen) -> ChosenView:
+    return ChosenView(item.field, item.label, chosen_values.shown(item.field, item.value), chosen_values.why(item),
+                      item.disputed, _alternative(item.field, item.runner_up) if item.disputed else None,
+                      _alternative(item.field, item.waiting), chosen_values.waiting_text(item) if item.waiting else "",
+                      item.field in chosen_values.EDITABLE)
+
+
 def detail(session: Session, media_id: int) -> Detail:
     """Everything the media page needs. Refuses with ``media_not_found`` when there is no such media."""
     media = media_service.get(session, media_id)
     page = media_history(session, media.id, PageParams(limit=HISTORY_LIMIT))
     ordered = sorted(media.series_memberships, key=lambda entry: (not entry.is_primary, entry.series.name.casefold()))
-    return Detail(media, [_field(session, media, name) for name in ("title", "authors", "description", "wanted")],
+    views = [_view(item) for item in chosen_values.all_of(session, media.id)]
+    return Detail(media, {view.field: view for view in views},
+                  [view for view in views if view.field in chosen_values.HELD_ALONE and view.text != "(none)"],
+                  [_field(session, media, name) for name in ("title", "authors", "description", "wanted")],
                   ordered, [_line(item) for item in page.items], page.next_cursor is not None)
 
 
@@ -107,4 +157,5 @@ def form_values(media: Media) -> dict[str, str]:
     return {"title": media.title, "authors": "\n".join(media.author_names), "description": media.description or ""}
 
 
-__all__ = ["Detail", "FieldView", "HISTORY_LIMIT", "HistoryLine", "detail", "form_values", "origin_text"]
+__all__ = ["Alternative", "ChosenView", "Detail", "FieldView", "HISTORY_LIMIT", "HistoryLine", "detail", "form_values",
+           "origin_text"]
