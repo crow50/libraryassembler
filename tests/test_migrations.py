@@ -105,8 +105,8 @@ def test_a_library_that_already_has_media_migrates_to_the_head_with_every_row_ke
     with engine.begin() as connection:
         connection.execute(text(
             "INSERT INTO media (id, kind, title, title_key, authors, wanted, unverified, created_at) "
-            "VALUES (1, 'book', 'Dune', 'dune', 'Frank Herbert', 0, 1, '2026-12-25 10:00:00+00:00'), "
-            "(2, 'book', 'Emma', 'emma', 'Jane Austen', 0, 1, '2026-12-25 10:00:00+00:00')"))
+            "VALUES (1, 'book', 'Dune', 'dune', 'Frank Herbert', FALSE, TRUE, '2026-12-25 10:00:00+00:00'), "
+            "(2, 'book', 'Emma', 'emma', 'Jane Austen', FALSE, TRUE, '2026-12-25 10:00:00+00:00')"))
         connection.execute(text(
             "INSERT INTO identifier (media_id, scheme, value, created_at) "
             "VALUES (1, 'asin', 'B000000001', '2026-12-25 10:00:00+00:00')"))
