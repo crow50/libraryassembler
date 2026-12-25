@@ -459,3 +459,54 @@ def test_the_arrivals_api_lists_and_reads_with_items_files_hashes_and_reasons(ho
     assert app.test_client().get("/api/v1/arrivals").status_code == 401
     paths = app.test_client().get("/api/v1/openapi.json").get_json()["paths"]
     assert {"/api/v1/arrivals", "/api/v1/arrivals/{arrival_id}"} <= set(paths)
+
+
+# --- upload through the API (#187) ------------------------------------------------------------------------------------
+
+
+def test_an_upload_through_the_api_is_identified_and_filed_and_needs_a_read_write_key(house, csrf_token):
+    from test_identification import epub
+
+    app, browser, read_only, tmp = house
+    token = csrf_token(browser, "/account")
+    browser.post("/account/keys", data={"csrf_token": token, "label": "writer", "scope": "read_write",
+                                        "expiry": "never"})
+    writer = KEY_SHAPE.findall(browser.get("/account").get_data(as_text=True))[-1]
+
+    def upload(key, kind="book", files=None):
+        data = {"kind": kind, "files": [(io.BytesIO(body), name) for name, body in (files or {
+            "kings.epub": epub("The Way of Kings", ("Brandon Sanderson",))}).items()]}
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        return app.test_client().post("/api/v1/arrivals", data=data, headers=headers,
+                                      content_type="multipart/form-data")
+
+    done = upload(writer)
+
+    assert done.status_code == 201, done.get_data(as_text=True)
+    [item] = done.get_json()["items"]
+    assert (item["state"], item["format"], item["kind"]) == ("organized", "epub", "book") and item["copy_id"]
+    assert (tmp / "books" / "Brandon Sanderson" / "The Way of Kings").is_dir()
+    assert app.test_client().get(f"/api/v1/arrivals/{done.get_json()['id']}",
+                                 headers={"Authorization": f"Bearer {writer}"}).get_json()["complete"] is True
+    assert upload(read_only).status_code == 403 and upload(None).status_code == 401
+
+
+def test_an_upload_through_the_api_that_cannot_be_taken_says_why(house, csrf_token):
+    app, browser, read_only, tmp = house
+    token = csrf_token(browser, "/account")
+    browser.post("/account/keys", data={"csrf_token": token, "label": "writer", "scope": "read_write",
+                                        "expiry": "never"})
+    writer = KEY_SHAPE.findall(browser.get("/account").get_data(as_text=True))[-1]
+    headers = {"Authorization": f"Bearer {writer}"}
+
+    nothing = app.test_client().post("/api/v1/arrivals", data={"kind": "book"}, headers=headers,
+                                     content_type="multipart/form-data")
+    odd = app.test_client().post("/api/v1/arrivals", headers=headers, content_type="multipart/form-data",
+                                 data={"kind": "book", "files": [(io.BytesIO(b"x"), "notes.docx")]})
+    wrong = app.test_client().post("/api/v1/arrivals", headers=headers, content_type="multipart/form-data",
+                                   data={"kind": "comic", "files": [(io.BytesIO(b"x"), "a.epub")]})
+
+    assert nothing.status_code == 400 and nothing.get_json()["reason"] == "upload_nothing"
+    assert odd.get_json()["reason"] == "upload_format_not_listed"
+    assert wrong.status_code in (400, 422) and wrong.get_json()["reason"]
+    assert "post" in app.test_client().get("/api/v1/openapi.json").get_json()["paths"]["/api/v1/arrivals"]
