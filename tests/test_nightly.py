@@ -124,7 +124,8 @@ def test_a_winner_can_flip_when_trust_moves(session):
     contested = made(session, 99, title="Seeded Winner")
     put(session, "Audnexus", contested, title="Audnexus Title")
     put(session, "Open Library", contested, title="Open Library Title")
-    assert chooser.choose_media(session, contested.id)[0].status == chooser.APPLIED
+    before = NOON - timedelta(hours=1)  # the run's time is NOON, so the first choice must be earlier than it
+    assert chooser.choose_media(session, contested.id, now=before)[0].status == chooser.APPLIED
     assert contested.title == "Audnexus Title"  # the seeds say Audnexus (0.8) over Open Library (0.7)
 
     done = nightly.run(session, now=NOON)

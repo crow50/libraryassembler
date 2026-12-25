@@ -1,7 +1,8 @@
 """What truth discovery decided about a media, read back for the media page and the API (#181, ADR 0003's amendment).
 
 A chosen value names the records that supported it, the runner-up and its sources, and whether the contest was close;
-all of it is stored when the value is chosen, so reading it is a read, not a recomputation. Nothing here writes.
+all of it is stored when the value is chosen, so reading it is a read, not a recomputation. Nothing here writes: only
+``provenance.recording`` writes to the spine.
 """
 from __future__ import annotations
 
