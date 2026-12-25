@@ -16,8 +16,13 @@
 </form>
 
 <h2 id="indexers">Indexers</h2>
-<p>An indexer answers searches over Newznab (Usenet) or Torznab (torrents). Prowlarr's are read, not changed; one you
-  add here is a generic endpoint of your own.</p>
+<p>An indexer answers searches over Newznab (Usenet) or Torznab (torrents). Prowlarr's are read, not changed (once a
+  day, or now); one you add here is a generic endpoint of your own.</p>
+<form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/prowlarr/read">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit">Read Prowlarr's indexers now</button>
+  <small>Uses the address and key above, once they are saved.</small>
+</form>
 {% if indexers %}
 <ul class="connections">
   {% for item in indexers %}

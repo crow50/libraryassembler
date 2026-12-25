@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/">
+  <channel>
+    <title>Example Usenet Indexer</title>
+    <newznab:response offset="0" total="3"/>
+    <item>
+      <title>Sanderson.Brandon.-.The.Way.of.Kings.(2010).EPUB-INVENTED</title>
+      <guid isPermaLink="true">https://indexer.example/details/aaa111</guid>
+      <link>https://indexer.example/getnzb/aaa111.nzb</link>
+      <pubDate>Tue, 21 Dec 2026 10:15:00 +0000</pubDate>
+      <category>Books &gt; EBook</category>
+      <enclosure url="https://indexer.example/getnzb/aaa111.nzb" length="2411724" type="application/x-nzb"/>
+      <newznab:attr name="category" value="7000"/>
+      <newznab:attr name="category" value="7020"/>
+      <newznab:attr name="size" value="2411724"/>
+      <newznab:attr name="files" value="3"/>
+      <newznab:attr name="grabs" value="41"/>
+      <newznab:attr name="password" value="0"/>
+    </item>
+    <item>
+      <title>The Way of Kings - Brandon Sanderson [Part 01 of 45] [MP3 64kbps] INVENTED</title>
+      <guid>bbb222</guid>
+      <link>https://indexer.example/getnzb/bbb222.nzb</link>
+      <pubDate>Mon, 20 Dec 2026 08:00:00 +0000</pubDate>
+      <enclosure url="https://indexer.example/getnzb/bbb222.nzb" length="1234567890" type="application/x-nzb"/>
+      <newznab:attr name="category" value="3030"/>
+      <newznab:attr name="size" value="1234567890"/>
+      <newznab:attr name="password" value="2"/>
+    </item>
+    <item>
+      <title></title>
+      <link>https://indexer.example/getnzb/ccc333.nzb</link>
+    </item>
+    <item>
+      <title>No link here</title>
+    </item>
+  </channel>
+</rss>

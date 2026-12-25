@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="1.0" title="Example Plain Indexer"/>
+  <limits max="200" default="100"/>
+  <searching>
+    <search available="yes" supportedParams="q"/>
+    <book-search available="no" supportedParams=""/>
+  </searching>
+  <categories>
+    <category id="7000" name="Books"><subcat id="7020" name="Books/EBook"/></category>
+  </categories>
+</caps>

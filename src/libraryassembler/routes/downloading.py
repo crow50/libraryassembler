@@ -35,8 +35,20 @@ def _said(connection) -> str:
     if connection.state == "off" and connection.reason_code:
         return " It is switched off: " + reasons.sentence(connection.reason_code, connection.reason_details or {})
     if connection.state == "untested":
-        return " It has not been tried yet: the library's search and download adapters arrive with the next tickets."
+        return " It has not been tried yet. Use Test it."
     return ""
+
+
+@bp.post(f"{BASE}/prowlarr/read")
+def read_prowlarr():
+    """Read Prowlarr's list of indexers now, instead of waiting for the daily read."""
+    done = connections.read_prowlarr(get_session(), web.acting())
+    if done.skipped:
+        return _back("Set Prowlarr's address and API key first, and save them.", REFUSAL, "#indexers")
+    if done.error:
+        return _back(f"Prowlarr could not be read: {done.error}.", REFUSAL, "#indexers")
+    return _back(f"Read Prowlarr: {done.added} new, {done.updated} changed, {done.gone} gone.", CONFIRMATION,
+                 "#indexers")
 
 
 @bp.post(f"{BASE}/indexers")
@@ -168,7 +180,7 @@ def test_connection(kind: str, connection_id: int):
     except Refusal as refusal:
         return _back(refusal.detail, REFUSAL, where)
     if result is None:
-        return _back("There is nothing to test it with yet: the adapter for this arrives with the next tickets.",
+        return _back("There is nothing to test it with yet: the adapter for this kind of connection is not built.",
                      CONFIRMATION, where)
     if result.ok:
         return _back("It answered." + "".join(f" Note: {warning}" for warning in result.warnings), CONFIRMATION, where)

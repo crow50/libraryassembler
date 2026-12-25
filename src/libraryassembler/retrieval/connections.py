@@ -33,6 +33,7 @@ from ..provenance import recording
 from ..provenance.recording import NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
 from ..refusal import Refusal
+from . import indexers as indexers_module
 from .models import ClientType, DownloadClient, Indexer, IndexerSource, PathMapping, Protocol, State
 
 #: What a field left out of a change means: leave it as it is. (``None`` is a value: an empty seed goal.)
@@ -559,6 +560,12 @@ def page(session: Session) -> dict[str, Any]:
                        "qbittorrent": tested("qbittorrent")}}
 
 
+def read_prowlarr(session: Session, acting: Acting) -> indexers_module.Refreshed:
+    """Read Prowlarr's list of indexers now (the admin's button). Records that it was read, and what changed."""
+    require(acting.role, Area.HOUSEHOLD_SETTINGS)
+    return indexers_module.read_prowlarr(session, acting.actor, through=acting.through)
+
+
 def states(connections: Iterable[Indexer | DownloadClient]) -> dict[str, int]:
     found: dict[str, int] = {}
     for item in connections:
@@ -568,6 +575,7 @@ def states(connections: Iterable[Indexer | DownloadClient]) -> dict[str, int]:
 
 __all__ = ["DEFAULT_CATEGORIES", "SECRET_FIELDS", "TESTERS", "TestResult", "UNSET", "add_client", "add_indexer",
            "add_mapping", "clean_categories", "clean_name", "clean_url", "clients", "edit_client", "edit_indexer",
-           "get_client", "get_indexer", "grabs_in_progress", "indexers", "map_path", "page", "ready", "register_tester",
+           "get_client", "get_indexer", "grabs_in_progress", "indexers", "map_path", "page", "read_prowlarr", "ready",
+           "register_tester",
            "remove_client", "remove_indexer", "remove_mapping", "set_client_enabled", "set_indexer_enabled",
            "states", "test", "tested"]
