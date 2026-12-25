@@ -1,11 +1,14 @@
 """The arrival endpoints' answers (#148)."""
 from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import BinaryIO
+
 from sqlalchemy.orm import Session
 
 from ..members.service import Acting
 
-from ..ingestion import service, undo
+from ..ingestion import identify, organize, service, undo
 from ..ingestion.models import Arrival
 from .schemas import ArrivalOut, ArrivalPage, ItemFileOut, ItemOut, PageParams
 
@@ -33,6 +36,14 @@ def one(session: Session, arrival_id: int) -> ArrivalOut:
     return render(service.get(session, arrival_id))
 
 
+def upload(session: Session, acting: Acting, kind: str, files: Iterable[tuple[str, BinaryIO]]) -> ArrivalOut:
+    """Bring files in as the Upload page does: receive them, identify what they are and place what is identified."""
+    arrival = service.receive_upload(session, acting, kind, files)
+    identify.identify_arrival(session, acting, arrival)
+    organize.organize_arrival(session, acting, arrival)
+    return one(session, arrival.id)
+
+
 def undo_arrival(session: Session, acting: Acting, arrival_id: int) -> ArrivalOut:
     undo.undo_arrival(session, acting, arrival_id)
     return one(session, arrival_id)
@@ -42,4 +53,4 @@ def undo_copy(session: Session, acting: Acting, copy_id: int) -> ItemOut:
     return render_item(undo.undo_copy(session, acting, copy_id))
 
 
-__all__ = ["listing", "one", "render", "undo_arrival", "undo_copy"]
+__all__ = ["listing", "one", "render", "undo_arrival", "undo_copy", "upload"]

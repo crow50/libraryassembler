@@ -1,7 +1,7 @@
 """The /api/v1 routes. Each parses the request, calls a service and renders; none holds logic."""
 from __future__ import annotations
 
-from flask import Blueprint, current_app
+from flask import Blueprint, current_app, request
 from spectree import Response
 
 from .. import health, version
@@ -137,6 +137,17 @@ def refresh_media(media_id: int, json: RefreshIn):
 def list_arrivals(query: PageParams):
     """List arrivals, newest first, each with its items, their state and the reason one waits or failed."""
     return arrivals_api.listing(get_session(), query)
+
+
+@bp.post("/arrivals")
+@spec.validate(resp=Response(HTTP_201=ArrivalOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                             HTTP_403=ProblemDetails, HTTP_409=ProblemDetails, HTTP_413=ProblemDetails),
+               tags=["ingestion"], force_resp_serialize=True, operation_id="uploadArrival")
+def upload_arrival():
+    """Upload files (a read-write key). Multipart form data: `kind` (book or audiobook) and one or more `files`. They
+    are received, identified and placed as on the Upload page; the answer lists the items, and why any waits."""
+    files = [(file.filename or "", file.stream) for file in request.files.getlist("files") if file.filename]
+    return arrivals_api.upload(get_session(), web.acting(), request.form.get("kind", ""), files), 201
 
 
 @bp.get("/arrivals/<int:arrival_id>")

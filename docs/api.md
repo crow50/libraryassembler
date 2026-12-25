@@ -25,6 +25,10 @@ The v1 values for the API and MCP server, settled in the grilling round on secti
 - **`GET /api/v1/media`** lists media in the order they were made, one page at a time; `kind=book` or `kind=audiobook` filters. **`GET /api/v1/media/{id}`** reads one, with its identifiers and copies and, in `chosen`, what truth discovery chose for each field: the value, the sources and records (`supported_by`) that supported it, `disputed` with the `runner_up` when the contest was close, and a `waiting` value when a title or author was not applied because copies are filed under the current one. A list leaves `chosen` null. Taking the runner-up is an ordinary `PATCH` of that field, which makes it your edit.
 - **`POST /api/v1/media`** adds one (a read-write key): a kind and a title are required; authors, a description, identifiers and `wanted` are optional. An identifier is kept in one normal form (an ISBN is always an ISBN-13 without hyphens) and names one media: one another media already has is refused with 409 `identifier_held`, which says which media holds it.
 
+## Arrivals (built in slice 6)
+
+- **`GET /api/v1/arrivals`** and **`GET /api/v1/arrivals/{id}`** list and read arrivals with their items, files and hashes and the reason an item waits or failed. **`POST /api/v1/arrivals`** uploads files (a read-write key): multipart form data with `kind` (`book` or `audiobook`) and one or more `files`. They are received, identified and placed exactly as on the Upload page, and the answer (201) is the arrival with its items. Refusals carry their reason code, such as `upload_nothing`, `upload_format_not_listed` or a root that is not set. History says "through key". **`POST /api/v1/arrivals/{id}/undo`** and **`POST /api/v1/copies/{id}/undo`** take a placement back.
+
 ## Truth discovery (built in slice 4)
 
 - **`POST /api/v1/media/{id}/refresh`** looks the media up and lets truth discovery choose each field from every kept claim about it. The answer lists `applied`, `kept` (a member set them), `unchanged` and `waiting` fields: a changed title or author on a media that has copies filed on disk waits, because applying it would rename them.
