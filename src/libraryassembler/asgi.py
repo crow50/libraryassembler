@@ -83,12 +83,14 @@ def _recover(flask_app: Flask) -> None:
     from sqlalchemy.exc import OperationalError
 
     from .database import session_scope
-    from .ingestion import identify, recovery
+    from .ingestion import identify, recovery, recycle
 
     try:
         with flask_app.app_context(), session_scope(flask_app) as session:
+            acting = identify.library_acting(Through.BACKGROUND)
             recovery.recover(session)
-            recovery.organize_waiting(session, identify.library_acting(Through.BACKGROUND))
+            recycle.recover(session, acting)
+            recovery.organize_waiting(session, acting)
     except OperationalError:
         flask_app.logger.warning("Start-up recovery skipped: the database has no tables yet.")
 

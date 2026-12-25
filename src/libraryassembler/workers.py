@@ -1,8 +1,9 @@
 """The background worker: one thread in the server process that does the library's patient work (spec 4.8, #153).
 
-Every ``INTERVAL`` seconds a tick takes in what has settled in the drop folder and places anything identified and still
-waiting, and once a day, after 03:00, it runs truth discovery (ADR 0008). A tick that fails is logged and the next one
-runs; the thread is a daemon and stops with the server. All work state is in the database, so a restart loses nothing
+Every ``INTERVAL`` seconds a tick takes in what has settled in the drop folder, places anything identified and still
+waiting, sweeps and purges leftovers and removed copies whose retention is over, and once a day, after 03:00, it runs
+truth discovery (ADR 0008). A tick that fails is logged and the next one runs; the thread is a daemon and stops with
+the server. All work state is in the database, so a restart loses nothing
 (spec rule 1).
 """
 from __future__ import annotations
@@ -17,7 +18,7 @@ from pathlib import Path
 from flask import Flask
 
 from .database import session_scope
-from .ingestion import dropfolder, identify, leftovers, recovery
+from .ingestion import dropfolder, identify, leftovers, recovery, recycle
 from .provenance.vocabulary import Through
 from .settings import service as settings
 from .truth import nightly
@@ -30,7 +31,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
          wall: datetime | None = None) -> dict[str, int]:
     """One round of work. Returns what it did, for the log and for tests. ``wall`` is the date and time, for the
     nightly job; ``now`` is the monotonic clock the drop folder settles by."""
-    done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0, "truth": 0}
+    done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0, "recycled_purged": 0, "truth": 0}
     clock = time.monotonic() if now is None else now
     acting = identify.library_acting(Through.BACKGROUND)
     with app.app_context():
@@ -51,6 +52,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
         with session_scope(app) as session:
             done["swept"] = sum(moved.files for moved in leftovers.sweep(session))
             done["purged"] = leftovers.purge(session)
+            done["recycled_purged"] = recycle.purge(session, acting)
         done["truth"] = _discover(app, wall or datetime.now(timezone.utc))
     return done
 

@@ -2,7 +2,7 @@
 {% block title %}{{ app_name }} — Activity{% endblock %}
 {% block content %}
 <h1>Activity</h1>
-<p><a href="{{ request.script_root }}/upload">Upload files</a></p>
+<p><a href="{{ request.script_root }}/upload">Upload files</a> · <a href="{{ request.script_root }}/recycle">Recycle area</a></p>
 
 {% if waiting %}
 <section id="waiting">

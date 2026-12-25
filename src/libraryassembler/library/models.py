@@ -9,8 +9,11 @@ Nothing is deleted: a media that is wrong is merged (slice 7), and the provenanc
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import (JSON, BigInteger, Boolean, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint,
+                        text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database import Base, UTCDateTime
@@ -116,6 +119,63 @@ class Part(Base):
     copy: Mapped[Copy] = relationship(back_populates="parts")
 
 
+class RecycleState(StrEnum):
+    """Where a removed copy is (spec 4.10). ``removing`` and ``restoring`` are moves a restart can find half made."""
+
+    REMOVING = "removing"  # the intent is kept and the files are on their way to the recycle area
+    RECYCLED = "recycled"  # waiting in the recycle area; can be restored until retention is over
+    RESTORING = "restoring"  # on their way back
+    RESTORED = "restored"  # back in the library as a new copy (``restored_copy_id``)
+    PURGED = "purged"  # retention is over: the files are deleted and this row is the record that the copy existed
+    FAILED = "failed"  # a restart found it half made and could not tell what was done; nothing was touched
+
+
+class RecycledCopy(Base):
+    """A copy that was removed from the library: what it was and where each file went (spec 4.10, #189).
+
+    Removing a copy deletes its ``Copy`` and ``Part`` rows, so a media with none left is "not held". This row is what
+    restoring rebuilds them from, and after retention it is the record that the copy existed: it is never deleted. The
+    columns after ``added_at`` are the copy's own, as they were. ``files`` is a list of
+    ``{"role": "part" | "extra" | "sidecar", "path": relative to the copy's folder, "size", "sha256", "position",
+    "duration_seconds"}``; ``position`` and ``duration_seconds`` are the part's, and the other roles have none.
+    """
+
+    __tablename__ = "recycled_copy"
+    __table_args__ = (Index("ix_recycled_copy_state_removed_at", "state", "removed_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    media_id: Mapped[int] = mapped_column(ForeignKey("media.id"), index=True)
+    #: The id the copy had. Not a foreign key: the row it names is gone, and a restored copy gets a new id.
+    copy_id: Mapped[int] = mapped_column(Integer, index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    format: Mapped[str] = mapped_column(String(20))
+    folder: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str | None] = mapped_column(String(20))
+    edition_identifier: Mapped[str | None] = mapped_column(String(100))
+    publisher: Mapped[str | None] = mapped_column(String(200))
+    year: Mapped[int | None] = mapped_column(Integer)
+    narrator: Mapped[str | None] = mapped_column(String(200))
+    runtime_seconds: Mapped[int | None] = mapped_column(Integer)
+    added_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    files: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    state: Mapped[str] = mapped_column(String(12))
+    #: The folder in the root's recycle area that holds the files, as a full path.
+    recycle_path: Mapped[str] = mapped_column(Text)
+    #: The id of the member who brought the copy in, as for undo: who may take it out and bring it back.
+    brought_by: Mapped[str | None] = mapped_column(String(64))
+    removed_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    removed_activity_id: Mapped[int | None] = mapped_column(ForeignKey("activity.id"))
+    restored_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    restored_activity_id: Mapped[int | None] = mapped_column(ForeignKey("activity.id"))
+    restored_copy_id: Mapped[int | None] = mapped_column(Integer)
+    purged_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: Why it is ``failed``: a code from the closed list and its details, as on an item.
+    reason_code: Mapped[str | None] = mapped_column(String(60))
+    reason_details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+
+    media: Mapped[Media] = relationship()
+
+
 class Series(Base):
     """A light entity: a name and the provider ids it is known by. No description, cover or author list (spec 3)."""
 
@@ -157,5 +217,5 @@ class SeriesMembership(Base):
     series: Mapped[Series] = relationship(back_populates="memberships")
 
 
-__all__ = ["AUTHOR_SEPARATOR", "Copy", "Identifier", "Media", "Part", "Series", "SeriesMembership", "TITLE_LENGTH",
-           "SERIES_NAME_LENGTH"]
+__all__ = ["AUTHOR_SEPARATOR", "Copy", "Identifier", "Media", "Part", "RecycleState", "RecycledCopy", "Series",
+           "SeriesMembership", "TITLE_LENGTH", "SERIES_NAME_LENGTH"]

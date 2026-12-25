@@ -132,6 +132,18 @@
       <small>The files go back where they arrived.</small>
     </form>
     {% endif %}
+    {% if may_remove(copy) %}
+    <details class="remove-copy"><summary>Remove this copy</summary>
+      <form method="post" action="{{ request.script_root }}/copies/{{ copy.id }}/remove">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="media_id" value="{{ media.id }}">
+        <p>Its files move to the recycle area, where they wait and can be restored until the retention period is over
+        (Settings, Library). Nothing is deleted now.</p>
+        <label><input type="checkbox" name="get_it_again"> Get it again: also put it on the Wanted list</label>
+        <button type="submit">Move it to the recycle area</button>
+      </form>
+    </details>
+    {% endif %}
     <ol class="parts">
       {% for part in copy.parts %}
       <li><a href="{{ request.script_root }}/copies/{{ copy.id }}/parts/{{ part.position }}">{{ part.path }}</a> <small>{{ part.size|file_size }}</small></li>
@@ -141,6 +153,23 @@
   {% endfor %}
 </ul>
 {% else %}<p>No copy is held. <a href="{{ request.script_root }}/upload?kind={{ media.kind }}">Upload a file</a>.</p>{% endif %}
+{% if recycled %}
+<h3>In the recycle area</h3>
+<ul class="recycled">
+  {% for one in recycled %}
+  <li>
+    <strong>{{ one.format }}</strong>{% if one.narrator %} · narrated by {{ one.narrator }}{% endif %}{% if one.year %} · {{ one.year }}{% endif %}
+    <small>was in <code>{{ one.folder }}</code>, removed {{ one.removed_at.strftime("%Y-%m-%d") }}; {{ note(one) }}</small>
+    {% if may_restore(one) %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/recycle/{{ one.id }}/restore">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Restore it</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
 
 {% if media.description %}<h2>Description</h2><p>{{ media.description }}</p>{% endif %}
 

@@ -10,12 +10,14 @@ from ..api import arrivals as arrivals_api
 from ..api import history as history_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
+from ..api import recycle as recycle_api
 from ..api import series as series_api
 from ..api import truth as truth_api
 from ..api.schemas import (ArrivalOut, ArrivalPage, AuthorOut, AuthorQuery, HealthResponse, HistoryPage,
                            HistoryQuery, ItemOut, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut,
-                           MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails, RefreshIn, RefreshOut,
-                           SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage, TrustList, TruthRunOut)
+                           MediaPage, MediaPatch, MeResponse, PageParams, ProblemDetails, RecycledOut, RecycledPage,
+                           RefreshIn, RefreshOut, RemoveQuery, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage,
+                           TrustList, TruthRunOut)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -175,6 +177,38 @@ def undo_arrival(arrival_id: int):
 def undo_copy(copy_id: int):
     """Take a placed copy back out of the library (a read-write key); its files go back where they arrived."""
     return arrivals_api.undo_copy(get_session(), web.acting(), copy_id)
+
+
+@bp.delete("/copies/<int:copy_id>")
+@spec.validate(query=RemoveQuery, resp=Response(HTTP_200=RecycledOut, HTTP_401=ProblemDetails,
+                                                HTTP_403=ProblemDetails, HTTP_404=ProblemDetails,
+                                                HTTP_409=ProblemDetails), tags=["recycle"],
+               force_resp_serialize=True, operation_id="removeCopy")
+def remove_copy(copy_id: int, query: RemoveQuery):
+    """Move a held copy to the recycle area (a read-write key; an admin's, or the key of the member who brought it
+    in). Its files are kept until the retention period ends and it can be restored until then. A media with no
+    copy left is not held. It never re-wants the media unless `get_it_again` is true."""
+    return recycle_api.remove(get_session(), web.acting(), copy_id, query.get_it_again)
+
+
+@bp.post("/copies/<int:copy_id>/restore")
+@spec.validate(resp=Response(HTTP_200=RecycledOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["recycle"],
+               force_resp_serialize=True, operation_id="restoreCopy")
+def restore_copy(copy_id: int):
+    """Bring a recycled copy back (a read-write key). `copy_id` is the id the copy had when it was removed. It comes
+    back as a new copy (see `restored_copy_id`) with the same files at the same paths. Refused, moving nothing, if a
+    file changed or its place is taken."""
+    return recycle_api.restore(get_session(), web.acting(), copy_id)
+
+
+@bp.get("/recycle")
+@spec.validate(query=PageParams, resp=Response(HTTP_200=RecycledPage, HTTP_400=ProblemDetails,
+                                               HTTP_401=ProblemDetails), tags=["recycle"],
+               force_resp_serialize=True, operation_id="listRecycled")
+def list_recycled(query: PageParams):
+    """The recycle area: every removed copy, newest first, with its files and what became of it."""
+    return recycle_api.listing(get_session(), query)
 
 
 @bp.get("/authors")

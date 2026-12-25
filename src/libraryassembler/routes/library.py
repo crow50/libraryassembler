@@ -9,7 +9,7 @@ from flask import Blueprint, make_response, render_template, request, send_file
 
 from ..api.schemas import PageParams
 from ..database import get_session
-from ..ingestion import undo
+from ..ingestion import recycle, undo
 from ..library import authors, browse, detail, fields, files, media, series
 from ..library.kinds import MediaKind
 from ..members import web
@@ -109,8 +109,13 @@ def add():
 def media_page(media_id: int):
     """One media: each field with where it came from, its series, copies and History."""
     view, acting = detail.detail(get_session(), media_id), web.acting()
+    session = get_session()
     return render_template("media.html", view=view, schemes=["isbn", "asin"],
-                           may_undo=lambda copy: undo.may_undo_copy(get_session(), acting, copy))
+                           recycled=recycle.of_media(session, media_id),
+                           may_undo=lambda copy: undo.may_undo_copy(session, acting, copy),
+                           may_remove=lambda copy: recycle.may_remove(session, acting, copy),
+                           may_restore=lambda one: recycle.may_restore(acting, one),
+                           note=lambda one: recycle.retention_note(session, one))
 
 
 @bp.get("/media/<int:media_id>/edit")

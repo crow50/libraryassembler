@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Recycle area{% endblock %}
+{% block content %}
+<h1>Recycle area</h1>
+<p>A copy that is removed waits here, with its files, until the retention period is over (Settings, Library). Until
+then it can be restored: the same files go back to the same places. After that the files are deleted and a line
+below stays as the record that the copy existed.</p>
+
+{% if waiting %}
+<ul class="recycled">
+  {% for one in waiting %}
+  <li id="recycled-{{ one.id }}">
+    <strong><a href="{{ request.script_root }}/media/{{ one.media_id }}">{{ one.media.title }}</a></strong>
+    <small>{{ one.format }}, {{ one.files|length }} file{{ "" if one.files|length == 1 else "s" }}, was in <code>{{ one.folder }}</code>, removed {{ one.removed_at.strftime("%Y-%m-%d %H:%M UTC") }}</small>
+    <br>
+    {% if one.state == "recycled" %}
+    {{ note(one) }}.
+    {% if may_restore(one) %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/recycle/{{ one.id }}/restore">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Restore it</button>
+    </form>
+    {% endif %}
+    {% else %}
+    <em>{{ states[one.state] }}.</em> {% if sentence(one) %}{{ sentence(one) }}{% endif %}
+    {% if one.state == "failed" %}Nothing was deleted; the files are in the library, in <code>{{ one.recycle_path }}</code>, or split between the two. An admin can look in both.{% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Nothing is in the recycle area.</p>
+{% endif %}
+
+{% if gone %}
+<h2>Deleted after the retention period</h2>
+<ul>
+  {% for one in gone %}
+  <li><a href="{{ request.script_root }}/media/{{ one.media_id }}">{{ one.media.title }}</a> <small>{{ one.format }}, removed {{ one.removed_at.strftime("%Y-%m-%d") }}, files deleted {{ one.purged_at.strftime("%Y-%m-%d") }}</small></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
