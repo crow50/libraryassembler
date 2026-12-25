@@ -1,7 +1,7 @@
 # Trying LibraryAssembler day to day
 
 For the household's own copy (blue, `http://blue.tailefbcd2.ts.net:8800`). What to try, what is not built yet, and how
-to say what you found. Updated 24 December 2026, main at `b9e9342`.
+to say what you found. Updated 25 December 2026.
 
 ## Before anything else
 
@@ -19,6 +19,11 @@ to say what you found. Updated 24 December 2026, main at `b9e9342`.
 - **A file that says nothing about itself** (no metadata) is not filed: it waits on Activity, in review, with the
   reason. There is no review screen yet, so it stays where it arrived.
 - **Take it back.** On a copy, "Take it back out of the library" puts the files back where they arrived.
+- **Remove a copy and restore it.** On a copy, "Remove this copy" (leave "Get it again" unticked) moves its files to
+  the recycle area. The media is then "not held" and the copy is on the **Recycle area** page (linked from Activity),
+  with the day it will be deleted. "Restore it" puts the same files back in the same folder as a new copy. Try
+  putting a different file at the old place first: restoring refuses, says why and moves nothing. Only an admin and
+  the member who brought the copy in may remove or restore it.
 - **The drop folder.** Put an epub or a folder of mp3s in it, wait a minute and a half.
 - **Browse.** Library tabs (Books, Audiobooks), search, sort by title, author or series, the Series list and an Author
   page (click an author's name).
@@ -37,7 +42,8 @@ to say what you found. Updated 24 December 2026, main at `b9e9342`.
 - **The review screen** for things the library will not guess: near matches, conflicting identifiers, file names with
   nothing else to go on. It is waiting for one of you to try its prototype (branch `prototype/review-queue-59`) and
   say how it felt on issue #69.
-- **Replacing or removing a held copy**, merging two media, upgrades (slice 7). "Take it back" is the only undo.
+- **Replacing a held copy**, merging two media, upgrades (slice 7). Removing a copy and restoring it works; "Take it
+  back" is still the way to undo an arrival.
 - **Hardcover** (needs a token), covers from audio files, truth discovery between providers, notifications, MCP.
 - Series have no gaps and no follow switch; authors are not followable.
 

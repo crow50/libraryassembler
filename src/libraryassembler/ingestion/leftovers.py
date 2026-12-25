@@ -26,7 +26,7 @@ from .models import Arrival, ItemState, Leftover
 
 #: States of an item the arrival is still working on: while one exists, nothing is swept.
 _BUSY = {ItemState.QUEUED.value, ItemState.IDENTIFIED.value, ItemState.ORGANIZING.value}
-_NEEDED = {state.value for state in ItemState} - {ItemState.ORGANIZED.value}
+_NEEDED = {state.value for state in ItemState} - {ItemState.ORGANIZED.value, ItemState.REMOVED.value}
 
 
 def _now() -> datetime:

@@ -90,6 +90,13 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `review_near_match` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so it may or may not be the same book. |
 | `part_not_found` | media | `copy_id` (number), `position` (number) | Copy {copy_id} has no file {position} that can be given back. |
 | `copy_not_found` | media | `copy_id` (number) | There is no copy {copy_id} in the library. |
+| `recycle_admin_only` | media | `action` (text) | {action} is for an admin, or for the member who brought the copy in. |
+| `recycle_copy_not_organized` | media | `copy_id` (number), `state` (text) | Copy {copy_id} is {state}, not settled in the library, so it cannot be removed. |
+| `recycle_file_missing` | media | `path` (text) | “{path}” is not where the library put it, so the copy was not removed. Nothing was moved. |
+| `recycle_not_found` | media | `what` (text) | {what} is not in the recycle area. |
+| `recycle_not_restorable` | media | `state` (text) | This copy cannot be restored: it is {state}. |
+| `restore_place_taken` | media | `path` (text) | “{path}” is now taken, so the copy was not restored. Nothing was moved. |
+| `restore_file_changed` | media | `path` (text) | The file for “{path}” in the recycle area is gone or has changed since the copy was removed, so the copy was not restored. Nothing was moved. |
 | `history_filter_invalid` | media | `field` (text), `problem` (text) | The History filter {field} {problem}. |
 | `folder_not_found` | account | `path` (text) | The folder “{path}” does not exist, is not a folder, or cannot be read. |
 | `folder_name_invalid` | account | `problem` (text) | A folder's name {problem}. |

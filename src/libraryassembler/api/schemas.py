@@ -241,7 +241,7 @@ class ItemFileOut(BaseModel):
 
 class ItemOut(BaseModel):
     id: int
-    state: str = Field(description="queued, identified, in_review, organizing, organized or failed")
+    state: str = Field(description="queued, identified, in_review, organizing, organized, removed or failed")
     label: str
     kind: str
     format: str
@@ -263,6 +263,37 @@ class ArrivalOut(BaseModel):
 
 class ArrivalPage(Page[ArrivalOut]):
     """One page of arrivals, newest first."""
+
+
+class RecycledFileOut(BaseModel):
+    role: str = Field(description="part, extra (carried with the parts) or sidecar (written by the library)")
+    path: str = Field(description="Relative to the copy's folder, with / between parts")
+    size: int
+    sha256: str = Field(description="What the file was when it was removed; a restore refuses a file that differs")
+
+
+class RecycledOut(BaseModel):
+    id: int = Field(description="The recycle record's id")
+    copy_id: int = Field(description="The id the copy had. A restored copy gets a new one (restored_copy_id)")
+    media_id: int
+    kind: str
+    format: str
+    state: str = Field(description="removing, recycled, restoring, restored, purged or failed")
+    folder: str | None = Field(description="Where the copy was, relative to its root")
+    removed_at: str
+    goes_at: str | None = Field(description="When retention deletes the files; null when kept or already gone")
+    restored_copy_id: int | None
+    reason_code: str | None = Field(description="Why it is failed: a code from the closed list")
+    reason: str | None = Field(description="That reason as a sentence")
+    files: list[RecycledFileOut]
+
+
+class RecycledPage(Page[RecycledOut]):
+    """One page of the recycle area's records, newest first."""
+
+
+class RemoveQuery(BaseModel):
+    get_it_again: bool = Field(default=False, description="Also put the media on the wanted list (default no)")
 
 
 class AuthorQuery(BaseModel):

@@ -37,6 +37,9 @@ class ActivityKind(StrEnum):
     ITEM_TRANSITION = "item_transition"
     MOVE = "move"  # an organization move; its journal entry is the detail
     UNDO = "undo"
+    COPY_REMOVED = "copy_removed"  # a copy moved to the recycle area; its moves are the journal's detail (#189)
+    COPY_RESTORED = "copy_restored"  # a recycled copy brought back as a new copy
+    COPY_PURGED = "copy_purged"  # retention is over: a recycled copy's files were deleted, the record kept
     SETTINGS_CHANGE = "settings_change"
     FOLLOW_WANT = "follow_want"
     MEMBER_ADDED = "member_added"  # also the first admin, made on the setup page
@@ -88,6 +91,7 @@ class EntityKind(StrEnum):
 
     MEDIA = "media"
     COPY = "copy"
+    RECYCLED_COPY = "recycled_copy"  # a removed copy as it was, by its recycle record's id; a restore derives from it
     PART = "part"  # identified by content hash
     SERIES = "series"
     FIELD_VALUE = "field_value"  # one field of one media, versioned; superseded values are kept

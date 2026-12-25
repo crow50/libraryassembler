@@ -36,6 +36,7 @@ class ItemState(StrEnum):
     IN_REVIEW = "in_review"
     ORGANIZING = "organizing"
     ORGANIZED = "organized"
+    REMOVED = "removed"  # its copy was moved to the recycle area (#189); the item stays as the record of the arrival
     FAILED = "failed"
 
 

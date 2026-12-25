@@ -19,7 +19,7 @@ import posixpath
 import shutil
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,7 +64,8 @@ class Failure(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Move:
-    file: ItemFile
+    #: The item's file; ``None`` for a move that is not an item's (to and from the recycle area).
+    file: ItemFile | None
     source: Path
     destination: Path
     relative: str  # destination relative to the copy's folder, "/" between parts
@@ -234,15 +235,24 @@ def move_one(session: Session, acting: Acting, copy_entity: Entity, move: Move, 
         return  # a retry after a crash: this one was finished
     if not move.source.exists():
         raise Failure("ingest_unreadable_or_corrupt", {"path": move.file.path, "error": "the file is not there"})
+    journaled_move(session, acting, [copy_entity], move, (move.file.size, move.file.content_hash), setting, sleep)
+
+
+def journaled_move(session: Session, acting: Acting, used: Sequence[Entity], move: Move, expected: tuple[int, str],
+                   setting: str, sleep: Callable[[float], None]) -> None:
+    """One file, journal first: write the intent and commit it, place the file, mark it done (spec 4.9).
+
+    ``expected`` is the file's size and SHA-256. Placement and removal to the recycle area and restoring from it
+    all move a file this way, so recovery (``recovery.py``) settles any of them the same way. Raises ``Failure``.
+    """
     move.destination.parent.mkdir(parents=True, exist_ok=True)
     method, remove_source = route(setting, _same_filesystem(move.source, move.destination.parent))
     temp = move.destination.parent / f".{move.destination.name}.{uuid.uuid4().hex[:8]}.part" \
         if method is JournalMethod.COPY else None
-    expected = (move.file.size, move.file.content_hash)
     activity = recording.start_move(
-        session, acting.actor, through=acting.through, used=[copy_entity],
+        session, acting.actor, through=acting.through, used=used,
         journal=Journal(source_path=str(move.source), destination_path=str(move.destination), method=method,
-                        expected_size=move.file.size, content_hash=move.file.content_hash,
+                        expected_size=expected[0], content_hash=expected[1],
                         temp_path=str(temp) if temp else None))
     session.commit()  # the intent is on disk before the file is touched (spec 4.9)
     failure: Failure | None = None
@@ -386,5 +396,5 @@ def organize_arrival(session: Session, acting: Acting, arrival, *,
             if item.state == ItemState.IDENTIFIED.value]
 
 
-__all__ = ["BACKOFF", "Collision", "Failure", "Move", "Plan", "copy_into_place", "organize_arrival", "organize_item",
-           "perform", "plan", "route", "values_of"]
+__all__ = ["BACKOFF", "Collision", "Failure", "Move", "Plan", "copy_into_place", "journaled_move", "organize_arrival",
+           "organize_item", "perform", "plan", "route", "values_of"]
