@@ -507,3 +507,14 @@ def test_the_settings_are_not_part_of_the_api(house):
 def test_the_new_reason_has_a_status_and_reads_as_a_sentence():
     assert reasons.get("setting_invalid").say({"setting": "Retry cap", "problem": "must be at least 1"}) == (
         "The setting “Retry cap” must be at least 1.")
+
+
+def test_the_downloading_page_says_indexers_and_clients_are_not_built_yet_and_no_other_page_does(house):
+    """#170: the page offered nothing to add and gave no hint why."""
+    app, ids, browsers = house
+
+    downloading = flash_text(browsers["Ana"], "/settings/downloading")
+
+    assert "Indexers and download clients are not built yet" in downloading and "SABnzbd and qBittorrent" in downloading
+    assert "not built yet" not in flash_text(browsers["Ana"], "/settings/library")
+    assert "not built yet" not in flash_text(browsers["Ana"], "/settings/metadata")

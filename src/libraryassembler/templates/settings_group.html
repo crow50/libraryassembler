@@ -5,6 +5,13 @@
 <p><a href="{{ request.script_root }}/settings">Settings</a></p>
 <h1>{{ group.title }}</h1>
 <p>{{ group.about }}</p>
+{% if group.slug == "downloading" %}
+<p class="banner" id="not-built-yet" role="status"><strong>Indexers and download clients are not built yet.</strong>
+  Adding Prowlarr and the indexers it finds, SABnzbd and qBittorrent, and mapping their folders, arrives with
+  retrieval, a later slice. Until then the library cannot search for or fetch anything: uploads and the drop folder
+  (Settings, Library) are how media gets in, and "wanted" is a list you keep. The numbers below are the limits that
+  retrieval will use; they can be set now.</p>
+{% endif %}
 <form method="post" action="{{ request.script_root }}/settings/{{ group.slug }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% for view in views %}{{ field(view) }}{% endfor %}
