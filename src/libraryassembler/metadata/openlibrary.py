@@ -6,6 +6,7 @@ test hands in a fake and the library never needs the network to be tested, and a
 """
 from __future__ import annotations
 
+import re
 import urllib.parse
 from collections.abc import Sequence
 from dataclasses import replace
@@ -19,7 +20,8 @@ from .providers import ProviderUnavailable, Record
 BASE = "https://openlibrary.org"
 NAME = "Open Library"
 #: The fields asked of the search, which keeps the answer small.
-SEARCH_FIELDS = "key,title,subtitle,author_name,first_publish_year,publisher,isbn"
+SEARCH_FIELDS = ("key,title,subtitle,author_name,first_publish_year,publisher,isbn,"
+                 "editions,editions.isbn,editions.publisher,editions.publish_date")
 #: Candidates a search returns.
 SEARCH_LIMIT = 8
 
@@ -49,6 +51,21 @@ def _isbns(values: Any) -> list[tuple[str, str]]:
     return found
 
 
+def _editions(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """The editions a search result describes (the best match for the query): their ISBN-13s, publishers and year."""
+    block = doc.get("editions")
+    found: list[dict[str, Any]] = []
+    for edition in (block.get("docs") if isinstance(block, dict) else None) or []:
+        if not isinstance(edition, dict):
+            continue
+        published = next((match.group(0) for text in edition.get("publish_date") or []
+                          if (match := re.search(r"\d{4}", str(text)))), None)
+        found.append({"isbns": [value for _, value in _isbns(edition.get("isbn"))],
+                      "publishers": [str(name) for name in edition.get("publisher") or []],
+                      "year": int(published) if published else None})
+    return found
+
+
 def _record(doc: dict[str, Any], description: str | None = None) -> Record | None:
     title = str(doc.get("title") or "").strip()
     if not title:
@@ -67,7 +84,8 @@ def _record(doc: dict[str, Any], description: str | None = None) -> Record | Non
         provider=NAME, title=f"{title}: {subtitle}" if subtitle else title,
         authors=[str(name).strip() for name in doc.get("author_name") or [] if str(name).strip()],
         description=description, identifiers=pairs, year=year if isinstance(year, int) else None,
-        publisher=str(publishers[0]) if isinstance(publishers, list) and publishers else None)
+        publisher=str(publishers[0]) if isinstance(publishers, list) and publishers else None,
+        editions=_editions(doc))
 
 
 class OpenLibrary:
