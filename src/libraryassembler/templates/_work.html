@@ -1,0 +1,36 @@
+{# One work in a result: its title, what the library has of each format, and Get it as ebook, audiobook or both. #}
+{% macro state(label, one) -%}
+<span class="format-state state-{{ one.code }}">{{ label }}: {% if one.media_id %}<a href="{{ request.script_root }}/media/{{ one.media_id }}">{{ one.label }}</a>{% else %}{{ one.label }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro work_row(hit, q, found=(), numbered=False) %}
+<li id="{{ hit.row_id }}" class="work{% if hit.work in found %} work-found{% endif %}">
+  <div class="work-title">
+    <strong>{% if numbered and hit.position is not none %}{{ "%g"|format(hit.position) }}. {% endif %}{{ hit.title }}</strong>
+    <small>{% if hit.authors %}{{ hit.authors|join(", ") }}{% endif %}{% if hit.year %} · {{ hit.year }}{% endif %}{% if hit.asin and not hit.work %} · ASIN {{ hit.asin }}{% endif %}</small>
+  </div>
+  <div class="work-states">
+    {% if "book" in hit.formats %}{{ state("Ebook", hit.ebook) }}{% endif %}
+    {{ state("Audiobook", hit.audiobook) }}
+  </div>
+  {% set open = hit.open_formats %}
+  {% if open %}
+  <form class="get-it" method="post" action="{{ request.script_root }}/add/get">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="back" value="/add?{{ {'q': q}|urlencode }}">
+    <input type="hidden" name="title" value="{{ hit.title }}">
+    <input type="hidden" name="authors" value="{{ hit.authors|join('; ') }}">
+    <input type="hidden" name="work" value="{{ hit.work or '' }}">
+    <input type="hidden" name="isbn" value="{{ hit.isbn or '' }}">
+    <input type="hidden" name="asin" value="{{ hit.asin or '' }}">
+    <input type="hidden" name="series" value="{{ hit.record.series or '' }}">
+    <input type="hidden" name="series_position" value="{{ '' if hit.position is none else '%g'|format(hit.position) }}">
+    <input type="hidden" name="series_key" value="{{ hit.record.series_key or '' }}">
+    <span class="get-label">Get “{{ hit.title }}” as</span>
+    {% if "book" in open %}<button type="submit" name="formats" value="book">Ebook</button>{% endif %}
+    {% if "audiobook" in open %}<button type="submit" name="formats" value="audiobook">Audiobook</button>{% endif %}
+    {% if open|length == 2 %}<button type="submit" name="formats" value="book,audiobook">Both</button>{% endif %}
+  </form>
+  {% endif %}
+</li>
+{% endmacro %}

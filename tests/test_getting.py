@@ -128,15 +128,23 @@ def test_the_media_page_has_a_getting_it_panel_with_its_attempts(home, csrf_toke
 # --- "Get it" ---------------------------------------------------------------------------------------------------------
 
 
+def get_it(client, csrf_token, **data):
+    form = {"title": "Elantris", "authors": SANDERSON, "work": "openlibrary:OL1W", "isbn": "9780765350374",
+            "formats": "book", "back": "/add?q=elantris", **data}
+    response = client.post("/add/get", data={"csrf_token": csrf_token(client, "/add"), **form})
+    assert response.status_code == 303, response.get_data(as_text=True)[:300]
+    return response, text(client.get(response.headers["Location"]))
+
+
 def test_get_it_makes_the_media_and_wants_it_and_a_second_time_says_it_is_already_wanted(home, csrf_token):
     sam = home.clients["Sam"]
-    data = {"kind": "book", "title": "Elantris", "authors": SANDERSON, "isbn": "9780765350374", "asin": ""}
 
-    first = post(sam, csrf_token, "/request", referer="/find", **data)
-    again = post(sam, csrf_token, "/request", referer="/find", **data)
+    first_response, first = get_it(sam, csrf_token)
+    _, again = get_it(sam, csrf_token)
 
-    assert "Added and wanted" in first and "Elantris" in first
-    assert "already wanted" in again
+    assert "ebook added and wanted" in first and "Elantris" in first
+    assert first_response.headers["Location"].endswith("#flash") or "#" in first_response.headers["Location"]
+    assert "ebook already wanted" in again
     made = home.session.scalars(select(Media).where(Media.title == "Elantris")).one()
     assert made.wanted and [i.value for i in made.identifiers] == ["9780765350374"]
 
@@ -146,9 +154,9 @@ def test_get_it_for_a_media_that_exists_wants_it_and_for_a_held_one_says_so(home
     media_service.add_identifier(home.session, SAM, home.book.id, "isbn", "9780765326355")
     home.book.wanted = False
     home.session.commit()
-    data = {"kind": "book", "title": KINGS, "authors": SANDERSON, "isbn": "9780765326355"}
+    data = {"title": KINGS, "authors": SANDERSON, "isbn": "9780765326355", "work": "openlibrary:OL15358691W"}
 
-    assert "Wanted: the library will look" in post(sam, csrf_token, "/request", referer="/find", **data)
+    assert "ebook wanted: the library will look" in get_it(sam, csrf_token, **data)[1]
     home.session.expire_all()
     assert home.session.get(Media, home.book.id).wanted is True
     from libraryassembler.library.models import Copy
@@ -156,14 +164,9 @@ def test_get_it_for_a_media_that_exists_wants_it_and_for_a_held_one_says_so(home
     home.session.add(Copy(media_id=home.book.id, format="epub", state="organized", added_at=NOW))
     home.book.wanted = False
     home.session.commit()
-    assert "already in the library" in post(sam, csrf_token, "/request", referer="/find", **data)
+    assert "ebook already in the library" in get_it(sam, csrf_token, **data)[1]
     home.session.expire_all()
     assert home.session.get(Media, home.book.id).wanted is False  # a held media is never re-wanted by this
-
-
-def test_the_find_page_offers_get_it_on_each_result(home):
-    page = text(home.clients["Sam"].get("/find"))
-    assert "Get it" not in page  # nothing found yet: no results to get
 
 
 # --- interactive search and picking ----------------------------------------------------------------------------------

@@ -89,6 +89,11 @@ def choose_isbn(record: Record) -> str | None:
     return isbns[0] if isbns else None
 
 
+def row_id(work: str | None, asin: str | None) -> str:
+    """The id of a result's row on the page, so a redirect can bring the person back to it."""
+    return "w-" + (work or f"asin:{asin}").replace(":", "-")
+
+
 @dataclass(frozen=True, slots=True)
 class FormatState:
     """Where the library stands on one format of one work, in words for a page."""
@@ -144,6 +149,15 @@ class Hit:
 
     def state(self, kind: str) -> FormatState:
         return self.ebook if kind == BOOK else self.audiobook
+
+    @property
+    def row_id(self) -> str:
+        return row_id(self.work, self.asin)
+
+    @property
+    def open_formats(self) -> tuple[str, ...]:
+        """The formats that can still be got: not held, not wanted (an unwanted media in the library can be wanted)."""
+        return tuple(kind for kind in self.formats if self.state(kind).code in ("absent", "idle"))
 
 
 @dataclass(frozen=True, slots=True)

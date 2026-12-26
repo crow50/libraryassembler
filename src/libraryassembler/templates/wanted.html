@@ -44,7 +44,7 @@ trusts to a download client, and takes the finished files in. You can also choos
 {% endif %}
 {% else %}
 <p>Nothing is marked wanted{% if listing.query %} that matches “{{ listing.query }}”{% endif %}. Open a media and choose “Want this”, or
-<a href="{{ request.script_root }}/find">find a book</a> and choose “Get it”.</p>
+<a href="{{ request.script_root }}/add">search for a book</a> and choose “Get it”.</p>
 {% endif %}
 <p><small>Stopping wanting ends the searches; a download already in progress is still taken in.</small></p>
 {% endblock %}

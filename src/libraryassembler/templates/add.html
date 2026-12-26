@@ -1,27 +1,58 @@
 {% extends "base.html" %}
+{% from "_work.html" import work_row %}
 {% block title %}{{ app_name }} — Add{% endblock %}
 {% block content %}
-<h1>Add a book or audiobook</h1>
-<p><a href="{{ request.script_root }}/upload?kind={{ values.get('kind', 'book') }}">Upload files instead</a> (they are kept and split into books).</p>
-<p><a href="{{ request.script_root }}/find?kind={{ values.get('kind', 'book') }}">Find it at Open Library first</a> and the form fills itself in.
-Or <a href="{{ request.script_root }}/wantlists/new?kind={{ values.get('kind', 'book') }}">paste a want list</a> of many books at once.</p>
-<p>Add one by hand. Only the kind and the title are needed. Bringing in files comes in a later slice; a media added here
-exists before any file does.</p>
+<h1>Add a book</h1>
 {% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
-<form method="post" action="{{ request.script_root }}/add">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <fieldset>
-    <legend>Kind</legend>
-    {% for kind in kinds %}
-    <label><input type="radio" name="kind" value="{{ kind.value }}"{% if values.get('kind', 'book') == kind.value %} checked{% endif %}> {{ kind.noun|capitalize }}</label>
-    {% endfor %}
-  </fieldset>
-  <p><label for="title">Title</label><input id="title" name="title" type="text" maxlength="500" required value="{{ values.get('title', '') }}"></p>
-  <p><label for="authors">Authors</label><input id="authors" name="authors" type="text" value="{{ values.get('authors', '') }}"><small>Separate several with semicolons.</small></p>
-  <p><label for="description">Description</label><textarea id="description" name="description" rows="4">{{ values.get('description', '') }}</textarea></p>
-  <p><label for="isbn">ISBN</label><input id="isbn" name="isbn" type="text" inputmode="numeric" value="{{ values.get('isbn', '') }}"><small>Optional. A wrong check digit is caught.</small></p>
-  <p><label for="asin">ASIN</label><input id="asin" name="asin" type="text" maxlength="10" value="{{ values.get('asin', '') }}"><small>Optional. 10 letters and digits, for an Audible audiobook.</small></p>
-  <p><label><input type="checkbox" name="wanted"{% if values.get('wanted') %} checked{% endif %}> Mark it wanted</label></p>
-  <p><button type="submit">Add</button></p>
+<form class="add-search" method="get" action="{{ request.script_root }}/add" role="search">
+  <label for="q">Title, author, series, ISBN or ASIN</label>
+  <div class="search-row">
+    <input id="q" name="q" type="search" value="{{ q }}" autocomplete="off"{% if not q %} autofocus{% endif %}>
+    <button type="submit">Search</button>
+  </div>
 </form>
+<p class="more-ways"><a href="{{ request.script_root }}/upload">Upload files</a> ·
+  <a href="{{ request.script_root }}/wantlists/new">paste a want list</a> of many books at once ·
+  <a href="{{ request.script_root }}/add/manual">add one by hand</a></p>
+
+{% if found is not none %}
+  {% if found.empty %}
+  <p>Nothing found for “{{ q }}”. Try fewer words, the author's name, or an ISBN, or <a href="{{ request.script_root }}/add/manual">add it by hand</a>.</p>
+  {% else %}
+  <p><small>{% if found.from_cache %}From what was looked up before.{% else %}Just asked.{% endif %}
+    <a href="?{{ {'q': q, 'refresh': '1'}|urlencode }}">Ask again</a></small></p>
+  {% for note in found.notes %}<p class="note" role="note">{{ note }}</p>{% endfor %}
+
+  {% for group in found.groups %}
+  <section class="series-block" aria-labelledby="series-{{ group.key }}">
+    <h2 id="series-{{ group.key }}">{{ group.name }}</h2>
+    <p class="series-meta">{% if group.authors %}{{ group.authors|join(", ") }} · {% endif %}{{ group.hits|length }} book{{ "" if group.hits|length == 1 else "s" }}{% if not group.whole %} (as far as it could be listed){% endif %}
+      {% set held_book, wanted_book = group.count("book") %}{% set held_audio, wanted_audio = group.count("audiobook") %}
+      <br>In the library: ebooks {{ held_book }} held, {{ wanted_book }} wanted · audiobooks {{ held_audio }} held, {{ wanted_audio }} wanted</p>
+    <ol class="works">
+      {% for hit in group.hits %}{{ work_row(hit, q, group.found, numbered=True) }}{% endfor %}
+    </ol>
+  </section>
+  {% endfor %}
+
+  {% if found.works %}
+  <section class="series-block" aria-labelledby="alone">
+    <h2 id="alone">{{ "Other books" if found.groups else "Books" }}</h2>
+    <ol class="works">
+      {% for hit in found.works %}{{ work_row(hit, q) }}{% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if found.collections %}
+  <details class="collections">
+    <summary>{{ found.collections|length }} boxed set{{ "" if found.collections|length == 1 else "s" }} and collections, kept apart</summary>
+    <p><small>These name several books, so they are not offered as one. Get the books above, or all of a series at once.</small></p>
+    <ul>
+      {% for hit in found.collections %}<li>{{ hit.title }}{% if hit.authors %} <small>{{ hit.authors|join(", ") }}</small>{% endif %}</li>{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {% endif %}
+{% endif %}
 {% endblock %}

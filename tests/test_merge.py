@@ -317,9 +317,10 @@ def pages(house, add_member, sign_in, csrf_token):  # noqa: F811
     assert sign_in(ana, "Ana").status_code == 303
     upload_as(clients["Sam"], csrf_token, epub(KINGS, (SANDERSON,)))
     token = csrf_token(ana, "/add")
-    ana.post("/add", data={"csrf_token": token, "kind": "book", "title": "Way of Kings, second", "authors": SANDERSON,
-                           "asin": "B003P2WO5E"})
-    ana.post("/add", data={"csrf_token": token, "kind": "audiobook", "title": "The Way of Kings", "authors": SANDERSON})
+    ana.post("/add/manual", data={"csrf_token": token, "kind": "book", "title": "Way of Kings, second",
+                                  "authors": SANDERSON, "asin": "B003P2WO5E"})
+    ana.post("/add/manual", data={"csrf_token": token, "kind": "audiobook", "title": "The Way of Kings",
+                                  "authors": SANDERSON})
     key_page = lambda: ana.post("/account/keys", data={  # noqa: E731
         "csrf_token": csrf_token(ana, "/account"), "label": "admin", "scope": "read_write", "expiry": "never"})
     key_page()

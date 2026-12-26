@@ -16,7 +16,7 @@
   <a href="?kind={{ status.kind.value }}"{% if listing.kind == status.kind %} aria-current="page"{% endif %}>{{ status.kind.label }} ({{ counts[status.kind] }})</a>
   {% endfor %}
   <a href="{{ request.script_root }}/series">Series</a>
-  <a class="add-link" href="{{ request.script_root }}/find?kind={{ listing.kind.value }}">Find and add {{ listing.kind.noun }}</a>
+  <a class="add-link" href="{{ request.script_root }}/add">Find and add {{ listing.kind.noun }}</a>
 </div>
 {{ search_form(listing, sorts) }}
 {% if listing.rows %}
@@ -25,7 +25,7 @@
 {% elif listing.query %}
 <p>Nothing matches “{{ listing.query }}”. <a href="?kind={{ listing.kind.value }}">Show all {{ listing.kind.label|lower }}</a>.</p>
 {% else %}
-<p>No {{ listing.kind.label|lower }} yet. <a href="{{ request.script_root }}/add?kind={{ listing.kind.value }}">Add one by hand</a>; bringing files in is built in a later slice.</p>
+<p>No {{ listing.kind.label|lower }} yet. <a href="{{ request.script_root }}/add">Search for one to add</a>, or <a href="{{ request.script_root }}/upload?kind={{ listing.kind.value }}">upload files</a>.</p>
 {% endif %}
 {% if checklist %}
 <details id="setup-checklist" class="setup"{% if not listing.rows and not listing.query %} open{% endif %}>

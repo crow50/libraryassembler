@@ -42,7 +42,7 @@ def text(response) -> str:
 
 def add_book(browser, csrf_token, **data):
     form = {"kind": "book", "title": "The Hobbit", "authors": "J. R. R. Tolkien", **data}
-    return post(browser, csrf_token, "/add", **form)
+    return post(browser, csrf_token, "/add/manual", **form)
 
 
 def media_id(response) -> int:
@@ -107,7 +107,7 @@ def test_the_pages_are_closed_to_somebody_who_is_not_signed_in(house):
 
     for path in ("/", "/add", "/wanted", "/media/1", "/media/1/edit"):
         assert anonymous.get(path).status_code == 303, path
-    assert anonymous.post("/add", data={"title": "X"}).status_code in (303, 400)
+    assert anonymous.post("/add/manual", data={"title": "X"}).status_code in (303, 400)
 
 
 # --- the library page ------------------------------------------------------------------------------------------------
@@ -118,7 +118,8 @@ def test_an_empty_library_says_so_and_offers_to_add(house):
 
     page = text(browsers["Sam"].get("/"))
 
-    assert "No books yet" in page and "Add one by hand" in page and "Books (0)" in page and "Audiobooks (0)" in page
+    assert "No books yet" in page and "Search for one to add" in page
+    assert "Books (0)" in page and "Audiobooks (0)" in page
 
 
 def test_books_and_audiobooks_are_separate_tabs_with_their_counts(house):
@@ -198,7 +199,8 @@ def test_an_audiobook_with_an_asin_and_a_want_is_added_and_lands_on_the_wanted_l
     _, browsers = house
     sam = browsers["Sam"]
 
-    added = post(sam, csrf_token, "/add", kind="audiobook", title="Project Hail Mary", authors="Andy Weir; Ray Porter",
+    added = post(sam, csrf_token, "/add/manual", kind="audiobook", title="Project Hail Mary",
+                 authors="Andy Weir; Ray Porter",
                  asin="b08g9prs1k", wanted="on", description="A lone astronaut.")
 
     page = text(sam.get(added.headers["Location"]))
@@ -214,7 +216,7 @@ def test_a_refused_add_draws_the_form_again_with_what_was_typed_and_the_reason(h
 
     clash = add_book(sam, csrf_token, title="Another", authors="Someone", isbn="9780306406157")
     typo = add_book(sam, csrf_token, title="Typo", isbn="9780306406158")
-    blank = post(sam, csrf_token, "/add", kind="book", title="   ")
+    blank = post(sam, csrf_token, "/add/manual", kind="book", title="   ")
 
     assert clash.status_code == 409 and "already belongs to “The Hobbit”" in text(clash)
     assert 'value="Another"' in text(clash) and 'value="Someone"' in text(clash)
@@ -226,7 +228,7 @@ def test_a_refused_add_draws_the_form_again_with_what_was_typed_and_the_reason(h
 def test_a_kind_must_be_chosen(house, csrf_token):
     _, browsers = house
 
-    response = post(browsers["Sam"], csrf_token, "/add", kind="", title="X")
+    response = post(browsers["Sam"], csrf_token, "/add/manual", kind="", title="X")
 
     assert response.status_code == 400 and "not a kind of media" in text(response)
 
@@ -347,7 +349,7 @@ def test_a_post_without_its_token_is_refused_and_changes_nothing(house, csrf_tok
     sam = browsers["Sam"]
     made = media_id(add_book(sam, csrf_token))
 
-    for path, data in (("/add", {"kind": "book", "title": "X"}), (f"/media/{made}/edit", {"title": "Y"}),
+    for path, data in (("/add/manual", {"kind": "book", "title": "X"}), (f"/media/{made}/edit", {"title": "Y"}),
                        (f"/media/{made}/wanted", {"wanted": "1"})):
         assert sam.post(path, data=data).status_code == 400, path
     assert titles(sam.get("/")) == ["The Hobbit"] and "<h1>The Hobbit</h1>" in text(sam.get(f"/media/{made}"))
