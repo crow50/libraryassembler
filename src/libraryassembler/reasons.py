@@ -515,6 +515,22 @@ _REASONS = [
     _reason("wantlist_nothing_matched", {OUT.MEDIA}, [Detail("name")],
             "Nothing in “{name}” is matched, so there is nothing to confirm. Choose a candidate, add one anyway, or "
             "correct a line and match it again."),
+    _reason("follow_not_found", {OUT.MEDIA}, [Detail("follow_id", N)], "There is no follow {follow_id}."),
+    _reason("follow_exists", {OUT.MEDIA}, [Detail("name")],
+            "“{name}” is already followed. Look at it on the Follows page."),
+    _reason("follow_unavailable", {OUT.MEDIA}, [Detail("why")],
+            "It cannot be followed: {why}. Switch on Open Library in Settings, Metadata."),
+    _reason("follow_mode_invalid", {OUT.MEDIA}, [Detail("mode")],
+            "“{mode}” is not a way to follow. Choose automatic or suggest."),
+    _reason("follow_ended", {OUT.MEDIA}, [Detail("name")],
+            "“{name}” is not followed any more, so nothing can be changed on it. Follow it again to start over."),
+    _reason("follow_entry_not_found", {OUT.MEDIA}, [Detail("entry_id", N)],
+            "There is no entry {entry_id} in any follow."),
+    _reason("follow_entry_not_suggested", {OUT.MEDIA}, [Detail("title"), Detail("state")],
+            "“{title}” is {state}, not a suggestion any more, so it cannot be answered again. Look at the follow "
+            "again."),
+    _reason("follow_nothing_to_backfill", {OUT.MEDIA}, [Detail("name")],
+            "Everything in the back catalogue of “{name}” is already held or wanted, so there is nothing to add."),
     _reason("series_not_listed", {OUT.MEDIA}, [Detail("name")],
             "The library has no list of the books in “{name}”, so it cannot get them all. Open Library may not list "
             "this series; get the books one at a time."),

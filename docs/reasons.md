@@ -126,6 +126,14 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `wantlist_closed` | media | `name` (text), `state` (text) | “{name}” is {state}, so nothing more can be done to it. |
 | `wantlist_still_matching` | media | `count` (number) | The library has not looked at {count} of the entries yet. Confirm when it has finished matching. |
 | `wantlist_nothing_matched` | media | `name` (text) | Nothing in “{name}” is matched, so there is nothing to confirm. Choose a candidate, add one anyway, or correct a line and match it again. |
+| `follow_not_found` | media | `follow_id` (number) | There is no follow {follow_id}. |
+| `follow_exists` | media | `name` (text) | “{name}” is already followed. Look at it on the Follows page. |
+| `follow_unavailable` | media | `why` (text) | It cannot be followed: {why}. Switch on Open Library in Settings, Metadata. |
+| `follow_mode_invalid` | media | `mode` (text) | “{mode}” is not a way to follow. Choose automatic or suggest. |
+| `follow_ended` | media | `name` (text) | “{name}” is not followed any more, so nothing can be changed on it. Follow it again to start over. |
+| `follow_entry_not_found` | media | `entry_id` (number) | There is no entry {entry_id} in any follow. |
+| `follow_entry_not_suggested` | media | `title` (text), `state` (text) | “{title}” is {state}, not a suggestion any more, so it cannot be answered again. Look at the follow again. |
+| `follow_nothing_to_backfill` | media | `name` (text) | Everything in the back catalogue of “{name}” is already held or wanted, so there is nothing to add. |
 | `series_not_listed` | media | `name` (text) | The library has no list of the books in “{name}”, so it cannot get them all. Open Library may not list this series; get the books one at a time. |
 | `series_nothing_to_get` | media | `name` (text), `formats` (text) | Every book of “{name}” is already held or wanted as {formats}, so there is nothing to add. |
 | `want_entry_not_found` | media | `entry_id` (number) | There is no entry {entry_id} in this list. |
