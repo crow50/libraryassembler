@@ -154,8 +154,8 @@ EXPECTED = {
                     "media_merged", "merge_not_merged", "merge_undo_blocked"],
     Outcome.UPLOAD: ["upload_nothing", "upload_no_parts", "upload_too_many_files", "upload_file_too_big",
                      "upload_format_not_listed", "upload_name_invalid", "arrival_not_found"],
-    Outcome.IN_REVIEW: ["review_exact_duplicate", "review_ambiguous_split", "review_weak_evidence", "review_bundle_unknown_book",
-                        "review_near_match", "review_conflicting_identifiers",
+    Outcome.IN_REVIEW: ["review_exact_duplicate", "review_ambiguous_split", "review_weak_evidence",
+                        "review_bundle_unknown_book", "review_near_match", "review_conflicting_identifiers",
                         "review_name_collision", "review_undone"],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }
