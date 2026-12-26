@@ -41,6 +41,10 @@ class Record:
     series: str | None = None
     series_position: float | None = None
     series_asin: str | None = None
+    #: The provider's own key for the series (Open Library's ``OL334747L``), which lists the whole series.
+    series_key: str | None = None
+    #: How many editions the provider knows of the work: a hint for which of two results is the real book.
+    edition_count: int | None = None
     #: What a provider says of particular editions: ``{"isbns": [...], "publishers": [...], "year": 1987}``. It lets
     #: a media keep the ISBN of the edition that matches its file (#171).
     editions: list[dict[str, Any]] = field(default_factory=list)
@@ -56,12 +60,18 @@ class Record:
                    year=data.get("year"), publisher=data.get("publisher"), narrators=list(data.get("narrators", [])),
                    runtime_seconds=data.get("runtime_seconds"), series=data.get("series"),
                    series_position=data.get("series_position"), series_asin=data.get("series_asin"),
+                   series_key=data.get("series_key"), edition_count=data.get("edition_count"),
                    editions=list(data.get("editions", [])))
 
     @property
     def asin(self) -> str | None:
         """The first ASIN the record lists, or ``None``."""
         return next((value for scheme, value in self.identifiers if scheme == "asin"), None)
+
+    @property
+    def work(self) -> str | None:
+        """The provider's id for the work (an Open Library ``OL...W``), or ``None``."""
+        return next((value for scheme, value in self.identifiers if scheme == "openlibrary"), None)
 
     @property
     def isbn(self) -> str | None:
@@ -87,6 +97,12 @@ class Provider(Protocol):
 
     def search(self, title: str = "", authors: str = "") -> Sequence[Record]:
         """The books that match a title, an author or both (at least one is given), best first."""
+
+    # Two more questions a provider may answer (optional: ``getattr`` finds out). A provider without them is asked
+    # through ``search``, and a series is then not listed.
+    #
+    #   works(text) -> Sequence[Record]         works that match free text: a title, an author or a series
+    #   series_works(series_key) -> Sequence[Record]   every work the provider lists in one series
 
 
 __all__ = ["Provider", "ProviderUnavailable", "Record"]

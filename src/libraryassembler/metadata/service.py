@@ -7,7 +7,7 @@ never touched. An outage raises ``ProviderUnavailable`` before anything is writt
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import current_app
 from sqlalchemy.orm import Session
@@ -61,6 +61,74 @@ class Lookup:
     records: list[Record]
     #: True when every answer came from the cache and no service was asked.
     from_cache: bool
+
+
+#: A series' list is kept a week: a new book in it should show up soon. A search for works is kept as long as any
+#: answer.
+SERIES_MAX_AGE = timedelta(days=7)
+
+
+def _ask(session: Session, acting: Acting, providers: list[Provider], key: str, call, *, refresh: bool,
+         now: datetime | None, max_age: timedelta = cache.MAX_AGE) -> Lookup:
+    """Ask each provider (``call(provider)`` gives its records), from the cache when it can, recording what was fetched.
+    Raises ``ProviderUnavailable`` if every one that was asked is down and nothing came back."""
+    records: list[Record] = []
+    fetched = False
+    outages: list[ProviderUnavailable] = []
+    for provider in providers:
+        cached = None if refresh else cache.get(session, provider.name, key, now=now, max_age=max_age)
+        if cached is not None:
+            records.extend(cached)
+            continue
+        try:
+            found = list(call(provider))
+        except ProviderUnavailable as outage:
+            outages.append(outage)
+            continue
+        fetched = True
+        records.extend(found)
+        if found:
+            cache.put(session, provider.name, key, found, now=now)
+        recording.record(session, ActivityKind.METADATA_FETCH, acting.actor, through=acting.through,
+                         outcome=ActivityOutcome.SUCCEEDED, services=[recording.service(provider.name)], now=now)
+    if outages and len(outages) == len(providers) and not records:
+        raise outages[0]
+    return Lookup(records, from_cache=not fetched)
+
+
+def find_works(session: Session, acting: Acting, text: str, *, refresh: bool = False,
+               now: datetime | None = None) -> Lookup:
+    """The works that match free text (a title, an author, a series), as the providers list them, each with its series
+    and place when the provider says them. A provider that cannot search by free text is asked by title.
+
+    Refuses (``lookup_empty``, ``metadata_providers_off``); raises ``ProviderUnavailable`` if none answered."""
+    text = " ".join((text or "").split())
+    if not text:
+        raise Refusal("lookup_empty")
+    providers = enabled(session)
+    if not providers:
+        raise Refusal("metadata_providers_off")
+    providers = [provider for provider in providers if "search" in takes(provider)]
+
+    def call(provider: Provider):
+        works = getattr(provider, "works", None)
+        return works(text) if works else provider.search(text, "")
+
+    return _ask(session, acting, providers, f"works:{text.casefold()}", call, refresh=refresh, now=now)
+
+
+def find_series(session: Session, acting: Acting, series_key: str, *, refresh: bool = False,
+                now: datetime | None = None) -> Lookup:
+    """Every work a provider lists in the series it calls ``series_key``, in reading order. Only a provider that lists
+    series is asked; with none, the answer is empty (``from_cache`` is true: nobody was asked).
+
+    Raises ``ProviderUnavailable`` if a provider that lists series was asked and none answered."""
+    providers = [provider for provider in enabled(session) if getattr(provider, "series_works", None)]
+    if not providers:
+        return Lookup([], from_cache=True)
+    return _ask(session, acting, providers, f"series:{series_key.upper()}",
+                lambda provider: provider.series_works(series_key), refresh=refresh, now=now,
+                max_age=SERIES_MAX_AGE)
 
 
 def _key(isbn: str | None, title: str, authors: str, asin: str | None = None) -> str:

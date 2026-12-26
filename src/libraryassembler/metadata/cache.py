@@ -14,13 +14,14 @@ from .providers import Record
 MAX_AGE = timedelta(days=90)
 
 
-def get(session: Session, provider: str, key: str, *, now: datetime | None = None) -> list[Record] | None:
-    """The records of the newest cached answer to this lookup that is not too old, or ``None``."""
+def get(session: Session, provider: str, key: str, *, now: datetime | None = None,
+        max_age: timedelta = MAX_AGE) -> list[Record] | None:
+    """The records of the newest cached answer to this lookup that is not older than ``max_age``, or ``None``."""
     now = now or datetime.now(timezone.utc)
     row = session.scalar(select(ProviderRecordRow).where(ProviderRecordRow.provider == provider,
                                                          ProviderRecordRow.lookup_key == key)
                          .order_by(ProviderRecordRow.retrieved_at.desc(), ProviderRecordRow.id.desc()))
-    if row is None or now - row.retrieved_at > MAX_AGE:
+    if row is None or now - row.retrieved_at > max_age:
         return None
     return [Record.from_json(item) for item in json.loads(row.payload)["records"]]
 
