@@ -15,7 +15,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database import Base, UTCDateTime
@@ -128,4 +128,55 @@ class PathMapping(Base):
     client: Mapped[DownloadClient] = relationship(back_populates="mappings")
 
 
-__all__ = ["ClientType", "DownloadClient", "Indexer", "IndexerSource", "PathMapping", "Protocol", "State"]
+class Release(Base):
+    """A snapshot of an indexer's candidate when it was seen (spec 3): what the indexer said, kept as it was."""
+
+    __tablename__ = "release"
+    __table_args__ = (UniqueConstraint("indexer_id", "guid", name="uq_release_indexer_id_guid"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    indexer_id: Mapped[int] = mapped_column(ForeignKey("indexer.id"), index=True)
+    guid: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    #: The link a client is handed. It may hold the indexer's key, so it is never shown or recorded.
+    link: Mapped[str] = mapped_column(Text)
+    protocol: Mapped[str] = mapped_column(String(10))
+    size: Mapped[int | None] = mapped_column(BigInteger)
+    categories: Mapped[list[int]] = mapped_column(JSON)
+    published: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    seeders: Mapped[int | None] = mapped_column(Integer)
+    peers: Mapped[int | None] = mapped_column(Integer)
+    infohash: Mapped[str | None] = mapped_column(String(64))
+    password: Mapped[int | None] = mapped_column(Integer)
+    #: The indexer's own seed goal for a torrent, when it gave one.
+    minimum_ratio: Mapped[float | None] = mapped_column(Float)
+    minimum_seed_seconds: Mapped[int | None] = mapped_column(Integer)
+    first_seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class BlocklistEntry(Base):
+    """A release that must not be grabbed again (spec 4.6): global, with a reason, removable by hand. Never deleted:
+    removing a block sets ``removed_at`` and keeps the row as the record that it existed."""
+
+    __tablename__ = "blocklist_entry"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    #: The identity: indexer and its id for the release, and the name and size, which match across indexers.
+    indexer_id: Mapped[int | None] = mapped_column(ForeignKey("indexer.id"), index=True)
+    guid: Mapped[str | None] = mapped_column(Text)
+    name_key: Mapped[str] = mapped_column(String(500), index=True)
+    size: Mapped[int | None] = mapped_column(BigInteger)
+    #: What was blocked, as it was called, for the page.
+    release_name: Mapped[str] = mapped_column(Text)
+    reason_code: Mapped[str] = mapped_column(String(60))
+    reason_details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    #: Who blocked it: a member's name, or the component that did.
+    blocked_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    removed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    removed_by: Mapped[str | None] = mapped_column(String(200))
+
+
+__all__ = ["BlocklistEntry", "ClientType", "DownloadClient", "Indexer", "IndexerSource", "PathMapping", "Protocol",
+           "Release", "State"]

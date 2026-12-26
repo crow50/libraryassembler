@@ -35,6 +35,8 @@ to say what you found. Updated 25 December 2026.
   client's finished folder. Keys and passwords show only as "Set" and are never filled in again. Each connection says
   "not tried yet": nothing searches or downloads until the next tickets of retrieval. Switch one off and on, change
   it, remove it, and look at each change on the History page.
+- **Judging releases (no page yet).** The library can now judge a release by its name, size and category and keep a
+  blocklist, but nothing shows it until the search and grab tickets that follow.
 - **The drop folder.** Put an epub or a folder of mp3s in it, wait a minute and a half.
 - **Browse.** Library tabs (Books, Audiobooks), search, sort by title, author or series, the Series list and an Author
   page (click an author's name).

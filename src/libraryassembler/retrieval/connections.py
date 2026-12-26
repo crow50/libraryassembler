@@ -34,7 +34,8 @@ from ..provenance.recording import NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
 from ..refusal import Refusal
 from . import indexers as indexers_module
-from .models import ClientType, DownloadClient, Indexer, IndexerSource, PathMapping, Protocol, State
+from .models import (BlocklistEntry, ClientType, DownloadClient, Indexer, IndexerSource, PathMapping, Protocol,
+                     Release, State)
 
 #: What a field left out of a change means: leave it as it is. (``None`` is a value: an empty seed goal.)
 UNSET: Any = object()
@@ -342,6 +343,9 @@ def remove_indexer(session: Session, acting: Acting, indexer_id: int) -> None:
     indexer = get_indexer(session, indexer_id)
     if indexer.source == IndexerSource.PROWLARR.value:
         raise Refusal("connection_from_prowlarr", {"name": indexer.name})
+    if session.scalar(select(Release.id).where(Release.indexer_id == indexer.id).limit(1)) is not None or \
+            session.scalar(select(BlocklistEntry.id).where(BlocklistEntry.indexer_id == indexer.id).limit(1)):
+        raise Refusal("connection_has_history", {"name": indexer.name})
     before = _visible(indexer)
     subject = f"indexer:{indexer.id}"
     session.delete(indexer)
