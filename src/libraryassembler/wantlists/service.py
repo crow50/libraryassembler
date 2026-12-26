@@ -17,6 +17,7 @@ from ..api.paging import paginate
 from ..api.schemas import PageParams
 from ..library import media as media_service
 from ..library.models import AUTHOR_SEPARATOR
+from ..metadata.providers import Record
 from ..members.service import Acting
 from ..provenance import recording
 from ..provenance.recording import NewEntity
@@ -120,6 +121,31 @@ def create_from_csv(session: Session, acting: Acting, kind: str, data: str | byt
     return _make(session, acting, kind, "csv", name, parse.from_csv(table, chosen))
 
 
+def create_from_records(session: Session, acting: Acting, kind: str, records: Sequence[Record], name: str,
+                        source: str = "series", **facts) -> WantList:
+    """A list whose every entry is already a match: the works a person picked (a whole series, #232). Nothing is wanted
+    until it is confirmed (``queue.confirm``), and the queue then wants them in this order."""
+    chosen = media_service.clean_kind(kind)
+    now = _now()
+    who = acting.actor.responsible.name
+    made = WantList(name=name.strip()[:200], kind=chosen.value, source=source, state=ListState.REVIEW.value,
+                    created_by=who, created_at=now, updated_at=now)
+    session.add(made)
+    session.flush()
+    for position, record in enumerate(records, start=1):
+        session.add(WantListEntry(
+            list_id=made.id, position=position, raw=record.title[:2000], title=record.title,
+            authors=AUTHOR_SEPARATOR.join(record.authors), bucket=Bucket.MATCHED.value, state=EntryState.OPEN.value,
+            candidates=[record.to_json()], updated_at=now))
+    session.flush()
+    recording.record(session, ActivityKind.WANTLIST, acting.actor, through=acting.through,
+                     outcome=ActivityOutcome.SUCCEEDED, now=now,
+                     generated=[NewEntity(EntityKind.WANTLIST, subject_id=str(made.id),
+                                          attributes={"step": "created", "kind": made.kind, "source": source,
+                                                      "entries": len(records), **facts})])
+    return made
+
+
 @dataclass(frozen=True, slots=True)
 class Summary:
     """A list as a page or the API shows it: where it stands, the buckets, and how far it has got."""
@@ -164,4 +190,5 @@ def reason_sentence(entry: WantListEntry) -> str | None:
 
 
 __all__ = ["AUTHOR_SEPARATOR", "BUCKET_ORDER", "BUCKET_TITLES", "Summary", "counts", "create_from_csv",
+           "create_from_records",
            "create_from_text", "entries", "get", "lists", "open_count", "reason_sentence", "summary"]

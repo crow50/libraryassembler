@@ -512,6 +512,11 @@ _REASONS = [
     _reason("wantlist_nothing_matched", {OUT.MEDIA}, [Detail("name")],
             "Nothing in “{name}” is matched, so there is nothing to confirm. Choose a candidate, add one anyway, or "
             "correct a line and match it again."),
+    _reason("series_not_listed", {OUT.MEDIA}, [Detail("name")],
+            "The library has no list of the books in “{name}”, so it cannot get them all. Open Library may not list "
+            "this series; get the books one at a time."),
+    _reason("series_nothing_to_get", {OUT.MEDIA}, [Detail("name"), Detail("formats")],
+            "Every book of “{name}” is already held or wanted as {formats}, so there is nothing to add."),
     _reason("want_entry_not_found", {OUT.MEDIA}, [Detail("entry_id", N)],
             "There is no entry {entry_id} in this list."),
     _reason("want_entry_not_open", {OUT.MEDIA}, [Detail("what")],

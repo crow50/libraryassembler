@@ -211,6 +211,25 @@ class Series(Base):
         return [entry for entry in self.memberships if entry.media.merged_into_id is None]
 
 
+class SeriesWant(Base):
+    """The household wants the whole of a series in one format (#232). It is what a series bundle is matched against
+    (#226) and what a follow extends (slice 10); wanting a series twice changes nothing."""
+
+    __tablename__ = "series_want"
+    __table_args__ = (UniqueConstraint("series_id", "kind", name="uq_series_want_series_id_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id"), index=True)
+    #: ``book`` or ``audiobook``.
+    kind: Mapped[str] = mapped_column(String(10))
+    #: The member who asked, as the spine knows them (the id, and the name at the time).
+    created_by_id: Mapped[int | None] = mapped_column(Integer)
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    series: Mapped[Series] = relationship()
+
+
 class SeriesMembership(Base):
     """A media's place in a series: where it stands, and whether this is the series that names it (spec 3, 4.5)."""
 
@@ -236,4 +255,4 @@ class SeriesMembership(Base):
 
 
 __all__ = ["AUTHOR_SEPARATOR", "Copy", "Identifier", "Media", "Part", "RecycleState", "RecycledCopy", "Series",
-           "SeriesMembership", "TITLE_LENGTH", "SERIES_NAME_LENGTH"]
+           "SeriesMembership", "SeriesWant", "TITLE_LENGTH", "SERIES_NAME_LENGTH"]

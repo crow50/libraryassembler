@@ -51,7 +51,7 @@ class WantList(Base):
     name: Mapped[str] = mapped_column(String(200))
     #: ``book`` or ``audiobook``: one kind to a list.
     kind: Mapped[str] = mapped_column(String(10))
-    #: ``paste`` or ``csv``.
+    #: ``paste``, ``csv`` or ``series``.
     source: Mapped[str] = mapped_column(String(10))
     state: Mapped[str] = mapped_column(String(10), index=True)
     created_by: Mapped[str] = mapped_column(String(200))

@@ -298,6 +298,21 @@ def _dedupe(records: Sequence[Record]) -> list[Record]:
     return kept
 
 
+def series_group(session: Session, acting: Acting, key: str, *, refresh: bool = False,
+                 now: datetime | None = None) -> Group | None:
+    """The whole of one series as a group, or ``None`` when no provider lists it. Raises ``ProviderUnavailable``."""
+    key = key.strip().upper()
+    listed = [record for record in metadata.find_series(session, acting, key, refresh=refresh, now=now).records
+              if record.series_key == key]
+    if not listed:
+        return None
+    whole = _dedupe(_ordered(listed))
+    authors = max((record.authors for record in whole if record.authors),
+                  key=lambda names: sum(names == other.authors for other in whole), default=[])
+    return Group(key=key, name=whole[0].series or "", authors=list(authors),
+                 hits=[_hit(session, record) for record in whole], found=frozenset())
+
+
 def search(session: Session, acting: Acting, text: str, *, refresh: bool = False,
            now: datetime | None = None) -> Found:
     """Answer the box. Refuses (``lookup_empty``, ``identifier_invalid``, ``metadata_providers_off``) and raises
@@ -348,5 +363,5 @@ def search(session: Session, acting: Acting, text: str, *, refresh: bool = False
                  notes=notes)
 
 
-__all__ = ["ABSENT", "AUDIOBOOK", "BOOK", "FormatState", "Found", "Group", "Hit", "MAX_SERIES", "Typed", "choose_isbn",
-           "classify", "is_collection", "main_title", "search"]
+__all__ = ["ABSENT", "AUDIOBOOK", "BOOK", "FormatState", "Found", "Group", "Hit", "MAX_SERIES", "Typed",
+           "choose_isbn", "series_group", "classify", "is_collection", "main_title", "row_id", "search"]

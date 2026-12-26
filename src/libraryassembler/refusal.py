@@ -101,6 +101,8 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "wantlist_closed": 409,
     "wantlist_still_matching": 409,
     "wantlist_nothing_matched": 409,
+    "series_not_listed": 404,
+    "series_nothing_to_get": 409,
     "want_entry_not_found": 404,
     "want_entry_not_open": 409,
     "want_entry_no_candidate": 400,

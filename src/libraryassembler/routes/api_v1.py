@@ -25,7 +25,7 @@ from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntr
                            MediaPage, MediaPatch, MergeIn, MeResponse, PageParams, ProblemDetails, RecycledOut,
                            RecycledPage,
                            RefreshIn, RefreshOut, RemoveQuery, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage,
-                           TrustList, TruthRunOut, WorksSearch, WorksSearchOut)
+                           SeriesGetIn, SeriesGetOut, TrustList, TruthRunOut, WorksSearch, WorksSearchOut)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -163,6 +163,17 @@ def search_works(query: WorksSearch):
     it in reading order, then works with no series, then collections; each says what the library has of it as an
     ebook and as an audiobook. Answers are cached."""
     return finding_api.search(get_session(), web.acting(), query.q, query.refresh)
+
+
+@bp.post("/series/<series_key>/get")
+@spec.validate(json=SeriesGetIn, resp=Response(HTTP_200=SeriesGetOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                               HTTP_403=ProblemDetails, HTTP_404=ProblemDetails,
+                                               HTTP_409=ProblemDetails, HTTP_503=ProblemDetails),
+               tags=["series"], force_resp_serialize=True, operation_id="getWholeSeries")
+def get_whole_series(series_key: str, json: SeriesGetIn):
+    """Want every book of a series (Open Library's key, such as OL334747L) as ebooks, audiobooks or both (a read-write
+    key). Books already held or wanted are skipped. The library wants five a round, in reading order."""
+    return finding_api.get_series(get_session(), web.acting(), series_key, json.formats)
 
 
 @bp.post("/media/<int:media_id>/refresh")

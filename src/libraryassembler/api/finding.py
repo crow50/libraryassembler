@@ -4,8 +4,10 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from ..finding import search as finding
+from ..finding import wholeseries
 from ..members.service import Acting
-from .schemas import FormatStateOut, SeriesGroupOut, WorkOut, WorksSearchOut
+from .schemas import (FormatStateOut, SeriesGetOut, SeriesGetPartOut, SeriesGroupOut, WorkOut,
+                      WorksSearchOut)
 
 
 def _state(state: finding.FormatState) -> FormatStateOut:
@@ -29,4 +31,12 @@ def search(session: Session, acting: Acting, query: str, refresh: bool) -> Works
         notes=found.notes)
 
 
-__all__ = ["search", "work_out"]
+def get_series(session: Session, acting: Acting, series_key: str, formats: list[str]) -> SeriesGetOut:
+    made = wholeseries.confirm(session, acting, series_key, formats)
+    group = wholeseries.plan(session, acting, series_key, formats).group  # the cache: confirm just read it
+    return SeriesGetOut(name=group.name, series_key=group.key, parts=[
+        SeriesGetPartOut(kind=part.kind, queued=len(part.to_get), held=len(part.held),
+                         already_wanted=len(part.wanted), want_list_id=list_id) for part, list_id in made])
+
+
+__all__ = ["get_series", "search", "work_out"]

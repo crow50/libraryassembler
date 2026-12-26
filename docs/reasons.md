@@ -125,6 +125,8 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `wantlist_closed` | media | `name` (text), `state` (text) | “{name}” is {state}, so nothing more can be done to it. |
 | `wantlist_still_matching` | media | `count` (number) | The library has not looked at {count} of the entries yet. Confirm when it has finished matching. |
 | `wantlist_nothing_matched` | media | `name` (text) | Nothing in “{name}” is matched, so there is nothing to confirm. Choose a candidate, add one anyway, or correct a line and match it again. |
+| `series_not_listed` | media | `name` (text) | The library has no list of the books in “{name}”, so it cannot get them all. Open Library may not list this series; get the books one at a time. |
+| `series_nothing_to_get` | media | `name` (text), `formats` (text) | Every book of “{name}” is already held or wanted as {formats}, so there is nothing to add. |
 | `want_entry_not_found` | media | `entry_id` (number) | There is no entry {entry_id} in this list. |
 | `want_entry_not_open` | media | `what` (text) | This entry is {what}, so that cannot be done to it now. Look at the list again. |
 | `want_entry_no_candidate` | media | `number` (number), `count` (number) | There is no candidate {number}: this entry has {count}. |

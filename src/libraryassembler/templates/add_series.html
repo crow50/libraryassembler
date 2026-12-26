@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Get all of {{ plan.group.name }}{% endblock %}
+{% block content %}
+<h1>Get all of {{ plan.group.name }}</h1>
+<p>{% if plan.group.authors %}{{ plan.group.authors|join(", ") }} · {% endif %}{{ plan.group.hits|length }} books as far as Open Library lists them.
+  Nothing is wanted until you confirm below.</p>
+{% for part in plan.parts %}
+<section class="series-block">
+  <h2>As {{ part.noun }}</h2>
+  {% if part.to_get %}
+  <p>{{ part.to_get|length }} will be wanted, in reading order:</p>
+  <ol class="plain-list">
+    {% for hit in part.to_get %}<li>{% if hit.position is not none %}{{ "%g"|format(hit.position) }}. {% endif %}{{ hit.title }}</li>{% endfor %}
+  </ol>
+  {% else %}
+  <p>Nothing to add: every one is already held or wanted.</p>
+  {% endif %}
+  {% if part.held or part.wanted %}
+  <p><small>Skipped: {{ part.held|length }} already held, {{ part.wanted|length }} already wanted.</small></p>
+  {% endif %}
+</section>
+{% endfor %}
+{% if plan.nothing %}
+<p class="note" role="note">There is nothing left to get of this series in {{ plan.parts|map(attribute="noun")|join(" and ") }}.</p>
+<p><a href="{{ request.script_root }}{{ back }}">Go back</a></p>
+{% else %}
+<form method="post" action="{{ request.script_root }}/add/series/{{ series_key }}/get" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="formats" value="{{ formats }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <button type="submit">Want these {{ plan.parts|map(attribute="to_get")|map("length")|sum }} books</button>
+  <a href="{{ request.script_root }}{{ back }}">Cancel</a>
+</form>
+{% endif %}
+{% endblock %}
