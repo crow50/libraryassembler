@@ -505,6 +505,21 @@ _REASONS = [
     _reason("want_entry_library_several", {OUT.MEDIA}, [Detail("title")],
             "More than one media in the library is exactly “{title}” by these authors, so the library cannot tell "
             "which one is meant."),
+    _reason("wantlist_closed", {OUT.MEDIA}, [Detail("name"), Detail("state")],
+            "“{name}” is {state}, so nothing more can be done to it."),
+    _reason("wantlist_still_matching", {OUT.MEDIA}, [Detail("count", N)],
+            "The library has not looked at {count} of the entries yet. Confirm when it has finished matching."),
+    _reason("wantlist_nothing_matched", {OUT.MEDIA}, [Detail("name")],
+            "Nothing in “{name}” is matched, so there is nothing to confirm. Choose a candidate, add one anyway, or "
+            "correct a line and match it again."),
+    _reason("want_entry_not_found", {OUT.MEDIA}, [Detail("entry_id", N)],
+            "There is no entry {entry_id} in this list."),
+    _reason("want_entry_not_open", {OUT.MEDIA}, [Detail("what")],
+            "This entry is {what}, so that cannot be done to it now. Look at the list again."),
+    _reason("want_entry_no_candidate", {OUT.MEDIA}, [Detail("number", N), Detail("count", N)],
+            "There is no candidate {number}: this entry has {count}."),
+    _reason("want_entry_nothing_to_add", {OUT.MEDIA}, [Detail("line")],
+            "“{line}” has no title, ISBN or ASIN to make a book from. Correct the line and match it again."),
     # Merging two media (4.10, #190).
     _reason("merge_admin_only", {OUT.MEDIA}, [Detail("action")],
             "{action} is for an admin."),

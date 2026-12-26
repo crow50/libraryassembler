@@ -122,6 +122,13 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `want_entry_isbn_on_audiobook` | media | none | An ISBN names the ebook, not the audiobook, so it cannot identify an audiobook. Paste its ASIN or its Audible address, or use Add anyway. |
 | `want_entry_asin_on_book` | media | none | An ASIN names an audiobook, so it cannot identify a book on a list of books. Paste an ISBN, or make a list of audiobooks. |
 | `want_entry_library_several` | media | `title` (text) | More than one media in the library is exactly “{title}” by these authors, so the library cannot tell which one is meant. |
+| `wantlist_closed` | media | `name` (text), `state` (text) | “{name}” is {state}, so nothing more can be done to it. |
+| `wantlist_still_matching` | media | `count` (number) | The library has not looked at {count} of the entries yet. Confirm when it has finished matching. |
+| `wantlist_nothing_matched` | media | `name` (text) | Nothing in “{name}” is matched, so there is nothing to confirm. Choose a candidate, add one anyway, or correct a line and match it again. |
+| `want_entry_not_found` | media | `entry_id` (number) | There is no entry {entry_id} in this list. |
+| `want_entry_not_open` | media | `what` (text) | This entry is {what}, so that cannot be done to it now. Look at the list again. |
+| `want_entry_no_candidate` | media | `number` (number), `count` (number) | There is no candidate {number}: this entry has {count}. |
+| `want_entry_nothing_to_add` | media | `line` (text) | “{line}” has no title, ISBN or ASIN to make a book from. Correct the line and match it again. |
 | `merge_admin_only` | media | `action` (text) | {action} is for an admin. |
 | `merge_same_media` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) cannot be merged into itself. |
 | `merge_kind_differs` | media | `title` (text), `kind` (text), `into_title` (text), `into_kind` (text) | “{title}” is a {kind} and “{into_title}” is {into_kind}. A book and an audiobook are different media, so only two of the same kind can be merged. |
