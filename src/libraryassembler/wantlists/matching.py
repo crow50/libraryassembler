@@ -183,9 +183,11 @@ def match_entry(session: Session, acting: Acting, entry: WantListEntry, *, now: 
 
 def _waiting(session: Session, limit: int) -> list[WantListEntry]:
     """Entries to match, in list order: pending ones, and ones whose providers were down."""
+    session.flush()  # sessions here do not autoflush, and an entry just sent to be matched again must be seen
     return list(session.scalars(
         select(WantListEntry).join(WantList, WantList.id == WantListEntry.list_id)
-        .where(WantList.state == ListState.MATCHING.value, WantListEntry.state == EntryState.OPEN.value,
+        .where(WantList.state.in_([ListState.MATCHING.value, ListState.CONFIRMED.value]),
+               WantListEntry.state == EntryState.OPEN.value,
                (WantListEntry.bucket == Bucket.PENDING.value)
                | ((WantListEntry.bucket == Bucket.UNVERIFIABLE.value) & (WantListEntry.reason_code == DOWN)))
         .order_by(WantList.id, WantListEntry.position).limit(limit)))

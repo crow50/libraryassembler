@@ -43,6 +43,7 @@ def lists(session: Session) -> list[WantList]:
 
 def counts(session: Session, list_id: int) -> dict[str, int]:
     """How many entries are in each bucket, every bucket named (a bucket with none says 0)."""
+    session.flush()
     found = dict(session.execute(select(WantListEntry.bucket, func.count(WantListEntry.id))
                                  .where(WantListEntry.list_id == list_id).group_by(WantListEntry.bucket)).all())
     return {bucket.value: found.get(bucket.value, 0) for bucket in Bucket}
@@ -51,6 +52,7 @@ def counts(session: Session, list_id: int) -> dict[str, int]:
 def entries(session: Session, list_id: int, *, bucket: str | None = None, params: PageParams | None = None
             ) -> tuple[list[WantListEntry], str | None]:
     """One page of a list's entries in list order, optionally those in one bucket."""
+    session.flush()
     statement = select(WantListEntry.id, WantListEntry.position).where(WantListEntry.list_id == list_id)
     if bucket:
         statement = statement.where(WantListEntry.bucket == bucket)
@@ -62,6 +64,7 @@ def entries(session: Session, list_id: int, *, bucket: str | None = None, params
 
 def open_count(session: Session, list_id: int) -> int:
     """Entries still waiting for something: matching, a confirmation, the queue or a person."""
+    session.flush()
     return session.scalar(select(func.count(WantListEntry.id)).where(
         WantListEntry.list_id == list_id,
         WantListEntry.state.in_([EntryState.OPEN.value, EntryState.QUEUED.value]))) or 0

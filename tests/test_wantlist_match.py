@@ -274,7 +274,7 @@ def test_matching_goes_through_lists_in_the_order_they_were_made_and_skips_what_
     second = service.create_from_text(world.session, SAM, "book", "Nope Three - Zed Zed")
     first.entries[0].bucket, first.entries[0].state = "unmatched", "discarded"
 
-    assert matching.tick(world.session, SAM, now=NOW, limit=2) == 2
+    assert matching.tick(world.session, SAM, now=NOW, limit=1) == 1
 
     assert [e.bucket for e in first.entries] == ["unmatched", "unmatched"] and second.entries[0].bucket == "pending"
     assert first.state == "review" and second.state == "matching"
