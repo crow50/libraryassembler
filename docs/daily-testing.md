@@ -35,8 +35,13 @@ to say what you found. Updated 25 December 2026.
   client's finished folder. Keys and passwords show only as "Set" and are never filled in again. Each connection says
   "not tried yet": nothing searches or downloads until the next tickets of retrieval. Switch one off and on, change
   it, remove it, and look at each change on the History page.
-- **Judging releases (no page yet).** The library can now judge a release by its name, size and category and keep a
-  blocklist, but nothing shows it until the search and grab tickets that follow.
+- **Getting a wanted book (no page yet).** With a client and an indexer set up (and a path mapping for the client's
+  finished folder), mark a book wanted. Within half a minute the library searches the indexers, judges the names
+  (title and an author's surname, nothing else beside the title; anything unclear is skipped), hands the best release
+  to the client, follows the download, copies the finished files into ingestion, and clears "wanted" once the copy is
+  placed. Failures blocklist the release and search again; a client that is down or a missing path mapping only waits.
+  The Activity, Wanted and History pages that show all this arrive with the next ticket; until then look at the media's
+  History and at the client itself.
 - **The drop folder.** Put an epub or a folder of mp3s in it, wait a minute and a half.
 - **Browse.** Library tabs (Books, Audiobooks), search, sort by title, author or series, the Series list and an Author
   page (click an author's name).

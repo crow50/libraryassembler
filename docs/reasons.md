@@ -107,6 +107,8 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `connection_has_history` | account | `name` (text) | “{name}” has releases and blocks that name it, which are kept, so it is not deleted. Switch it off instead. |
 | `blocklist_entry_not_found` | media | `entry_id` (number) | There is no blocklist entry {entry_id}. |
 | `blocklist_entry_removed` | media | `release_name` (text) | “{release_name}” is not on the blocklist any more. |
+| `grab_not_found` | media | `grab_id` (number) | There is no grab {grab_id}. |
+| `grab_not_cancellable` | media | `grab_id` (number), `state` (text) | Grab {grab_id} is {state}, so there is nothing left to cancel. |
 | `merge_admin_only` | media | `action` (text) | {action} is for an admin. |
 | `merge_same_media` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) cannot be merged into itself. |
 | `merge_kind_differs` | media | `title` (text), `kind` (text), `into_title` (text), `into_kind` (text) | “{title}” is a {kind} and “{into_title}” is {into_kind}. A book and an audiobook are different media, so only two of the same kind can be merged. |

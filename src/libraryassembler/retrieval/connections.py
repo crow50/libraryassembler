@@ -34,8 +34,8 @@ from ..provenance.recording import NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
 from ..refusal import Refusal
 from . import indexers as indexers_module
-from .models import (BlocklistEntry, ClientType, DownloadClient, Indexer, IndexerSource, PathMapping, Protocol,
-                     Release, State)
+from .models import (BlocklistEntry, ClientType, DownloadClient, Grab, GrabState, Indexer, IndexerSource,
+                     PathMapping, Protocol, Release, State)
 
 #: What a field left out of a change means: leave it as it is. (``None`` is a value: an empty seed goal.)
 UNSET: Any = object()
@@ -458,8 +458,11 @@ def set_client_enabled(session: Session, acting: Acting, client_id: int, enabled
 
 
 def grabs_in_progress(session: Session, client: DownloadClient) -> list[str]:
-    """What the client is still downloading, as words for the refusal. The grab ticket (#203) fills this in."""
-    return []
+    """What the client is still downloading, as words for the refusal: a grab that has not finished."""
+    active = [state.value for state in GrabState if state.live]
+    titles = session.scalars(select(Release.title).join(Grab, Grab.release_id == Release.id)
+                             .where(Grab.client_id == client.id, Grab.state.in_(active)).order_by(Grab.id))
+    return [f"“{title[:60]}”" for title in titles]
 
 
 def remove_client(session: Session, acting: Acting, client_id: int) -> None:
@@ -469,6 +472,8 @@ def remove_client(session: Session, acting: Acting, client_id: int) -> None:
     busy = grabs_in_progress(session, client)
     if busy:
         raise Refusal("client_in_use", {"name": client.name, "grabs": busy})
+    if session.scalar(select(Grab.id).where(Grab.client_id == client.id).limit(1)) is not None:
+        raise Refusal("connection_has_history", {"name": client.name})
     before = _visible(client)
     subject = f"client:{client.id}"
     for mapping in list(client.mappings):

@@ -470,6 +470,10 @@ _REASONS = [
             "There is no blocklist entry {entry_id}."),
     _reason("blocklist_entry_removed", {OUT.MEDIA}, [Detail("release_name")],
             "“{release_name}” is not on the blocklist any more."),
+    _reason("grab_not_found", {OUT.MEDIA}, [Detail("grab_id", N)],
+            "There is no grab {grab_id}."),
+    _reason("grab_not_cancellable", {OUT.MEDIA}, [Detail("grab_id", N), Detail("state")],
+            "Grab {grab_id} is {state}, so there is nothing left to cancel."),
     # Merging two media (4.10, #190).
     _reason("merge_admin_only", {OUT.MEDIA}, [Detail("action")],
             "{action} is for an admin."),

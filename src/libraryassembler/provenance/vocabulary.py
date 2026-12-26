@@ -98,6 +98,7 @@ class EntityKind(StrEnum):
     SERIES = "series"
     FIELD_VALUE = "field_value"  # one field of one media, versioned; superseded values are kept
     TRUST_SCORE = "trust_score"  # a source's reliability for one field, one per run, derived from the run before
+    GRAB = "grab"  # one attempt to get a release: where it stands, by the grab's id
     RELEASE = "release"  # a snapshot of an indexer's candidate when it was seen
     SETTING = "setting"
     MEMBER = "member"  # a household member as they were then (name and role); each change is a new version

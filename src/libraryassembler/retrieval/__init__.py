@@ -6,10 +6,10 @@ call it, and nothing here holds a route.
 """
 from __future__ import annotations
 
-from . import clients, connections, indexers, models
+from . import clients, connections, grabs, indexers, judge, models
 
 # The connection tests that saving an indexer or a client runs.
 indexers.register()
 clients.register()
 
-__all__ = ["clients", "connections", "indexers", "models"]
+__all__ = ["clients", "connections", "grabs", "indexers", "judge", "models"]

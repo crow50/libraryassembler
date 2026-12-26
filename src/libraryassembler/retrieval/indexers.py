@@ -248,8 +248,8 @@ class Client:
     """The Newznab or Torznab API of one indexer, over an injectable transport."""
 
     def __init__(self, indexer: Indexer, key: str | None, transport: Transport = http.fetch,
-                 pacer: Pacer = PACER) -> None:
-        self.indexer, self._key, self._transport, self._pacer = indexer, key, transport, pacer
+                 pacer: Pacer | None = None) -> None:
+        self.indexer, self._key, self._transport, self._pacer = indexer, key, transport, pacer or PACER
         self.base = endpoint(indexer)
 
     def _get(self, params: dict[str, Any]) -> bytes:
@@ -346,7 +346,7 @@ def failed(indexer: Indexer, error: IndexerError | Unreachable, now: datetime) -
 
 def search_one(session: Session, indexer: Indexer, kind: MediaKind, title: str, author: str | None, *,
                now: datetime | None = None, interactive: bool = False, transport: Transport = http.fetch,
-               pacer: Pacer = PACER, caps: Caps | None = None) -> Searched:
+               pacer: Pacer | None = None, caps: Caps | None = None) -> Searched:
     """Search one indexer and keep its state in step with what happened. Never raises for an indexer's failure."""
     when = now or datetime.now(timezone.utc)
     skipped = usable(indexer, when, interactive=interactive)
@@ -366,7 +366,7 @@ def search_one(session: Session, indexer: Indexer, kind: MediaKind, title: str, 
 
 
 def search_all(session: Session, kind: MediaKind, title: str, author: str | None, *, now: datetime | None = None,
-               interactive: bool = False, transport: Transport = http.fetch, pacer: Pacer = PACER
+               interactive: bool = False, transport: Transport = http.fetch, pacer: Pacer | None = None
                ) -> list[tuple[Indexer, Searched]]:
     """Ask every indexer that may be asked, lowest priority number first, and say what each one answered."""
     found = []
@@ -376,7 +376,7 @@ def search_all(session: Session, kind: MediaKind, title: str, author: str | None
     return found
 
 
-def test_indexer(session: Session, indexer: Indexer, *, transport: Transport = http.fetch, pacer: Pacer = PACER):
+def test_indexer(session: Session, indexer: Indexer, *, transport: Transport = http.fetch, pacer: Pacer | None = None):
     """The connection test (spec 4.6): its capabilities answer and it has a category for each kind it is asked for."""
     from .connections import TestResult
 

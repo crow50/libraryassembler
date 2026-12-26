@@ -19,6 +19,7 @@ from sqlalchemy import JSON, BigInteger, Boolean, Float, ForeignKey, Integer, St
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database import Base, UTCDateTime
+from ..library.models import Media  # noqa: F401  (the relationship of a grab names it)
 
 
 class Protocol(StrEnum):
@@ -155,6 +156,91 @@ class Release(Base):
     last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class GrabState(StrEnum):
+    """Where a grab is (spec 4.6). One record per attempt."""
+
+    GRABBED = "grabbed"  # handed to a client
+    DOWNLOADING = "downloading"
+    DOWNLOADED = "downloaded"  # finished: its files were taken into ingestion, which settles whether a copy results
+    IMPORTED = "imported"  # a copy of the media is held (a torrent goes on seeding, a Usenet job is cleared)
+    SEEDING = "seeding"  # a torrent that was imported and is seeding until its goal is met
+    DONE = "done"
+    FAILED = "failed"
+    CANCELLED = "cancelled"  # a person stopped it: removed from the client, not blocklisted
+
+    @property
+    def active(self) -> bool:
+        """Holds one of the concurrent places (spec 6: at most 3 at once)."""
+        return self in (GrabState.GRABBED, GrabState.DOWNLOADING)
+
+    @property
+    def live(self) -> bool:
+        """Still has something to ask a client about."""
+        return self in (GrabState.GRABBED, GrabState.DOWNLOADING, GrabState.DOWNLOADED, GrabState.SEEDING,
+                        GrabState.IMPORTED)
+
+
+class Intent(StrEnum):
+    FILL = "fill"
+    ADD = "add"
+    REPLACE = "replace"
+
+
+class Grab(Base):
+    __tablename__ = "grab"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    media_id: Mapped[int] = mapped_column(ForeignKey("media.id"), index=True)
+    release_id: Mapped[int] = mapped_column(ForeignKey("release.id"), index=True)
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("download_client.id"), index=True)
+    #: The client's own name for the job; ``None`` until it has taken it.
+    handle: Mapped[str | None] = mapped_column(Text)
+    intent: Mapped[str] = mapped_column(String(10), default=Intent.FILL.value)
+    #: For a replace: the copy it is meant to replace (not a foreign key: copies come and go).
+    target_copy_id: Mapped[int | None] = mapped_column(Integer)
+    state: Mapped[str] = mapped_column(String(12), index=True)
+    #: Waiting on a setup problem (the client is unreachable, no path mapping): never blocklisted, never counted.
+    held: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Why it failed, or why it is held: a code from the closed list and its details.
+    reason_code: Mapped[str | None] = mapped_column(String(60))
+    reason_details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    #: A person chose this release by hand, overriding the rules.
+    forced: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: A failure that blocklisted its release counts toward the retry cap; nothing else does.
+    counted: Mapped[bool] = mapped_column(Boolean, default=False)
+    requested_by: Mapped[str] = mapped_column(String(200))
+    arrival_id: Mapped[int | None] = mapped_column(ForeignKey("arrival.id"), index=True)
+    last_progress: Mapped[float] = mapped_column(Float, default=0.0)
+    last_progress_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: Since when a torrent has been waiting for its metadata.
+    metadata_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+    media: Mapped["Media"] = relationship("Media")
+    release: Mapped["Release"] = relationship()
+    client: Mapped["DownloadClient | None"] = relationship()
+
+
+class SearchStatus(Base):
+    """Where the search for one wanted media stands: when it was last searched, when it is next due, and whether it
+    needs a person (exactly one reason, spec rule 8)."""
+
+    __tablename__ = "search_status"
+
+    media_id: Mapped[int] = mapped_column(ForeignKey("media.id"), primary_key=True)
+    last_searched_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: ``None`` means due now.
+    next_search_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    backoff_step: Mapped[int] = mapped_column(Integer, default=0)
+    #: Failures before this moment do not count toward the retry cap (a person asked to search again).
+    retry_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    attention_code: Mapped[str | None] = mapped_column(String(60))
+    attention_details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 class BlocklistEntry(Base):
     """A release that must not be grabbed again (spec 4.6): global, with a reason, removable by hand. Never deleted:
     removing a block sets ``removed_at`` and keeps the row as the record that it existed."""
@@ -178,5 +264,5 @@ class BlocklistEntry(Base):
     removed_by: Mapped[str | None] = mapped_column(String(200))
 
 
-__all__ = ["BlocklistEntry", "ClientType", "DownloadClient", "Indexer", "IndexerSource", "PathMapping", "Protocol",
-           "Release", "State"]
+__all__ = ["BlocklistEntry", "ClientType", "DownloadClient", "Grab", "GrabState", "Indexer", "IndexerSource",
+           "Intent", "PathMapping", "Protocol", "Release", "SearchStatus", "State"]
