@@ -17,6 +17,10 @@
   </form>
   {% if may_merge %}<a href="{{ request.script_root }}/media/{{ media.id }}/merge">Merge into another media…</a>{% endif %}
 </p>
+{% if same_work %}
+<p class="note" role="note">The same work, as {% for other in same_work %}<a href="{{ request.script_root }}/media/{{ other.id }}">{{ "an audiobook" if other.kind == "audiobook" else "an ebook" }}</a>{% if not loop.last %}, {% endif %}{% endfor %}:
+  {% for other in same_work %}{{ "held" if other.copies else "wanted" if other.wanted else "not wanted" }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+{% endif %}
 {% if merged_here %}
 <div class="note" role="note">
   <strong>Merged into this one:</strong>

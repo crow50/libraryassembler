@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..finding import getting
 from ..library import fields
 from ..library import media as media_service
 from ..library.models import AUTHOR_SEPARATOR, Media
@@ -117,35 +118,32 @@ def _credit(want_list: WantList, fallback: Acting) -> Acting:
                   fallback.through, want_list.confirmed_by_id)
 
 
-def _make(session: Session, acting: Acting, kind: str, record: Record) -> tuple[Media, bool]:
-    """The media a provider's record is, and whether it was just made (wanted). If the library already has one of the
-    record's identifiers, that one."""
-    pairs = list(record.identifiers)
-    for scheme, value in pairs:
-        found = media_service.find_by_identifier(session, scheme, value)
-        if found is not None and found.kind == kind:
-            return found, False
-    free = [(scheme, value) for scheme, value in pairs if not media_service.find_by_identifier(session, scheme, value)]
-    made = media_service.create_media(session, acting, kind=kind, title=record.title, authors=record.authors,
-                                      description=record.description, identifier_pairs=free, wanted=True)
-    return made, True
+def _make(session: Session, acting: Acting, kind: str, record: Record) -> getting.Got:
+    """The media a provider's record is, made and wanted the way the Add page does it (one ISBN, the work, the series)
+    or the one the library already has (#230)."""
+    return getting.get_work(session, acting, record, [kind])[0]
 
 
 def _want(session: Session, acting: Acting, entry: WantListEntry, when: datetime) -> None:
     """Make the queued entry wanted. Held and already-wanted media are left alone and the entry says so."""
     kind = entry.want_list.kind
     media = session.get(Media, entry.media_id) if entry.media_id else None
-    created = False
     if media is None:
-        media, created = _make(session, acting, kind, Record.from_json(entry.candidates[0]))
-    if media.merged_into_id is not None:
-        media = session.get(Media, media.merged_into_id)
-    if media.copies:
-        entry.bucket = Bucket.HELD.value
-    elif media.wanted and not created:
-        entry.bucket = Bucket.WANTED.value
-    elif not media.wanted:
-        fields.edit(session, acting, media.id, {"wanted": True})
+        got = _make(session, acting, kind, Record.from_json(entry.candidates[0]))
+        media = got.media
+        if got.result == getting.HELD:
+            entry.bucket = Bucket.HELD.value
+        elif got.result == getting.ALREADY:
+            entry.bucket = Bucket.WANTED.value
+    else:
+        if media.merged_into_id is not None:
+            media = session.get(Media, media.merged_into_id)
+        if media.copies:
+            entry.bucket = Bucket.HELD.value
+        elif media.wanted:
+            entry.bucket = Bucket.WANTED.value
+        else:
+            fields.edit(session, acting, media.id, {"wanted": True})
     entry.media_id, entry.state, entry.updated_at = media.id, EntryState.DONE.value, when
 
 

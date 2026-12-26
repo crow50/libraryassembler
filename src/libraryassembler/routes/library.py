@@ -10,6 +10,7 @@ from flask import Blueprint, make_response, render_template, request, send_file
 from ..api.schemas import PageParams
 from ..database import get_session
 from ..ingestion import recycle, undo
+from ..finding import getting
 from ..library import authors, browse, detail, fields, files, media, merge, series
 from ..library.kinds import MediaKind
 from ..members import web
@@ -119,6 +120,7 @@ def media_page(media_id: int):
     return render_template("media.html", view=view, schemes=["isbn", "asin"],
                            recycled=recycle.of_media(session, media_id),
                            merged_here=merge.merged_into_here(session, view.media),
+                           same_work=getting.siblings(session, view.media),
                            getting=retrieval_wanted.state_of(session, view.media),
                            grab_history=retrieval_wanted.for_media(session, media_id),
                            held_why=retrieval_wanted.held_sentence,

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
+from ..finding import getting
 from ..library import authors, fields
 from ..library import media as service
 from ..library import merge as merge_service
@@ -20,11 +21,12 @@ def render(media: Media, session: Session | None = None) -> MediaOut:
         wanted=media.wanted, unverified=media.unverified, held=bool(media.copies),
         identifiers=[IdentifierOut(scheme=item.scheme, value=item.value) for item in media.identifiers],
         copies=[CopyOut(id=copy.id, format=copy.format, state=copy.state) for copy in media.copies],
-        merged_into=media.merged_into_id,
+        merged_into=media.merged_into_id, work=media.work,
         series=[MediaSeriesOut(series_id=entry.series_id, name=entry.series.name, position=entry.position,
                                position_end=entry.position_end, primary=entry.is_primary)
                 for entry in media.series_memberships])
     if session is not None:
+        out.same_work = [other.id for other in getting.siblings(session, media)]
         out.chosen = [ChosenOut(field=item.field, value=item.value, sources=list(item.sources),
                                 supported_by=list(item.supported_by), disputed=item.disputed,
                                 runner_up=_alternative(item.runner_up), waiting=_alternative(item.waiting))

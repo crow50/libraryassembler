@@ -127,3 +127,34 @@ def test_a_library_that_already_has_media_migrates_to_the_head_with_every_row_ke
     with pytest.raises(IntegrityError):
         with engine.begin() as connection:
             connection.execute(text("UPDATE media SET merged_into_id = 99 WHERE id = 2"))
+
+
+def test_a_library_with_media_and_series_gets_the_work_and_series_key_columns_with_every_row_kept(engine):
+    """0019 adds plain nullable columns to media and series: no table is rebuilt, so rows that refer to them stay."""
+    from sqlalchemy import text
+
+    _upgrade(engine, "0018")
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO media (id, kind, title, title_key, authors, wanted, unverified, created_at) "
+            "VALUES (1, 'book', 'Dune', 'dune', 'Frank Herbert', FALSE, TRUE, '2026-12-25 10:00:00+00:00')"))
+        connection.execute(text("INSERT INTO series (id, name, name_key, created_at) "
+                                "VALUES (1, 'Dune', 'dune', '2026-12-25 10:00:00+00:00')"))
+        connection.execute(text(
+            "INSERT INTO series_membership (media_id, series_id, position, is_primary, created_at) "
+            "VALUES (1, 1, 1, TRUE, '2026-12-25 10:00:00+00:00')"))
+        connection.execute(text("INSERT INTO copy (media_id, format, state, added_at) VALUES (1, 'epub', "
+                                "'organized', '2026-12-25 10:00:00+00:00')"))
+
+    _upgrade(engine, "head")
+
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT id, work FROM media")).all() == [(1, None)]
+        assert connection.execute(text("SELECT id, openlibrary_key FROM series")).all() == [(1, None)]
+        assert connection.execute(text("SELECT media_id FROM series_membership")).scalars().all() == [1]
+        assert connection.execute(text("SELECT media_id FROM copy")).scalars().all() == [1]
+        connection.execute(text("UPDATE series SET openlibrary_key = 'OL1L' WHERE id = 1"))
+    with pytest.raises(IntegrityError):  # a series key names one series
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO series (name, name_key, openlibrary_key, created_at) "
+                                    "VALUES ('Other', 'other', 'OL1L', '2026-12-25 10:00:00+00:00')"))

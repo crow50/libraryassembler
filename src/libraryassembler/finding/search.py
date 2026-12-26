@@ -11,7 +11,7 @@ result's audiobook carries none.
 
 **A state for each format.** For ebook and audiobook each: not in the library, in the library but not wanted, wanted
 (with where the search stands), or held. A media is found by an ISBN it holds (ebooks), or else the exact normalised
-title and authors of that kind; a merged media never counts. Later tickets add the work a media was made from.
+title and authors of that kind; a merged media never counts. A media made from the work (#230) is found first.
 
 An ISBN or an ASIN typed in the box is looked up as such: an ISBN names one work (with its series), an ASIN one
 audiobook.
@@ -191,9 +191,14 @@ def _state(session: Session, kind: str, media: Media | None) -> FormatState:
     return FormatState(kind, said.code, said.label, media.id, said.detail)
 
 
-def _library_media(session: Session, kind: str, record: Record, isbns: Sequence[str]) -> Media | None:
-    """The media of this kind a result is: one that holds one of its ISBNs (ebooks only: an audiobook never carries an
-    ebook's ISBN), else the one exact normalised title and authors. ``None`` if there is none."""
+def library_media(session: Session, kind: str, record: Record, isbns: Sequence[str]) -> Media | None:
+    """The media of this kind a result is: the one made from its work, else one that holds one of its ISBNs (ebooks
+    only: an audiobook never carries an ebook's ISBN), else the one exact normalised title and authors."""
+    if record.work:
+        found = session.scalar(select(Media).where(Media.work == f"openlibrary:{record.work}", Media.kind == kind,
+                                                   Media.merged_into_id.is_(None)).order_by(Media.id))
+        if found is not None:
+            return found
     if kind == BOOK and isbns:
         found = session.scalar(select(Media).join(Identifier).where(
             Identifier.scheme == "isbn", Identifier.value.in_(list(isbns)), Media.kind == BOOK,
@@ -224,8 +229,8 @@ def _hit(session: Session, record: Record) -> Hit:
     work = f"openlibrary:{record.work}" if record.work else None
     asin = record.asin
     formats = (AUDIOBOOK,) if asin and not work else (BOOK, AUDIOBOOK)
-    ebook = _state(session, BOOK, _library_media(session, BOOK, record, isbns)) if BOOK in formats else ABSENT[BOOK]
-    audio = _state(session, AUDIOBOOK, _library_media(session, AUDIOBOOK, record, []))
+    ebook = _state(session, BOOK, library_media(session, BOOK, record, isbns)) if BOOK in formats else ABSENT[BOOK]
+    audio = _state(session, AUDIOBOOK, library_media(session, AUDIOBOOK, record, []))
     return Hit(record=record, work=work, isbn=choose_isbn(record), asin=asin, formats=formats,
                ebook=ebook, audiobook=audio)
 

@@ -112,8 +112,11 @@ def entries(series: Series) -> list[SeriesMembership]:
 # --- the linking rule ----------------------------------------------------------------------------------------------
 
 
-def _by_provider_ids(session: Session, hardcover_id: str | None, audnexus_asin: str | None) -> Series | None:
+def _by_provider_ids(session: Session, hardcover_id: str | None, audnexus_asin: str | None,
+                     openlibrary_key: str | None = None) -> Series | None:
     found = []
+    if openlibrary_key:
+        found.append(session.scalar(select(Series).where(Series.openlibrary_key == openlibrary_key)))
     if hardcover_id:
         found.append(session.scalar(select(Series).where(Series.hardcover_id == hardcover_id)))
     if audnexus_asin:
@@ -155,8 +158,8 @@ class Linked:
 
 
 def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcover_id: str | None = None,
-         audnexus_asin: str | None = None, position: float | None = None, position_end: float | None = None,
-         primary: bool = False) -> Linked:
+         audnexus_asin: str | None = None, openlibrary_key: str | None = None, position: float | None = None,
+         position_end: float | None = None, primary: bool = False) -> Linked:
     """Put a media in a series, finding or making the series by the rule above.
 
     The first series a media is linked to is its primary; ``primary=True`` makes this one primary instead. Linking a
@@ -171,7 +174,8 @@ def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcove
     hardcover = identifiers.normalise("hardcover", hardcover_id)[1] if hardcover_id else None
     asin = identifiers.normalise("asin", audnexus_asin)[1] if audnexus_asin else None
     key = key_of(clean)
-    series = _by_provider_ids(session, hardcover, asin)
+    ol_key = openlibrary_key.strip().upper() if openlibrary_key and openlibrary_key.strip() else None
+    series = _by_provider_ids(session, hardcover, asin, ol_key)
     matched = Match.PROVIDER_ID if series else None
     if series is None:
         series = _by_name_and_author(session, media, key)
@@ -179,12 +183,14 @@ def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcove
     now = _now()
     made = series is None
     if made:
-        series = Series(name=clean, name_key=key, hardcover_id=hardcover, audnexus_asin=asin, created_at=now)
+        series = Series(name=clean, name_key=key, hardcover_id=hardcover, audnexus_asin=asin, openlibrary_key=ol_key,
+                        created_at=now)
         session.add(series)
     else:
         # A provider id the series lacked is learned; one it has is never replaced.
         series.hardcover_id = series.hardcover_id or hardcover
         series.audnexus_asin = series.audnexus_asin or asin
+        series.openlibrary_key = series.openlibrary_key or ol_key
     session.flush()
     entry = next((item for item in media.series_memberships if item.series_id == series.id), None)
     before = _memberships_value(media)
