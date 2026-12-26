@@ -1,6 +1,6 @@
 # Trying LibraryAssembler day to day
 
-For the household's own copy (blue, `http://blue.tailefbcd2.ts.net:8800`). What to try, what is not built yet, and how
+For the household's own copy (blue, `https://blue.tailefbcd2.ts.net:8800`). What to try, what is not built yet, and how
 to say what you found. Updated 25 December 2026.
 
 ## Before anything else
