@@ -111,6 +111,12 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `grab_already_in_progress` | media | `title` (text) | “{title}” is already being fetched. Cancel that first to choose another release. |
 | `grab_not_found` | media | `grab_id` (number) | There is no grab {grab_id}. |
 | `grab_not_cancellable` | media | `grab_id` (number), `state` (text) | Grab {grab_id} is {state}, so there is nothing left to cancel. |
+| `wantlist_empty` | media | none | There is nothing in it: paste at least one line, one book to a line. |
+| `wantlist_too_big` | media | `what` (text), `maximum` (text) | A want list takes at most {maximum}, and this is {what}. Split it into two lists. |
+| `wantlist_csv_unreadable` | media | `problem` (text) | The file is not a CSV the library can read: {problem}. |
+| `wantlist_csv_mapping` | media | `problem` (text) | The columns are not set: this {problem}. |
+| `wantlist_not_found` | media | `list_id` (number) | There is no want list {list_id}. |
+| `want_entry_unreadable` | media | `problem` (text) | This line {problem}. |
 | `merge_admin_only` | media | `action` (text) | {action} is for an admin. |
 | `merge_same_media` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) cannot be merged into itself. |
 | `merge_kind_differs` | media | `title` (text), `kind` (text), `into_title` (text), `into_kind` (text) | “{title}” is a {kind} and “{into_title}” is {into_kind}. A book and an audiobook are different media, so only two of the same kind can be merged. |
