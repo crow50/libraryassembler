@@ -1,4 +1,4 @@
-"""Getting media: search now, choose a release by hand, block, cancel, and the Find page's "Get it" (slice 8, #204).
+"""Getting media: search now, choose a release by hand, block, cancel (slice 8, #204). "Get it" is on the Add page.
 
 Any signed-in member may do all of this (only the connections are an admin's). Each route parses a form, calls the
 service and redirects with a message, or renders. Everything works without a script; the Activity page's grab list is
@@ -19,22 +19,6 @@ bp = Blueprint("getting", __name__)
 
 def _to(path: str, message: str, category: str = CONFIRMATION):
     return redirect_with_flash(request.script_root + path, message, category)
-
-
-@bp.post("/request")
-def request_it():
-    """"Get it": make the media a Find result names (or find the one it is) and mark it wanted."""
-    form = request.form
-    try:
-        found, what = wanted.request_media(get_session(), web.acting(), kind=form.get("kind", ""),
-                                           title=form.get("title", ""), authors=form.get("authors", ""),
-                                           isbn=form.get("isbn"), asin=form.get("asin"))
-    except Refusal as refusal:
-        return _to("/find", refusal.detail, REFUSAL)
-    said = {"made": "Added and wanted: the library will look for it.",
-            "wanted": "Wanted: the library will look for it.",
-            "already wanted": "It is already wanted.", "held": "It is already in the library."}[what]
-    return _to(f"/media/{found.id}", f"“{found.title}”: {said}")
 
 
 @bp.post("/media/<int:media_id>/search-now")

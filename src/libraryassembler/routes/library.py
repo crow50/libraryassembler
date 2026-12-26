@@ -5,12 +5,15 @@ of its reason: on a form that has values to keep, the form is drawn again with t
 """
 from __future__ import annotations
 
-from flask import Blueprint, make_response, render_template, request, send_file
+from urllib.parse import urlencode
+
+from flask import Blueprint, make_response, redirect, render_template, request, send_file
 
 from ..api.schemas import PageParams
 from ..database import get_session
 from ..ingestion import recycle, undo
 from ..finding import getting
+from ..finding import search as finding
 from ..library import authors, browse, detail, fields, files, media, merge, series
 from ..library.kinds import MediaKind
 from ..members import web
@@ -73,30 +76,62 @@ def author_page():
 
 @bp.get("/add")
 def add_page():
-    """The add form. A Find result sends its title, authors and ISBN here in the address to fill it in."""
-    return render_template("add.html", error=None, values={"kind": "book", **request.args.to_dict()},
-                           kinds=list(MediaKind))
+    """The Add page: one search box. With ``q`` it shows the works that match, grouped by series, and what the library
+    has of each as an ebook and as an audiobook (#231)."""
+    query = request.args.get("q", "").strip()
+    if not query:
+        return render_template("add.html", error=None, q="", found=None)
+    try:
+        found = finding.search(get_session(), web.acting(), query, refresh=bool(request.args.get("refresh")))
+    except Refusal as refusal:
+        return _form_page("add.html", refusal, q=query, found=None)
+    except ProviderUnavailable as outage:
+        return _form_page("add.html", None, error=str(outage), q=query, found=None)
+    return render_template("add.html", error=None, q=query, found=found)
 
 
 @bp.get("/find")
 def find_page():
-    """Look a book up by ISBN, or by title and author, and choose a candidate to add."""
+    """The old Find page: what was typed goes to the Add page."""
     args = request.args
-    if not (args.get("isbn") or args.get("asin") or args.get("title") or args.get("authors")):
-        return render_template("find.html", error=None, values=args, kind=args.get("kind", "book"), found=None)
+    typed = args.get("isbn") or args.get("asin") or " ".join(
+        part for part in (args.get("title", "").strip(), args.get("authors", "").strip()) if part)
+    return redirect(request.script_root + "/add" + (f"?{urlencode({'q': typed})}" if typed else ""))
+
+
+@bp.post("/add/get")
+def get_it():
+    """Get one work as an ebook, an audiobook or both: each becomes its own wanted media on the work (#230)."""
+    form = request.form
+    back = form.get("back", "")
+    back = back if back.startswith("/add") and "//" not in back else "/add"
     try:
-        found = metadata.find(get_session(), web.acting(), isbn=args.get("isbn"), asin=args.get("asin"),
-                              title=args.get("title", ""), authors=args.get("authors", ""),
-                              refresh=bool(args.get("refresh")))
+        record = getting.record_of(
+            title=form.get("title", ""), authors=form.get("authors", ""), work=form.get("work"), isbn=form.get("isbn"),
+            asin=form.get("asin"), series=form.get("series"), series_key=form.get("series_key"),
+            series_position=series.parse_place(form.get("series_position")))
+        got = getting.get_work(get_session(), web.acting(), record,
+                               [part for part in form.get("formats", "").split(",") if part])
     except Refusal as refusal:
-        return _form_page("find.html", refusal, values=args, kind=args.get("kind", "book"), found=None)
-    except ProviderUnavailable as outage:
-        return _form_page("find.html", None, error=str(outage), values=args, kind=args.get("kind", "book"), found=None)
-    return render_template("find.html", error=None, values=args, kind=args.get("kind", "book"), found=found)
+        return _refused(refusal, back)
+    names = {"book": "ebook", "audiobook": "audiobook"}
+    said = "; ".join(f"{names[one.kind]} {one.said}" for one in got)
+    notes = " ".join(note for one in got for note in one.notes)
+    anchor = "#" + finding.row_id(f"openlibrary:{record.work}" if record.work else None, record.asin) \
+        if (record.work or record.asin) else ""
+    return redirect_with_flash(request.script_root + back.split("#")[0] + anchor,
+                               f"“{record.title}”: {said}.{' ' + notes if notes else ''}")
 
 
-@bp.post("/add")
-def add():
+@bp.get("/add/manual")
+def add_manual_page():
+    """Add one by hand: the old form, for what no provider knows."""
+    return render_template("add_manual.html", error=None, values={"kind": "book", **request.args.to_dict()},
+                           kinds=list(MediaKind))
+
+
+@bp.post("/add/manual")
+def add_manual():
     """Add a media by hand: a kind, a title, and whatever else is known."""
     form = request.form
     try:
@@ -105,7 +140,7 @@ def add():
             authors=form.get("authors", ""), description=form.get("description"), wanted=bool(form.get("wanted")),
             identifier_pairs=media.identifier_pairs(isbn=form.get("isbn"), asin=form.get("asin")))
     except Refusal as refusal:
-        return _form_page("add.html", refusal, values=form, kinds=list(MediaKind))
+        return _form_page("add_manual.html", refusal, values=form, kinds=list(MediaKind))
     return _to(f"/media/{made.id}", f"Added “{made.title}”.")
 
 

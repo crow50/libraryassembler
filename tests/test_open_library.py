@@ -564,44 +564,11 @@ def page(response) -> str:
     return html.unescape(response.get_data(as_text=True))
 
 
-def test_find_by_isbn_shows_the_candidate_with_a_link_that_fills_the_add_form(browser):
-    app, client, fake = browser
-
-    found = page(client.get(f"/find?kind=audiobook&isbn={ISBN}"))
-    link = re.search(r'href="([^"]*)">Add this', found).group(1).replace("&amp;", "&")
-    form = page(client.get(link))
-
-    assert "1 found" in found and "The Way of Kings" in found and "Just asked Fake Library" in found
-    assert "kind=audiobook" in link and "isbn=9780765326355" in link and "authors=Brandon+Sanderson" in link
-    assert 'value="The Way of Kings"' in form and 'value="9780765326355"' in form
-    assert 'value="audiobook" checked' in form and 'value="Brandon Sanderson"' in form
-    assert "Ask again" in found and "From what was looked up before" in page(client.get(f"/find?isbn={ISBN}"))
-
-
-def test_find_by_title_nothing_found_an_empty_form_and_a_bad_isbn_each_say_so(browser):
-    _, client, fake = browser
-
-    assert "1 found" in page(client.get("/find?title=kings&authors=sanderson"))
-    assert "Nothing found" in page(client.get("/find?title=zzzz"))
-    assert "Look it up" in page(client.get("/find"))
-    bad = client.get("/find?isbn=12345")
-    assert bad.status_code == 400 and "not a valid ISBN" in page(bad) and 'value="12345"' in page(bad)
-
-
-def test_find_says_when_the_service_does_not_answer_and_keeps_what_was_typed(browser):
-    _, client, fake = browser
-    fake.down = True
-
-    response = client.get(f"/find?isbn={ISBN}")
-
-    assert response.status_code == 200 and "Fake Library did not answer" in page(response)
-    assert f'value="{ISBN}"' in page(response)
-
-
 def test_the_media_page_checks_a_media_and_says_what_it_filled_in_and_what_it_kept(browser, csrf_token):
     app, client, fake = browser
     token = csrf_token(client, "/add")
-    added = client.post("/add", data={"csrf_token": token, "kind": "book", "title": "Way of Kings", "isbn": ISBN})
+    added = client.post("/add/manual", data={"csrf_token": token, "kind": "book", "title": "Way of Kings",
+                                             "isbn": ISBN})
     path = added.headers["Location"].split("#")[0]
     assert "Check against Open Library" in page(client.get(path))
 
@@ -615,10 +582,10 @@ def test_the_media_page_checks_a_media_and_says_what_it_filled_in_and_what_it_ke
 
 def test_the_media_page_says_when_a_media_has_no_isbn_and_when_the_service_is_down(browser, csrf_token):
     app, client, fake = browser
-    bare = client.post("/add", data={"csrf_token": csrf_token(client, "/add"), "kind": "book", "title": "Bare"})
+    bare = client.post("/add/manual", data={"csrf_token": csrf_token(client, "/add"), "kind": "book", "title": "Bare"})
     bare_path = bare.headers["Location"].split("#")[0]
-    withisbn = client.post("/add", data={"csrf_token": csrf_token(client, "/add"), "kind": "book", "title": "Has",
-                                         "isbn": ISBN})
+    withisbn = client.post("/add/manual", data={"csrf_token": csrf_token(client, "/add"), "kind": "book",
+                                                "title": "Has", "isbn": ISBN})
     with_path = withisbn.headers["Location"].split("#")[0]
 
     no_isbn = client.post(bare_path + "/refresh", data={"csrf_token": csrf_token(client, bare_path)})
@@ -626,14 +593,6 @@ def test_the_media_page_says_when_a_media_has_no_isbn_and_when_the_service_is_do
     fake.down = True
     down = client.post(with_path + "/refresh", data={"csrf_token": csrf_token(client, with_path)})
     assert "Fake Library did not answer" in page(client.get(down.headers["Location"]))
-
-
-def test_the_pages_have_no_script_and_the_forms_have_tokens(browser):
-    _, client, _ = browser
-
-    for path in ("/find", f"/find?isbn={ISBN}"):
-        html_text = client.get(path).get_data(as_text=True)
-        assert html_text.count("<script") == 1 and html_text.count('method="post"') == html_text.count("csrf_token")
 
 
 # --- searching by author alone (#194) ------------------------------------------------------------------------------
@@ -674,11 +633,3 @@ def test_find_and_the_lookup_endpoint_take_an_author_alone(library, fake):
     assert fake.calls == [("search", "", "Sanderson")]
     with refused("lookup_empty"):
         service.find(session, SAM)
-
-
-def test_the_find_page_and_the_api_answer_an_author_typed_alone(browser):
-    app, client, fake = browser
-
-    found = page(client.get("/find?authors=sanderson"))
-
-    assert "1 found" in found and "The Way of Kings" in found and 'value="sanderson"' in found
