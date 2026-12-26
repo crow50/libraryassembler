@@ -320,3 +320,37 @@ def test_an_indexer_that_has_releases_or_blocks_is_not_deleted(session_with_inde
 
     assert caught.value.code == "connection_has_history"
     connections.remove_indexer(session, ADMIN, torrents.id)  # one with none can go
+
+
+# --- a title with a subtitle (#233) -----------------------------------------------------------------------------------
+
+
+SUBTITLED = "Leviathan Wakes: A Novel"
+COREY = ("James S. A. Corey",)
+
+
+@pytest.mark.parametrize("name", [
+    "James S. A. Corey - Leviathan Wakes [epub]",
+    "James S. A. Corey - Leviathan Wakes - A Novel [epub]",
+    "Leviathan Wakes (2011) by James S. A. Corey [mobi]",
+])
+def test_a_release_without_the_subtitle_matches_a_title_that_has_one(name):
+    assert verdict(name, title=SUBTITLED, authors=COREY) is None
+
+
+@pytest.mark.parametrize("name, code", [
+    ("James S. A. Corey - Leviathan Wakes Sequel [epub]", "release_name_ambiguous"),
+    ("James S. A. Corey - Before Leviathan Wakes [epub]", "release_name_ambiguous"),
+    ("Leviathan Wakes [epub]", "release_name_ambiguous"),  # still no author to check the name against
+    ("James S. A. Corey - Caliban's War [epub]", "release_name_mismatch"),
+])
+def test_the_main_title_is_judged_by_the_same_strict_rule(name, code):
+    assert verdict(name, title=SUBTITLED, authors=COREY) == code
+
+
+def test_the_main_title_is_what_is_asked_of_the_indexers_and_a_title_with_no_subtitle_is_unchanged():
+    from libraryassembler.library.names import main_title
+
+    assert main_title(SUBTITLED) == "Leviathan Wakes" and main_title("Dune") == "Dune"
+    assert main_title("Spider-Man: Homecoming") == "Spider-Man" and main_title("Spider-Man") == "Spider-Man"
+    assert main_title("A - B") == "A" and main_title(": odd") == ": odd"

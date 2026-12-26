@@ -25,6 +25,7 @@ from .. import reasons
 from ..library import fields, media as media_service, merge, roots
 from ..library.kinds import MediaKind
 from ..library.models import Media
+from ..library.names import main_title
 from ..members.service import Acting
 from ..refusal import Refusal
 from . import connections, grabs, indexers, judge
@@ -157,8 +158,8 @@ def interactive(session: Session, acting: Acting, media_id: int, *, now: datetim
     release) so a pick can name it; the rejected ones are listed after the accepted, each with its reason."""
     media = merge.get_open(session, media_id)
     kind = MediaKind(media.kind)
-    answers = indexers.search_all(session, kind, media.title, (media.author_names or [None])[0], now=now,
-                                  interactive=True, **({"transport": transport} if transport else {}))
+    answers = indexers.search_all(session, kind, main_title(media.title), (media.author_names or [None])[0],
+                                  now=now, interactive=True, **({"transport": transport} if transport else {}))
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
                             title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind))
     rows = [Row(item, judge.remember(session, item.indexer, item.candidate, now=now)) for item in judged]

@@ -35,7 +35,7 @@ from sqlalchemy.orm import Session
 from .. import reasons
 from ..library import identifiers
 from ..library.kinds import MediaKind
-from ..library.names import key_of
+from ..library.names import key_of, main_title
 from ..members.service import Acting
 from ..provenance import recording
 from ..provenance.recording import NewEntity
@@ -148,6 +148,14 @@ def match_name(name: str, title: str, authors: Sequence[str]) -> Name:
         return Name("mismatch", "no words to compare")
     span = len(wanted)
     starts = [index for index in range(len(tokens) - span + 1) if tokens[index:index + span] == wanted]
+    if not starts:
+        # Release names almost never carry the subtitle ("Leviathan Wakes", not "Leviathan Wakes: A Novel"): try the
+        # main title, under the same rule (nothing but noise and the author beside it).
+        head = _without_the(words(main_title(title)))
+        span = len(head)
+        if head and span < len(wanted):
+            wanted = head
+            starts = [index for index in range(len(tokens) - span + 1) if tokens[index:index + span] == head]
     if not starts:
         return Name("mismatch", "the title is not in the name")
     surnames, known = _surnames(authors), _author_tokens(authors)

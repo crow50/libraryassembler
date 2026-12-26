@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 from ..library import identifiers
 from ..library.kinds import MediaKind
 from ..library.models import Identifier, Media
-from ..library.names import author_keys, key_of
+from ..library.names import author_keys, key_of, main_title
 from ..members.service import Acting
 from ..metadata import service as metadata
 from ..metadata.providers import ProviderUnavailable, Record
@@ -75,12 +75,6 @@ def classify(text: str) -> tuple[Typed, str]:
 def is_collection(title: str) -> bool:
     """A title that names several books (a boxed set, an omnibus, "Dune, Dune Messiah, Children of Dune")."""
     return bool(_COLLECTION.search(title)) or title.count(",") >= 2
-
-
-def main_title(title: str) -> str:
-    """The title without its subtitle: "Leviathan Wakes: A Novel" is "Leviathan Wakes"."""
-    head = re.split(r":\s|\s[-–—]\s", title, maxsplit=1)[0].strip()
-    return head or title
 
 
 def choose_isbn(record: Record) -> str | None:
