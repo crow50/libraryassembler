@@ -77,6 +77,8 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "connection_gone": 409,
     "connection_from_prowlarr": 409,
     "client_in_use": 409,
+    "grab_not_found": 404,
+    "grab_not_cancellable": 409,
     "connection_has_history": 409,
     "blocklist_entry_not_found": 404,
     "blocklist_entry_removed": 409,

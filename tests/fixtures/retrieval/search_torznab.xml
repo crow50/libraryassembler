@@ -3,7 +3,7 @@
   <channel>
     <title>Example Torrent Indexer</title>
     <item>
-      <title>Brandon Sanderson - The Way of Kings (epub) INVENTED</title>
+      <title>Brandon Sanderson - The Way of Kings (epub)</title>
       <guid>https://tracker.example/torrent/777</guid>
       <link>https://tracker.example/download/777.torrent</link>
       <pubDate>Sun, 19 Dec 2026 23:30:00 +0000</pubDate>
@@ -17,7 +17,7 @@
       <torznab:attr name="size" value="2400000"/>
     </item>
     <item>
-      <title>Sanderson - Way of Kings audiobook m4b INVENTED</title>
+      <title>Sanderson - Way of Kings audiobook m4b</title>
       <guid>https://tracker.example/torrent/778</guid>
       <link>https://tracker.example/download/778.torrent</link>
       <torznab:attr name="magneturl" value="magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"/>
