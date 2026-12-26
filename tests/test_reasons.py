@@ -114,7 +114,7 @@ EXPECTED = {
     Outcome.CONNECTION: [
         "connection_paused", "connection_off_authentication_failed", "connection_off_suspended",
         "connection_off_gone_from_prowlarr", "connection_off_failed_test_on_save", "connection_client_unreachable",
-        "connection_completed_folder_unreachable",
+        "connection_completed_folder_unreachable", "connection_off_by_admin",
     ],
     Outcome.INGESTION_ITEM_FAILED: [
         "ingest_unreadable_or_corrupt", "ingest_unsupported_format", "ingest_destination_unworkable",
@@ -132,7 +132,8 @@ EXPECTED = {
         "attempts_slowed", "proxy_member_unknown", "api_key_label_invalid", "api_key_choice_invalid",
         "setting_invalid", "kind_not_set_up", "root_not_absolute", "root_missing", "root_not_writable",
         "root_no_hardlink", "root_overlaps_other", "csrf_refused", "folder_not_found", "folder_name_invalid",
-        "folder_not_creatable",
+        "folder_not_creatable", "connection_invalid", "connection_not_found", "connection_name_taken",
+        "connection_gone", "connection_from_prowlarr", "client_in_use",
     ],
     Outcome.MEDIA: ["media_not_found", "media_title_invalid", "media_kind_invalid", "identifier_invalid",
                     "identifier_held", "media_field_invalid", "media_nothing_to_revert",

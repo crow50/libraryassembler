@@ -30,6 +30,11 @@ to say what you found. Updated 25 December 2026.
   you keep stays. Afterwards the loser is out of the library and its page says where it went; the kept one lists
   "Merged into this one". "Undo the merge" on the loser's page splits them with every copy, identifier and series
   place back where it was. Nothing is deleted and no file moves. A book and an audiobook cannot be merged.
+- **Connections (admins).** Settings, Downloading: add an indexer by hand (Newznab or Torznab address and key), a
+  download client (SABnzbd with its API key, qBittorrent with a user name and password) and a path mapping for the
+  client's finished folder. Keys and passwords show only as "Set" and are never filled in again. Each connection says
+  "not tried yet": nothing searches or downloads until the next tickets of retrieval. Switch one off and on, change
+  it, remove it, and look at each change on the History page.
 - **The drop folder.** Put an epub or a folder of mp3s in it, wait a minute and a half.
 - **Browse.** Library tabs (Books, Audiobooks), search, sort by title, author or series, the Series list and an Author
   page (click an author's name).
@@ -43,7 +48,8 @@ to say what you found. Updated 25 December 2026.
 
 ## Not built yet
 
-- **Getting media**: no searching indexers, no download clients (slice 8), no want lists, no follows.
+- **Getting media**: connections can be saved, but nothing searches indexers or hands a download to a client yet
+  (slice 8, in progress), no want lists, no follows.
 - **Bringing in an existing library** (Calibre or folders) and the bulk preview (slice 11).
 - **The review screen** for things the library will not guess: near matches, conflicting identifiers, file names with
   nothing else to go on. It is waiting for one of you to try its prototype (branch `prototype/review-queue-59`) and

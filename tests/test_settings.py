@@ -401,12 +401,15 @@ def test_a_group_page_is_one_plain_form_with_a_token_and_a_label_for_every_field
 
     page = browsers["Ana"].get("/settings/downloading").get_data(as_text=True)
 
-    assert page.count("<form") == page.count('name="csrf_token"') == 2  # the header's sign-out, and this form
+    # The header's sign-out, the settings form, and the connection forms (each with its token).
+    assert page.count("<form") == page.count('name="csrf_token"') >= 3
     assert page.count("<script") == 1  # only the vendored htmx
     for setting in registry.in_group("downloading"):
         assert f'<label for="setting-{setting.key}">{setting.label}</label>' in page
         assert f'id="setting-{setting.key}"' in page
     assert 'value="24"' in page and 'min="1"' in page
+    library = browsers["Ana"].get("/settings/metadata").get_data(as_text=True)
+    assert library.count("<form") == library.count('name="csrf_token"') == 2  # the sign-out, and this one form
 
 
 def test_saving_a_group_page_changes_what_was_posted_and_says_so(house, csrf_token):
@@ -509,12 +512,15 @@ def test_the_new_reason_has_a_status_and_reads_as_a_sentence():
         "The setting “Retry cap” must be at least 1.")
 
 
-def test_the_downloading_page_says_indexers_and_clients_are_not_built_yet_and_no_other_page_does(house):
-    """#170: the page offered nothing to add and gave no hint why."""
+def test_the_downloading_page_offers_indexers_and_clients_and_says_what_is_not_built_yet(house):
+    """#170 said the page offered nothing to add; #199 adds the connections, and the search and download adapters are
+    the next tickets, which the page says."""
     app, ids, browsers = house
 
     downloading = flash_text(browsers["Ana"], "/settings/downloading")
 
-    assert "Indexers and download clients are not built yet" in downloading and "SABnzbd and qBittorrent" in downloading
+    assert "Add an indexer by hand" in downloading and "Add a download client" in downloading
+    assert "SABnzbd takes Usenet downloads and qBittorrent torrents" in downloading
+    assert "arrives with the next tickets of retrieval" in " ".join(downloading.split())
     assert "not built yet" not in flash_text(browsers["Ana"], "/settings/library")
     assert "not built yet" not in flash_text(browsers["Ana"], "/settings/metadata")

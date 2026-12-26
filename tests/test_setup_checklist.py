@@ -95,7 +95,7 @@ def test_an_item_that_belongs_to_a_later_slice_says_not_available_yet_and_does_n
 
     page = home(browsers["Ana"])
 
-    for key, slice_name in (("downloading", "slice 8"), ("adoption", "slice 11"), ("notifications", "slice 12")):
+    for key, slice_name in (("adoption", "slice 11"), ("notifications", "slice 12")):
         text = item(page, key)
         assert "not available yet" in text and slice_name in text and "<a " not in text, key
 

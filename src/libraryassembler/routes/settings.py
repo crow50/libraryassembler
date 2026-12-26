@@ -11,6 +11,7 @@ from ..library.kinds import MediaKind
 from ..members import web
 from ..members.roles import Area, require
 from ..refusal import Refusal
+from ..retrieval import connections
 from .. import system
 from ..settings import GROUPS, registry, service
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
@@ -84,6 +85,9 @@ def group_page(group: str):
     """One group's settings, with a plain form."""
     if group not in GROUPS or not registry.in_group(group):
         abort(404)
+    if group == "downloading":
+        return render_template("settings_downloading.html", group=GROUPS[group],
+                               views=service.group_views(get_session(), group), **connections.page(get_session()))
     return render_template("settings_group.html", group=GROUPS[group], views=service.group_views(get_session(), group))
 
 
