@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import reasons
+from ..finding import getting
 from ..library import fields
 from ..library.models import Media
 from ..members.service import Acting
@@ -14,11 +15,20 @@ from ..retrieval.models import BlocklistEntry, Grab
 from . import media as media_api
 from .paging import paginate
 from .schemas import (BlockedOut, BlocklistPage, CandidateOut, ConnectionOut, ConnectionsOut, GrabIn, GrabOut, GrabPage,
-                      PageParams, RequestIn, RequestOut, SearchOut, WantedOut, WantedPage)
+                      PageParams, RequestIn, RequestOut, RequestResultOut, SearchOut, WantedOut, WantedPage)
 
 
 def request(session: Session, acting: Acting, body: RequestIn) -> RequestOut:
-    found, what = wanted.request_media(session, acting, kind=body.kind, title=body.title, authors=body.authors,
+    if body.formats is not None or body.work:
+        record = getting.record_of(title=body.title, authors=body.authors, work=body.work, isbn=body.isbn,
+                                   asin=body.asin, series=body.series, series_position=body.series_position,
+                                   series_key=body.series_key)
+        got = getting.get_work(session, acting, record, body.formats or [body.kind or ""])
+        session.flush()
+        results = [RequestResultOut(kind=one.kind, result=one.result, media=media_api.render(one.media, session),
+                                    notes=one.notes) for one in got]
+        return RequestOut(result=results[0].result, media=results[0].media, results=results)
+    found, what = wanted.request_media(session, acting, kind=body.kind or "", title=body.title, authors=body.authors,
                                        isbn=body.isbn, asin=body.asin)
     return RequestOut(result=what, media=media_api.render(found, session))
 

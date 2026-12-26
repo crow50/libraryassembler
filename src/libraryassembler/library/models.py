@@ -52,6 +52,9 @@ class Media(Base):
     merged_activity_id: Mapped[int | None] = mapped_column(ForeignKey("activity.id"))
     #: What the merge moved, by id, so the undo puts each row back where it was (see ``library/merge.py``).
     merge_record: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    #: The provider work this is a form of, such as ``openlibrary:OL27448W`` (#230). An ebook and an audiobook of one
+    #: work share it; an identifier cannot, because it names only one media.
+    work: Mapped[str | None] = mapped_column(String(60), index=True)
 
     identifiers: Mapped[list["Identifier"]] = relationship(back_populates="media", order_by="Identifier.id")
     copies: Mapped[list["Copy"]] = relationship(back_populates="media", order_by="Copy.id")
@@ -196,6 +199,8 @@ class Series(Base):
     name_key: Mapped[str] = mapped_column(String(SERIES_NAME_LENGTH), index=True)
     hardcover_id: Mapped[str | None] = mapped_column(String(64), unique=True)
     audnexus_asin: Mapped[str | None] = mapped_column(String(10), unique=True)
+    #: Open Library's key for the series (``OL334747L``), which lists the whole of it (#230).
+    openlibrary_key: Mapped[str | None] = mapped_column(String(20), unique=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
     memberships: Mapped[list["SeriesMembership"]] = relationship(back_populates="series")

@@ -149,6 +149,10 @@ class MediaOut(BaseModel):
     series: list[MediaSeriesOut]
     chosen: list[ChosenOut] | None = Field(default=None, description="What truth discovery chose for the media's "
                                            "fields, with its support; only in the answer for one media, null in lists")
+    work: str | None = Field(default=None, description="The provider work it is a form of, such as "
+                             "openlibrary:OL27448W; an ebook and an audiobook of one work share it")
+    same_work: list[int] | None = Field(default=None, description="The ids of the other media made from the same work; "
+                                        "only in the answer for one media, null in lists")
     merged_into: int | None = Field(default=None, description="Set when this media was merged into another: that "
                                     "media's id. A merged media keeps its record but has no copies or identifiers, "
                                     "and is not in the library's lists")
@@ -378,16 +382,32 @@ class TruthRunOut(BaseModel):
 
 
 class RequestIn(BaseModel):
-    kind: str = Field(description="book or audiobook")
+    kind: str | None = Field(default=None, description="book or audiobook. Left out when `formats` is given")
     title: str
     authors: list[str] = Field(default_factory=list)
     isbn: str | None = Field(default=None, description="An ISBN or ASIN a media already has names the media wanted")
     asin: str | None = None
+    formats: list[str] | None = Field(default=None, description="Get a work in these formats: book, audiobook or "
+                                      "both. Each becomes its own media on the same work; `kind` is then ignored")
+    work: str | None = Field(default=None, description="The work, as a search result gives it: openlibrary:OL27448W")
+    series: str | None = Field(default=None, description="The series the work is in, as a search result gives it")
+    series_position: float | None = None
+    series_key: str | None = Field(default=None, description="The provider's key for the series, such as OL334747L")
+
+
+class RequestResultOut(BaseModel):
+    kind: str
+    result: str = Field(description="made, wanted, already wanted or held")
+    media: MediaOut
+    notes: list[str] = Field(description="Anything that did not go through, such as a series it could not be put in")
 
 
 class RequestOut(BaseModel):
-    result: str = Field(description="made, wanted, already wanted or held (a held media is never re-wanted)")
+    result: str = Field(description="made, wanted, already wanted or held (a held media is never re-wanted); for "
+                        "several formats, the first one's")
     media: MediaOut
+    results: list[RequestResultOut] = Field(default_factory=list, description="One for each format asked, when "
+                                            "`formats` was given")
 
 
 class WantedOut(BaseModel):

@@ -146,7 +146,7 @@ def _identifier_values(media: Media) -> list[str]:
 
 def create_media(session: Session, acting: Acting, *, kind: str, title: str, authors: str | Sequence[str] | None = None,
                  description: str | None = None, identifier_pairs: Iterable[tuple[str, str]] = (),
-                 wanted: bool = False) -> Media:
+                 wanted: bool = False, work: str | None = None) -> Media:
     """Make a media and record who made it and the first value of each field it was made with.
 
     Refuses (``media_kind_invalid``, ``media_title_invalid``, ``identifier_invalid``, ``identifier_held``) before it
@@ -159,7 +159,8 @@ def create_media(session: Session, acting: Acting, *, kind: str, title: str, aut
     pairs = _check_identifiers(session, identifier_pairs)
     now = _now()
     media = Media(kind=chosen.value, title=clean, title_key=key_of(clean), authors=AUTHOR_SEPARATOR.join(names),
-                  description=note, wanted=bool(wanted), unverified=True, created_at=now)
+                  description=note, wanted=bool(wanted), unverified=True, created_at=now,
+                  work=(work or "").strip() or None)
     session.add(media)
     session.flush()
     for scheme, value in pairs:
@@ -169,10 +170,10 @@ def create_media(session: Session, acting: Acting, *, kind: str, title: str, aut
     subject = f"media:{media.id}"
     values = {"title": clean, "authors": names, "description": note, "wanted": bool(wanted),
               "identifiers": _identifier_values(media)}
+    facts = {"kind": chosen.value, "title": clean, **({"work": media.work} if media.work else {})}
     recording.record(
         session, ActivityKind.MEDIA_ADDED, acting.actor, through=acting.through, outcome=ActivityOutcome.SUCCEEDED,
-        generated=[NewEntity(EntityKind.MEDIA, subject_id=str(media.id),
-                             attributes={"kind": chosen.value, "title": clean})]
+        generated=[NewEntity(EntityKind.MEDIA, subject_id=str(media.id), attributes=facts)]
         + [NewEntity(EntityKind.FIELD_VALUE, subject_id=subject, attributes={"field": field, "value": value})
            for field, value in values.items()],
         now=now)
