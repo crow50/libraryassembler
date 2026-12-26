@@ -11,7 +11,7 @@ from ..library.kinds import MediaKind
 from ..members import web
 from ..members.roles import Area, require
 from ..refusal import Refusal
-from ..retrieval import connections
+from ..retrieval import connections, health
 from .. import system
 from ..settings import GROUPS, registry, service
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
@@ -29,6 +29,13 @@ def admins_only():
 def index():
     """Where the settings are: one page for each group that has settings, and the Members page."""
     return render_template("settings.html", groups=registry.groups_with_settings())
+
+
+@bp.get("/settings/health")
+def health_page():
+    """Settings > Health: every indexer, client, Prowlarr and provider, with its state and why it is not well."""
+    return render_template("settings_health.html", items=health.connections_of(get_session()),
+                           problems=health.problems(get_session()))
 
 
 @bp.get("/settings/system")

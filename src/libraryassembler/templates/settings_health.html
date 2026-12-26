@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Health{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<h1>Health</h1>
+<p>Everything the library gets media through, and what state each is in. {% if problems %}<strong>{{ problems }} {{ "needs" if problems == 1 else "need" }} a look.</strong>{% else %}Nothing needs a look.{% endif %}</p>
+{% if items %}
+<table class="health">
+  <thead><tr><th>What</th><th>Kind</th><th>State</th><th>Why</th></tr></thead>
+  <tbody>
+  {% for item in items %}
+  <tr class="{{ 'ok' if item.ok else 'problem' }}">
+    <td>{{ item.name }}</td>
+    <td>{{ item.kind }}{% if item.detail %} <small>({{ item.detail }})</small>{% endif %}</td>
+    <td>{{ item.state }}</td>
+    <td>{{ item.reason or "" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>Nothing is set up yet. <a href="{{ request.script_root }}/settings/downloading">Settings, Downloading</a>.</p>{% endif %}
+<p><small>A paused indexer comes back by itself. One that is off waits for you: fix it, then switch it on in <a href="{{ request.script_root }}/settings/downloading">Downloading</a>.</small></p>
+{% endblock %}

@@ -372,3 +372,106 @@ class TruthRunOut(BaseModel):
     changed: int = Field(description="Fields whose chosen value changed")
     waiting: int = Field(description="Chosen titles and authors waiting because copies are filed under the old name")
     disputed: int = Field(description="Fields chosen in a close contest")
+
+
+# --- retrieval (slice 8, #205) -------------------------------------------------------------------------------------
+
+
+class RequestIn(BaseModel):
+    kind: str = Field(description="book or audiobook")
+    title: str
+    authors: list[str] = Field(default_factory=list)
+    isbn: str | None = Field(default=None, description="An ISBN or ASIN a media already has names the media wanted")
+    asin: str | None = None
+
+
+class RequestOut(BaseModel):
+    result: str = Field(description="made, wanted, already wanted or held (a held media is never re-wanted)")
+    media: MediaOut
+
+
+class WantedOut(BaseModel):
+    media: MediaOut
+    state: str = Field(description="searching, downloading, waiting, ingesting, attention, held or idle")
+    label: str
+    detail: str | None = Field(description="The reason it waits or needs attention, or when the next search is")
+    progress: float | None = Field(description="0 to 1 while downloading")
+    grab_id: int | None = Field(description="The grab in progress, if there is one")
+
+
+class WantedPage(Page[WantedOut]):
+    """One page of the wanted list, in the order the media were made."""
+
+
+class CandidateOut(BaseModel):
+    release_id: int = Field(description="Pass this to POST /media/{id}/grabs")
+    title: str
+    indexer: str
+    protocol: str
+    size: int | None
+    seeders: int | None
+    accepted: bool
+    reason_code: str | None = Field(description="Why the library rejected it, from the closed list")
+    reason: str | None
+
+
+class SearchOut(BaseModel):
+    candidates: list[CandidateOut] = Field(description="Accepted ones first, best first; then every rejected one")
+    notes: list[str] = Field(description="Indexers that were not asked or did not answer, and why")
+
+
+class GrabIn(BaseModel):
+    release_id: int
+    force: bool = Field(default=False, description="Choose a release the library rejected anyway: your choice "
+                                                   "overrides the rules and is recorded as yours")
+
+
+class GrabOut(BaseModel):
+    id: int
+    media_id: int
+    release_id: int
+    release: str
+    protocol: str
+    client: str | None
+    state: str = Field(description="grabbed, downloading, downloaded, imported, seeding, done, failed or cancelled")
+    held: bool = Field(description="Waiting on a setup problem; never blocklisted, never counted")
+    reason_code: str | None
+    reason: str | None
+    forced: bool
+    intent: str = Field(description="fill, add or replace")
+    progress: float
+    created_at: str
+    finished_at: str | None
+
+
+class GrabPage(Page[GrabOut]):
+    """One page of grabs, newest first."""
+
+
+class BlockedOut(BaseModel):
+    id: int
+    release_name: str
+    reason_code: str
+    reason: str
+    blocked_by: str
+    created_at: str
+    removed_at: str | None
+
+
+class BlocklistPage(Page[BlockedOut]):
+    """One page of the blocklist, newest first; a removed block stays, marked removed."""
+
+
+class ConnectionOut(BaseModel):
+    kind: str = Field(description="indexer, client, prowlarr or provider")
+    name: str
+    ok: bool
+    state: str
+    reason_code: str | None
+    reason: str | None
+    detail: str | None
+
+
+class ConnectionsOut(BaseModel):
+    items: list[ConnectionOut]
+    problems: int = Field(description="Indexers, clients and Prowlarr that are not well")

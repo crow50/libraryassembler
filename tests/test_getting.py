@@ -60,6 +60,7 @@ def home(house, monkeypatch, add_member, sign_in):  # noqa: F811
 
     h = Home()
     h.app, h.clients, h.session, h.fake, h.feed, h.book = app, clients, session, fake, feed, book
+    h.writer, h.reader = writer, reader
     yield h
     grabs.set_adapter_factory(None)
     session.close()
