@@ -1,0 +1,31 @@
+# Audiobookshelf: listen to the library's audiobooks and read its ebooks, on the tailnet.
+#
+# The library's two roots are mounted READ-ONLY, so Audiobookshelf cannot change, add or delete a file in them. Its own
+# database and settings live in ./config and its covers, cache and backups in ./metadata, both beside this file.
+# It listens on this machine's loopback only; Tailscale Serve (port 8810) is the only way in. See README.md.
+services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:2.39.0@sha256:2a75a62a6f03133ec03a9464f925269fb97c9ccc2d044a469641d79297cf10ed
+    container_name: audiobookshelf
+    user: "1000:1003"
+    environment:
+      - PORT=13378
+      - TZ=America/New_York
+    ports:
+      - "127.0.0.1:13378:13378"
+    volumes:
+      - /media/audiobooks:/audiobooks:ro
+      - /media/ebooks:/ebooks:ro
+      - ./config:/config
+      - ./metadata:/metadata
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:13378/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
