@@ -438,12 +438,12 @@ class _Handler(BaseHTTPRequestHandler):
             self.end_headers()
         else:
             body = fixture("caps_book.xml")
+            _Handler.last_agent = self.headers.get("User-Agent")  # before the answer: the client reads at once
             self.send_response(200)
             self.send_header("Content-Type", "application/xml")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-            _Handler.last_agent = self.headers.get("User-Agent")
 
     def log_message(self, *args):  # silence
         pass

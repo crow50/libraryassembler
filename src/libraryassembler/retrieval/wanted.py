@@ -66,6 +66,9 @@ def state_of(session: Session, media: Media) -> WantedState:
         return WantedState("held", "held")
     if not media.wanted:
         return WantedState("idle", "not wanted")
+    if status is not None and status.attention_code and status.attention_code.startswith("connection_"):
+        return WantedState("waiting", "waiting",
+                           reasons.sentence(status.attention_code, status.attention_details or {}))
     if status is not None and status.attention_code:
         return WantedState("attention", "needs attention",
                            reasons.sentence(status.attention_code, status.attention_details or {}))
