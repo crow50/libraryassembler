@@ -2,6 +2,6 @@
 person confirms) wants them (spec 4.7, slice 9)."""
 from __future__ import annotations
 
-from . import models, parse, service
+from . import matching, models, parse, service
 
-__all__ = ["models", "parse", "service"]
+__all__ = ["matching", "models", "parse", "service"]

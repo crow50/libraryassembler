@@ -23,6 +23,7 @@ from .provenance.vocabulary import Through
 from .retrieval import grabs, indexers
 from .settings import service as settings
 from .truth import nightly
+from .wantlists import matching
 
 #: Seconds between ticks (spec section 8: drop folder poll 30 s).
 INTERVAL = 30.0
@@ -33,7 +34,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
     """One round of work. Returns what it did, for the log and for tests. ``wall`` is the date and time, for the
     nightly job; ``now`` is the monotonic clock the drop folder settles by."""
     done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0, "recycled_purged": 0, "truth": 0, "prowlarr": 0,
-            "grabs": 0}
+            "grabs": 0, "wantlists": 0}
     clock = time.monotonic() if now is None else now
     acting = identify.library_acting(Through.BACKGROUND)
     with app.app_context():
@@ -58,6 +59,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
         done["truth"] = _discover(app, wall or datetime.now(timezone.utc))
         done["prowlarr"] = _read_prowlarr(app, wall or datetime.now(timezone.utc))
         done["grabs"] = _retrieve(app, wall or datetime.now(timezone.utc))
+        done["wantlists"] = _wantlists(app, wall or datetime.now(timezone.utc))
     return done
 
 
@@ -92,6 +94,17 @@ def _retrieve(app: Flask, wall: datetime) -> int:
         return done["polled"] + done["searched"]
     except Exception:  # noqa: BLE001 - the worker outlives any one failure
         app.logger.exception("The retrieval round failed")
+        return 0
+
+
+def _wantlists(app: Flask, wall: datetime) -> int:
+    """Match the next few entries of the want lists that are still being read, in list order (spec 4.7): the providers
+    are asked about one a second, so a long list takes as many rounds as its pace says."""
+    try:
+        with session_scope(app) as session:
+            return matching.tick(session, identify.library_acting(Through.BACKGROUND), now=wall)
+    except Exception:  # noqa: BLE001 - the worker outlives any one failure
+        app.logger.exception("Matching a want list failed")
         return 0
 
 
