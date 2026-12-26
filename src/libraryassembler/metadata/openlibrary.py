@@ -24,6 +24,13 @@ SEARCH_FIELDS = ("key,title,subtitle,author_name,first_publish_year,publisher,is
                  "editions,editions.isbn,editions.publisher,editions.publish_date")
 #: Candidates a search returns.
 SEARCH_LIMIT = 8
+#: What a free-text search for works asks, and how many works it returns: no edition blocks, which are heavy.
+WORK_FIELDS = ("key,title,subtitle,author_name,first_publish_year,isbn,edition_count,"
+               "series_key,series_name,series_position")
+WORKS_LIMIT = 20
+#: A series is listed whole; the largest ones run to a few dozen works.
+SERIES_LIMIT = 60
+_SERIES_KEY = re.compile(r"OL[0-9]{1,12}L")
 
 
 def http_fetch(user_agent: str, pacer: Pacer | None = None) -> Fetch:
@@ -66,6 +73,30 @@ def _editions(doc: dict[str, Any]) -> list[dict[str, Any]]:
     return found
 
 
+def _first(value: Any) -> str | None:
+    """Open Library gives a field that can hold several as a list; the first text in it, or ``None``."""
+    items = value if isinstance(value, list) else [value]
+    for item in items:
+        if isinstance(item, (str, int, float)) and not isinstance(item, bool) and str(item).strip():
+            return str(item).strip()
+    return None
+
+
+def _series(doc: dict[str, Any]) -> tuple[str | None, float | None, str | None]:
+    """``(name, place, key)`` of the series a result says it is in. A place that is not a number is left out."""
+    name, key = _first(doc.get("series_name")), _first(doc.get("series_key"))
+    if key is not None and not _SERIES_KEY.fullmatch(key.upper()):
+        key = None
+    place = _first(doc.get("series_position"))
+    try:
+        number = float(place.replace(",", ".")) if place else None
+    except ValueError:
+        number = None
+    if number is not None and not 0 <= number <= 100000:
+        number = None
+    return name, number, key.upper() if key else None
+
+
 def _record(doc: dict[str, Any], description: str | None = None) -> Record | None:
     title = str(doc.get("title") or "").strip()
     if not title:
@@ -80,11 +111,15 @@ def _record(doc: dict[str, Any], description: str | None = None) -> Record | Non
             pass
     publishers = doc.get("publisher")
     year = doc.get("first_publish_year")
+    series, place, series_key = _series(doc)
+    count = doc.get("edition_count")
     return Record(
         provider=NAME, title=f"{title}: {subtitle}" if subtitle else title,
         authors=[str(name).strip() for name in doc.get("author_name") or [] if str(name).strip()],
         description=description, identifiers=pairs, year=year if isinstance(year, int) else None,
         publisher=str(publishers[0]) if isinstance(publishers, list) and publishers else None,
+        series=series, series_position=place if series else None, series_key=series_key if series else None,
+        edition_count=count if isinstance(count, int) and not isinstance(count, bool) else None,
         editions=_editions(doc))
 
 
@@ -96,8 +131,8 @@ class OpenLibrary:
     def __init__(self, fetch: Fetch) -> None:
         self._fetch = fetch
 
-    def _search(self, **query: str) -> list[dict[str, Any]]:
-        params = urllib.parse.urlencode({**query, "fields": SEARCH_FIELDS, "limit": SEARCH_LIMIT})
+    def _search(self, fields: str = SEARCH_FIELDS, limit: int = SEARCH_LIMIT, **query: str) -> list[dict[str, Any]]:
+        params = urllib.parse.urlencode({**query, "fields": fields, "limit": limit})
         answer = self._fetch(f"{BASE}/search.json?{params}")
         docs = answer.get("docs") if isinstance(answer, dict) else None
         if not isinstance(docs, list):
@@ -135,6 +170,26 @@ class OpenLibrary:
         if not docs and query.keys() == {"title"}:
             docs = self._search(q=query["title"])
         return [record for record in (_record(doc) for doc in docs) if record is not None]
+
+    def works(self, text: str) -> Sequence[Record]:
+        """The works that match free text (a title, an author, a series, or a mix), best first, each with the series and
+        place Open Library gives it. One request, no edition blocks."""
+        text = " ".join(text.split())
+        if not text:
+            return []
+        docs = self._search(WORK_FIELDS, WORKS_LIMIT, q=text)
+        return [record for record in (_record(doc) for doc in docs) if record is not None]
+
+    def series_works(self, series_key: str) -> Sequence[Record]:
+        """Every work Open Library lists in one series, in reading order (the ones with no place last)."""
+        key = (series_key or "").strip().upper()
+        if not _SERIES_KEY.fullmatch(key):
+            return []
+        docs = self._search(WORK_FIELDS, SERIES_LIMIT, q=f"series_key:{key}")
+        records = [record for record in (_record(doc) for doc in docs)
+                   if record is not None and record.series_key == key]
+        return sorted(records, key=lambda record: (record.series_position is None, record.series_position or 0.0,
+                                                   record.title.casefold()))
 
 
 __all__ = ["BASE", "Fetch", "NAME", "OpenLibrary", "Pacer", "SEARCH_LIMIT", "TIMEOUT_SECONDS", "http_fetch"]
