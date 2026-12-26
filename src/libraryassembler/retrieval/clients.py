@@ -243,10 +243,12 @@ class Qbittorrent:
         response = self._send("POST", "/auth/login", form, retry=False)
         if response.status == 403:
             raise ClientError("it has banned this address for too many failed logins")
-        if response.status != 200 or response.body.strip() != b"Ok.":
+        # qBittorrent 4 answers 200 "Ok." (or "Fails."); 5 answers 204 with no body. Both set a session cookie, named
+        # SID in one and QBT_SID_<port> in the other.
+        if response.status not in (200, 204) or response.body.strip() == b"Fails.":
             raise ClientError("it refused the user name or password")
         cookie = next((value for key, value in response.headers.items() if key.lower() == "set-cookie"), "")
-        match = re.search(r"SID=[^;,\s]+", cookie)
+        match = re.search(r"(?:QBT_)?SID[A-Za-z0-9_]*=[^;,\s]+", cookie)
         self._cookie = match.group(0) if match else None
 
     def _json(self, path: str, form: dict[str, Any] | None = None) -> Any:
@@ -365,6 +367,10 @@ def test_client(session: Session, client: DownloadClient, *, transport: Transpor
     notes = list(info.notes)
     if info.completed_folder is None:
         notes.append("The client did not say where finished downloads go, so that folder was not checked.")
+    elif not (info.completed_folder.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:[\\/]", info.completed_folder)):
+        notes.append(f"The client says finished downloads go to “{info.completed_folder}”, which is relative to its "
+                     "own folder, so the library cannot check it. A finished job reports its full path, which the path "
+                     "mapping turns into the library's; to have this checked, give the client a full path for it.")
     else:
         mapped = library_path(client, info.completed_folder)
         shown = mapped or info.completed_folder
