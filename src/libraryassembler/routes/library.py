@@ -13,6 +13,7 @@ from ..ingestion import recycle, undo
 from ..library import authors, browse, detail, fields, files, media, merge, series
 from ..library.kinds import MediaKind
 from ..members import web
+from ..retrieval import wanted as retrieval_wanted
 from ..metadata import service as metadata
 from ..metadata.providers import ProviderUnavailable
 from ..refusal import Refusal
@@ -41,10 +42,12 @@ def _form_page(template: str, refusal: Refusal | None = None, **context):
 @bp.get("/wanted")
 def wanted_page():
     """What the household wants. Finding and fetching it is a later slice; until then this is the list."""
-    listing = browse.browse(get_session(), None, sort=request.args.get("sort", "title"),
+    session = get_session()
+    listing = browse.browse(session, None, sort=request.args.get("sort", "title"),
                             query=request.args.get("q", ""), page=request.args.get("page"), wanted_only=True,
                             all_kinds=True)
-    return render_template("wanted.html", listing=listing, sorts=list(browse.Sort))
+    return render_template("wanted.html", listing=listing, sorts=list(browse.Sort),
+                           states=retrieval_wanted.states_for(session, [row.id for row in listing.rows]))
 
 
 @bp.get("/series")
@@ -116,6 +119,9 @@ def media_page(media_id: int):
     return render_template("media.html", view=view, schemes=["isbn", "asin"],
                            recycled=recycle.of_media(session, media_id),
                            merged_here=merge.merged_into_here(session, view.media),
+                           getting=retrieval_wanted.state_of(session, view.media),
+                           grab_history=retrieval_wanted.for_media(session, media_id),
+                           held_why=retrieval_wanted.held_sentence,
                            may_merge=merge.may_undo(acting),
                            may_undo=lambda copy: undo.may_undo_copy(session, acting, copy),
                            may_remove=lambda copy: recycle.may_remove(session, acting, copy),

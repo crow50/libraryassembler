@@ -35,13 +35,18 @@ to say what you found. Updated 25 December 2026.
   client's finished folder. Keys and passwords show only as "Set" and are never filled in again. Each connection says
   "not tried yet": nothing searches or downloads until the next tickets of retrieval. Switch one off and on, change
   it, remove it, and look at each change on the History page.
-- **Getting a wanted book (no page yet).** With a client and an indexer set up (and a path mapping for the client's
-  finished folder), mark a book wanted. Within half a minute the library searches the indexers, judges the names
-  (title and an author's surname, nothing else beside the title; anything unclear is skipped), hands the best release
-  to the client, follows the download, copies the finished files into ingestion, and clears "wanted" once the copy is
-  placed. Failures blocklist the release and search again; a client that is down or a missing path mapping only waits.
-  The Activity, Wanted and History pages that show all this arrive with the next ticket; until then look at the media's
-  History and at the client itself.
+- **Get a book.** Find (Library, "Find and add"), look a book up and choose **Get it**: it is added and wanted. The
+  Wanted page says where each one stands: searching (and when the next search is), downloading with its progress,
+  waiting (a client that is down, no indexer or client set up), needs attention (the retry cap, or a finished download
+  with no path mapping), held. Within half a minute the library searches the indexers, judges the names (the title and
+  an author's surname, nothing else beside the title; anything unclear is skipped), hands the best release to the
+  client, follows it, copies the finished files into ingestion and clears "wanted" once the copy is placed. A failed
+  download blocklists its release and the library searches again; a client that is down only waits.
+- **Choose a release yourself.** On a media or on Wanted, "Choose a release" lists everything the indexers offered, the
+  accepted ones first and each rejected one with its reason. Grab an accepted one, or tick "Choose it anyway" to
+  override the rules (the choice is recorded as yours). "Block" keeps a release from being picked again; the Blocklist
+  page lists them and removes them. "Search now" starts the search over, "Cancel the download" removes the job and
+  blocklists nothing. The Activity page lists the downloads and refreshes itself every few seconds.
 - **The drop folder.** Put an epub or a folder of mp3s in it, wait a minute and a half.
 - **Browse.** Library tabs (Books, Audiobooks), search, sort by title, author or series, the Series list and an Author
   page (click an author's name).

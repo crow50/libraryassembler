@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Releases for {{ media.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/media/{{ media.id }}">← {{ media.title }}</a></p>
+<h1>Choose a release for “{{ media.title }}”</h1>
+<p>Every release the indexers offered, the ones the library would take first. A release the library turned down says why;
+you may still choose it yourself, which overrides the rules. What you choose is checked again when it has downloaded.</p>
+{% for indexer, note in found.notes %}<p class="flash flash-refusal" role="note"><strong>{{ indexer.name }}</strong> {{ note }}.</p>{% endfor %}
+{% if found.rows %}
+<table class="releases">
+  <thead><tr><th>Release</th><th>Indexer</th><th>Size</th><th>Seeders</th><th>The library says</th><th></th></tr></thead>
+  <tbody>
+  {% for row in found.rows %}
+  {% set release = row.release %}
+  <tr id="release-{{ release.id }}" class="{{ 'accepted' if row.judged.accepted else 'rejected' }}">
+    <td>{{ release.title }}</td>
+    <td>{{ row.judged.indexer.name }}</td>
+    <td>{% if release.size %}{{ release.size|file_size }}{% endif %}</td>
+    <td>{% if release.protocol == "torrent" %}{{ release.seeders if release.seeders is not none else "" }}{% endif %}</td>
+    <td>{{ row.verdict }}</td>
+    <td>
+      <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/releases/grab">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="release_id" value="{{ release.id }}">
+        {% if not row.judged.accepted %}<label><input type="checkbox" name="force" required> Choose it anyway</label>{% endif %}
+        <button type="submit">Grab</button>
+      </form>
+      <details><summary>Block</summary>
+        <form method="post" action="{{ request.script_root }}/releases/{{ release.id }}/block">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="media_id" value="{{ media.id }}">
+          <label>Why <input name="note" maxlength="200"></label>
+          <button type="submit">Block this release</button>
+        </form>
+      </details>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>The indexers offered nothing for this title.</p>
+{% endif %}
+{% endblock %}

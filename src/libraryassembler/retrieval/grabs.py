@@ -138,6 +138,8 @@ def _record(session: Session, acting: Acting, grab: Grab, what: str, *,
             outcome: ActivityOutcome = ActivityOutcome.SUCCEEDED, cause: Cause | None = None,
             now: datetime | None = None) -> None:
     """One activity for a step of a grab, visible in the media's History."""
+    if cause is None and what == "grabbed" and grab.forced:
+        cause = Cause("manual_forced_pick", reasons.Outcome.MANUAL, {"member": acting.actor.responsible.name})
     recording.record(
         session, ActivityKind.GRAB, acting.actor, through=acting.through, outcome=outcome, cause=cause,
         used=_media_entity(session, grab.media_id), now=now,

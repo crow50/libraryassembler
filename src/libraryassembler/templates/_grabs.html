@@ -1,0 +1,18 @@
+{#- The grabs in flight, as one fragment: the Activity page polls it every 5 seconds while the tab is visible. -#}
+{% if grabs %}
+<ul class="grabs">
+  {% for grab in grabs %}
+  <li id="grab-{{ grab.id }}"><strong>{{ grab.release.title }}</strong>
+    <small>for <a href="{{ request.script_root }}/media/{{ grab.media_id }}">media {{ grab.media_id }}</a>,
+    {{ grab.release.protocol }}{% if grab.client %} via {{ grab.client.name }}{% endif %}</small> —
+    {% if grab.held and grab.reason_code %}<em>waiting</em>: {{ held_why(grab) }}
+    {% elif grab.state == "downloading" %}downloading {{ (grab.last_progress * 100)|round|int }}%
+    {% elif grab.state == "downloaded" %}downloaded, being filed
+    {% else %}{{ grab.state }}{% endif %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ grab.id }}/cancel">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/activity">
+      <button type="submit">Cancel</button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p>Nothing is downloading.</p>{% endif %}

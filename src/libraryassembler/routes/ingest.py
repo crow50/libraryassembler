@@ -14,6 +14,7 @@ from ..library.kinds import MediaKind
 from ..members import web
 from ..members.roles import Area, require
 from ..refusal import Refusal
+from ..retrieval import wanted
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
 
 bp = Blueprint("ingest", __name__)
@@ -54,6 +55,7 @@ def activity():
                            leftover_files=leftovers.waiting(session), admin=acting.role.value == "admin",
                            goes_at=lambda one: leftovers.goes_at(session, one),
                            sentence=service.reason_sentence, complete=service.is_complete, kinds=list(MediaKind),
+                           grabs=wanted.in_flight(session), held_why=wanted.held_sentence,
                            may_undo=lambda arrival: undo.may_undo_arrival(get_session(), acting, arrival))
 
 

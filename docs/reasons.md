@@ -107,6 +107,8 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `connection_has_history` | account | `name` (text) | “{name}” has releases and blocks that name it, which are kept, so it is not deleted. Switch it off instead. |
 | `blocklist_entry_not_found` | media | `entry_id` (number) | There is no blocklist entry {entry_id}. |
 | `blocklist_entry_removed` | media | `release_name` (text) | “{release_name}” is not on the blocklist any more. |
+| `release_not_found` | media | `release_id` (number) | There is no release {release_id}; search again to see what is offered now. |
+| `grab_already_in_progress` | media | `title` (text) | “{title}” is already being fetched. Cancel that first to choose another release. |
 | `grab_not_found` | media | `grab_id` (number) | There is no grab {grab_id}. |
 | `grab_not_cancellable` | media | `grab_id` (number), `state` (text) | Grab {grab_id} is {state}, so there is nothing left to cancel. |
 | `merge_admin_only` | media | `action` (text) | {action} is for an admin. |
