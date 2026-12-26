@@ -39,6 +39,11 @@
 </section>
 {% endif %}
 
+<h2>Downloads</h2>
+<div id="downloads" hx-get="{{ request.script_root }}/activity/grabs" hx-trigger="every 5s [document.visibilityState === 'visible']" hx-swap="innerHTML">
+  {% include "_grabs.html" %}
+</div>
+
 <h2>Arrivals</h2>
 {% if arrivals %}
 <ul class="arrivals">

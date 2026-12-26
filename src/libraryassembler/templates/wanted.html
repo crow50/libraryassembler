@@ -1,14 +1,50 @@
 {% extends "base.html" %}
-{% from "_library_list.html" import media_table, search_form %}
+{% from "_library_list.html" import search_form %}
 {% block title %}{{ app_name }} — Wanted{% endblock %}
 {% block content %}
 <h1>Wanted</h1>
-<p>What the household wants. Searching for these and fetching them is built in a later slice (Retrieval); until then this
-is your list.</p>
+<p>What the household wants. The library searches the indexers for each one that is not held, hands the best release it
+trusts to a download client, and takes the finished files in. You can also choose a release yourself.
+<a href="{{ request.script_root }}/blocklist">Blocklist</a> · <a href="{{ request.script_root }}/activity">Activity</a></p>
 {{ search_form(listing, sorts) }}
 {% if listing.rows %}
-{{ media_table(listing) }}
-{% else %}
-<p>Nothing is marked wanted{% if listing.query %} that matches “{{ listing.query }}”{% endif %}. Open a media and choose “Want this”.</p>
+<table class="library wanted">
+  <thead><tr><th>Title</th><th>Authors</th><th>State</th><th></th></tr></thead>
+  <tbody>
+  {% for row in listing.rows %}
+  {% set state = states[row.id] %}
+  <tr id="wanted-{{ row.id }}">
+    <td><a href="{{ request.script_root }}/media/{{ row.id }}">{{ row.title }}</a></td>
+    <td>{{ row.authors }} <small>({{ "audiobook" if row.kind == "audiobook" else "book" }})</small></td>
+    <td class="state-{{ state.code }}"><strong>{{ state.label }}</strong>
+      {% if state.progress is not none %}<progress max="1" value="{{ state.progress }}">{{ (state.progress * 100)|round|int }}%</progress>{% endif %}
+      {% if state.detail %}<br><small>{{ state.detail }}</small>{% endif %}</td>
+    <td>
+      <a href="{{ request.script_root }}/media/{{ row.id }}/releases">Choose a release</a>
+      <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ row.id }}/search-now">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Search now</button></form>
+      {% if state.cancellable %}
+      <form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ state.grab.id }}/cancel">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Cancel the download</button></form>
+      {% endif %}
+      <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ row.id }}/wanted">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="wanted" value="0">
+        <button type="submit">Stop wanting</button></form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if listing.pages > 1 %}
+<p class="pager">
+  Page {{ listing.page }} of {{ listing.pages }}
+  {% if listing.has_previous %}<a rel="prev" href="?{{ listing.query_string(listing.page - 1) }}">Previous</a>{% endif %}
+  {% if listing.has_next %}<a rel="next" href="?{{ listing.query_string(listing.page + 1) }}">Next</a>{% endif %}
+</p>
 {% endif %}
+{% else %}
+<p>Nothing is marked wanted{% if listing.query %} that matches “{{ listing.query }}”{% endif %}. Open a media and choose “Want this”, or
+<a href="{{ request.script_root }}/find">find a book</a> and choose “Get it”.</p>
+{% endif %}
+<p><small>Stopping wanting ends the searches; a download already in progress is still taken in.</small></p>
 {% endblock %}

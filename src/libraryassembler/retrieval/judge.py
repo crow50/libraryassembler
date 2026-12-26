@@ -362,6 +362,11 @@ def remember(session: Session, indexer: Indexer, candidate: Candidate, *, now: d
 # --- the blocklist ------------------------------------------------------------------------------------------------
 
 
+def sentence_of(entry: BlocklistEntry) -> str:
+    """Why a release is on the blocklist, in words."""
+    return reasons.sentence(entry.reason_code, entry.reason_details or {})
+
+
 def blocklist(session: Session, *, live_only: bool = True) -> list[BlocklistEntry]:
     statement = select(BlocklistEntry).order_by(BlocklistEntry.id.desc())
     if live_only:

@@ -129,6 +129,23 @@
   <button type="submit">Save</button>
 </form>
 
+<h2>Getting it</h2>
+<p><strong>{{ getting.label }}</strong>{% if getting.progress is not none %} <progress max="1" value="{{ getting.progress }}"></progress>{% endif %}
+  {% if getting.detail %}<br><small>{{ getting.detail }}</small>{% endif %}</p>
+<p><a href="{{ request.script_root }}/media/{{ media.id }}/releases">{{ "Find another copy" if media.copies else "Choose a release" }}</a>
+  {% if media.wanted and not media.copies %}
+  <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/search-now">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Search now</button></form>{% endif %}
+  {% if getting.cancellable %}
+  <form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ getting.grab.id }}/cancel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/media/{{ media.id }}">
+    <button type="submit">Cancel the download</button></form>{% endif %}</p>
+{% if grab_history %}
+<details><summary>{{ grab_history|length }} attempt{{ "" if grab_history|length == 1 else "s" }}</summary>
+  <ul>{% for grab in grab_history %}<li>{{ grab.release.title }} — {{ grab.state }}{% if grab.forced %} (chosen by hand){% endif %}{% if grab.reason_code and grab.state == "failed" %}: {{ held_why(grab) }}{% endif %}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+
 <h2>Copies</h2>
 {% if media.copies %}
 <ul class="copies">

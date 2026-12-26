@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Blocklist{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/wanted">← Wanted</a></p>
+<h1>Blocklist</h1>
+<p>Releases the library will not pick again, whichever indexer offers them (the same name and size count as the same
+release). A release you choose by hand is never refused for being here. Removing one keeps its record.</p>
+{% if entries %}
+<ul class="blocklist">
+  {% for entry in entries %}
+  <li id="block-{{ entry.id }}"><strong>{{ entry.release_name }}</strong>
+    <br><small>{{ sentence(entry) }} Blocked by {{ entry.blocked_by }}, {{ entry.created_at.strftime("%Y-%m-%d %H:%M UTC") }}.
+    {% if entry.removed_at %}Removed by {{ entry.removed_by }}, {{ entry.removed_at.strftime("%Y-%m-%d %H:%M UTC") }}.{% endif %}</small>
+    {% if not entry.removed_at %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/blocklist/{{ entry.id }}/remove">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Remove from the blocklist</button></form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p>Nothing is blocked.</p>{% endif %}
+{% endblock %}

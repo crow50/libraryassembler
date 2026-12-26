@@ -27,7 +27,14 @@ choose.</p>
       {% set isbn = record.isbn %}{% set asin = record.asin %}
       {% if record.narrators %}<br><small>narrated by {{ record.narrators|join(", ") }}{% if record.runtime_seconds %} · {{ "%d:%02d"|format(record.runtime_seconds // 3600, record.runtime_seconds % 3600 // 60) }} h{% endif %}{% if record.series %} · {{ record.series }}{% if record.series_position is not none %} #{{ "%g"|format(record.series_position) }}{% endif %}{% endif %}</small>{% endif %}
       <br>
-      <a href="{{ request.script_root }}/add?{{ {'kind': kind, 'title': record.title, 'authors': record.authors|join('; '), 'isbn': isbn or '', 'asin': asin or ''}|urlencode }}">Add this</a>
+      <form class="inline-form" method="post" action="{{ request.script_root }}/request">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="title" value="{{ record.title }}">
+        <input type="hidden" name="authors" value="{{ record.authors|join('; ') }}">
+        <input type="hidden" name="isbn" value="{{ isbn or '' }}"><input type="hidden" name="asin" value="{{ asin or '' }}">
+        <button type="submit">Get it</button>
+      </form>
+      <a href="{{ request.script_root }}/add?{{ {'kind': kind, 'title': record.title, 'authors': record.authors|join('; '), 'isbn': isbn or '', 'asin': asin or ''}|urlencode }}">Add this without getting it</a>
       <small>{{ record.provider }}{% if isbn %} · ISBN {{ isbn }}{% endif %}{% if asin %} · ASIN {{ asin }}{% endif %}</small>
     </li>
     {% endfor %}
