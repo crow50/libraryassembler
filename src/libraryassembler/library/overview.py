@@ -17,6 +17,12 @@ class KindStatus:
     set_up: bool
 
 
+def _problems(session: Session) -> int:
+    from ..retrieval import health  # retrieval imports the library, so it is looked up when needed
+
+    return health.problems(session)
+
+
 def overview(session: Session, member: Member) -> dict:
     admin = may(member.role, Area.HOUSEHOLD_SETTINGS)
     status = roots.status(session)
@@ -24,6 +30,7 @@ def overview(session: Session, member: Member) -> dict:
         "kinds": [KindStatus(kind, status[kind] is not None) for kind in MediaKind],
         "checklist": checklist.showing(session) if admin else [],
         "admin": admin,
+        "problems": _problems(session) if admin else 0,
     }
 
 

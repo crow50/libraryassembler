@@ -11,9 +11,12 @@ from ..api import history as history_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
 from ..api import recycle as recycle_api
+from ..api import retrieval as retrieval_api
 from ..api import series as series_api
 from ..api import truth as truth_api
-from ..api.schemas import (ArrivalOut, ArrivalPage, AuthorOut, AuthorQuery, HealthResponse, HistoryPage,
+from ..api.schemas import (BlocklistPage, BlockedOut, ConnectionsOut, GrabIn, GrabOut, GrabPage, RequestIn,
+                           RequestOut, SearchOut, WantedOut, WantedPage, ArrivalOut, ArrivalPage, AuthorOut,
+                           AuthorQuery, HealthResponse, HistoryPage,
                            HistoryQuery, ItemOut, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut,
                            MediaPage, MediaPatch, MergeIn, MeResponse, PageParams, ProblemDetails, RecycledOut,
                            RecycledPage,
@@ -274,6 +277,118 @@ def run_truth_discovery():
 def openapi_document():
     """The OpenAPI document of this API. It is not in the document itself."""
     return current_app.json.response(spec.spec)
+
+
+# --- retrieval (slice 8) -----------------------------------------------------------------------------------------
+
+
+@bp.post("/requests")
+@spec.validate(json=RequestIn, resp=Response(HTTP_200=RequestOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                             HTTP_403=ProblemDetails, HTTP_409=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="requestMedia")
+def request_media(json: RequestIn):
+    """Ask for a book or audiobook (a read-write key): the media an ISBN or ASIN already names, or a new one, marked
+    wanted so the library searches for it. `result` says what happened; a media that is held is never re-wanted."""
+    return retrieval_api.request(get_session(), web.acting(), json)
+
+
+@bp.get("/wanted")
+@spec.validate(query=PageParams, resp=Response(HTTP_200=WantedPage, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails),
+               tags=["retrieval"], force_resp_serialize=True, operation_id="listWanted")
+def list_wanted(query: PageParams):
+    """What the household wants, each with where it stands: searching, downloading, waiting, needs attention."""
+    return retrieval_api.wanted_list(get_session(), query)
+
+
+@bp.post("/media/<int:media_id>/want")
+@spec.validate(resp=Response(HTTP_200=WantedOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="wantMedia")
+def want_media(media_id: int):
+    """Mark a media wanted (a read-write key). Nothing is fetched at once: the next search round does it."""
+    return retrieval_api.want(get_session(), web.acting(), media_id, True)
+
+
+@bp.post("/media/<int:media_id>/unwant")
+@spec.validate(resp=Response(HTTP_200=WantedOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="unwantMedia")
+def unwant_media(media_id: int):
+    """Stop wanting a media (a read-write key). Searches stop; a download already in progress is still taken in."""
+    return retrieval_api.want(get_session(), web.acting(), media_id, False)
+
+
+@bp.post("/media/<int:media_id>/search")
+@spec.validate(resp=Response(HTTP_200=SearchOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="searchReleases")
+def search_releases(media_id: int):
+    """Interactive search (a read-write key): ask every indexer that is offered to a person's search and judge every
+    candidate. Accepted ones come first, best first; a rejected one carries the reason. Slow: it waits for the
+    indexers."""
+    return retrieval_api.search(get_session(), web.acting(), media_id)
+
+
+@bp.post("/media/<int:media_id>/grabs")
+@spec.validate(json=GrabIn, resp=Response(HTTP_200=GrabOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                          HTTP_403=ProblemDetails, HTTP_404=ProblemDetails, HTTP_409=ProblemDetails),
+               tags=["retrieval"], force_resp_serialize=True, operation_id="grabRelease")
+def grab_release(media_id: int, json: GrabIn):
+    """Grab a release from a search (a read-write key). One the library rejected is refused with its reason (409)
+    unless `force` is true, which overrides the rules and is recorded as the member's choice."""
+    return retrieval_api.pick(get_session(), web.acting(), media_id, json)
+
+
+@bp.get("/grabs")
+@spec.validate(query=PageParams, resp=Response(HTTP_200=GrabPage, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails),
+               tags=["retrieval"], force_resp_serialize=True, operation_id="listGrabs")
+def list_grabs(query: PageParams):
+    """Every attempt to get a release, newest first, with where it stands and why it failed or waits."""
+    return retrieval_api.grab_list(get_session(), query)
+
+
+@bp.get("/grabs/<int:grab_id>")
+@spec.validate(resp=Response(HTTP_200=GrabOut, HTTP_401=ProblemDetails, HTTP_404=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="getGrab")
+def get_grab(grab_id: int):
+    """One grab."""
+    return retrieval_api.grab_one(get_session(), grab_id)
+
+
+@bp.post("/grabs/<int:grab_id>/cancel")
+@spec.validate(resp=Response(HTTP_200=GrabOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="cancelGrab")
+def cancel_grab(grab_id: int):
+    """Stop a grab (a read-write key): the job leaves the client; nothing is blocklisted or counted."""
+    return retrieval_api.cancel(get_session(), web.acting(), grab_id)
+
+
+@bp.get("/blocklist")
+@spec.validate(query=PageParams, resp=Response(HTTP_200=BlocklistPage, HTTP_400=ProblemDetails,
+                                               HTTP_401=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="listBlocklist")
+def list_blocklist(query: PageParams):
+    """Releases that will not be picked again, newest first; a removed block stays, marked removed."""
+    return retrieval_api.blocklist(get_session(), query)
+
+
+@bp.delete("/blocklist/<int:entry_id>")
+@spec.validate(resp=Response(HTTP_200=BlockedOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="removeBlock")
+def remove_block(entry_id: int):
+    """Take a release off the blocklist (a read-write key). The record is kept."""
+    return retrieval_api.unblock(get_session(), web.acting(), entry_id)
+
+
+@bp.get("/health/connections")
+@spec.validate(resp=Response(HTTP_200=ConnectionsOut, HTTP_401=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="getConnectionsHealth")
+def get_connections_health():
+    """Every indexer, download client, Prowlarr and metadata provider with its state and the reason it is not well.
+    No key or password is ever in it."""
+    return retrieval_api.connections_health(get_session())
 
 
 __all__ = ["bp"]
