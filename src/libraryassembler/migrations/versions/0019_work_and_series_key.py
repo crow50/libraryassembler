@@ -19,11 +19,11 @@ def upgrade() -> None:
     op.add_column("media", sa.Column("work", sa.String(length=60), nullable=True))
     op.create_index(op.f("ix_media_work"), "media", ["work"])
     op.add_column("series", sa.Column("openlibrary_key", sa.String(length=20), nullable=True))
-    op.create_index(op.f("uq_series_openlibrary_key"), "series", ["openlibrary_key"], unique=True)
+    op.create_index(op.f("ix_series_openlibrary_key"), "series", ["openlibrary_key"], unique=True)
 
 
 def downgrade() -> None:
-    op.drop_index(op.f("uq_series_openlibrary_key"), table_name="series")
+    op.drop_index(op.f("ix_series_openlibrary_key"), table_name="series")
     op.drop_index(op.f("ix_media_work"), table_name="media")
     with op.batch_alter_table("series") as batch:
         batch.drop_column("openlibrary_key")

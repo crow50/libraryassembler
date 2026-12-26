@@ -200,7 +200,7 @@ class Series(Base):
     hardcover_id: Mapped[str | None] = mapped_column(String(64), unique=True)
     audnexus_asin: Mapped[str | None] = mapped_column(String(10), unique=True)
     #: Open Library's key for the series (``OL334747L``), which lists the whole of it (#230).
-    openlibrary_key: Mapped[str | None] = mapped_column(String(20), unique=True)
+    openlibrary_key: Mapped[str | None] = mapped_column(String(20), unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
     memberships: Mapped[list["SeriesMembership"]] = relationship(back_populates="series")
