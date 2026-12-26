@@ -104,6 +104,17 @@ def _account(page, base):
     page.goto(f"{base}/account")
 
 
+@shot("add", "The Add page: one search box, and the other ways of adding below it.",
+      "Title, author, series, ISBN or ASIN")
+def _add(page, base):
+    page.goto(f"{base}/add")
+
+
+@shot("add-manual", "Add one by hand: the form for what no search finds.", "Add one by hand")
+def _add_manual(page, base):
+    page.goto(f"{base}/add/manual")
+
+
 @shot("member-remove", "The confirmation before a member is removed.", f"Remove {MEMBER[0]}?")
 def _remove(page, base):
     page.goto(f"{base}/settings/members")
