@@ -210,6 +210,8 @@ class Grab(Base):
     counted: Mapped[bool] = mapped_column(Boolean, default=False)
     requested_by: Mapped[str] = mapped_column(String(200))
     arrival_id: Mapped[int | None] = mapped_column(ForeignKey("arrival.id"), index=True)
+    #: The series this release is a bundle of, when it was taken for the whole of a wanted series (#226).
+    bundle_of: Mapped[str | None] = mapped_column(String(300))
     last_progress: Mapped[float] = mapped_column(Float, default=0.0)
     last_progress_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     #: Since when a torrent has been waiting for its metadata.

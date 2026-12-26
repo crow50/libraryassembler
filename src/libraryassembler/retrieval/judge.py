@@ -170,6 +170,40 @@ def match_name(name: str, title: str, authors: Sequence[str]) -> Name:
     return Name("ambiguous", "other words stand next to the title, so it may be another book")
 
 
+#: Words that make a release name read as a bundle of a series rather than one book (#226).
+BUNDLE_WORDS = frozenset(
+    "series complete collection saga omnibus boxed box trilogy anthology set books volumes".split())
+_BUNDLE_RANGE = re.compile(r"\b(?:books?|vol(?:ume)?s?\.?)\s*\d+\s*(?:-|to|through|&|and)\s*\d+", re.IGNORECASE)
+#: A bundle may weigh several books' worth: the plausible size of a release is multiplied by this.
+BUNDLE_SIZE_FACTOR = 5
+
+
+def match_series_bundle(name: str, series_names: Sequence[str], authors: Sequence[str]) -> str | None:
+    """The wanted series this release name is a bundle of, or ``None``. The name must carry the series' name as a whole
+    run of words, an author's surname, and a word that says it is several books ("series", "complete", "books 1-9");
+    any other word beside them (another series, a book's title) is a reason to say no, so a bundle of some other series
+    and a release that is only one book never match."""
+    tokens = _without_the(_without_narrator(words(without_group(name))))
+    surnames, known = _surnames(authors), _author_tokens(authors)
+    if not tokens or not surnames or not surnames & set(tokens):
+        return None
+    says_bundle = bool(_BUNDLE_RANGE.search(name)) or any(token in BUNDLE_WORDS for token in tokens)
+    if not says_bundle:
+        return None
+    for series in series_names:
+        run = _without_the(words(series))
+        span = len(run)
+        if not run:
+            continue
+        for start in range(len(tokens) - span + 1):
+            if tokens[start:start + span] != run:
+                continue
+            rest = tokens[:start] + tokens[start + span:]
+            if all(_allowed(token, known) or token in BUNDLE_WORDS for token in rest):
+                return series
+    return None
+
+
 def _allowed(token: str, known: set[str]) -> bool:
     """A word that may stand beside a title: the author's name, noise, a year, a number (a part, a bitrate)."""
     return (token in known or token in NOISE or bool(_ASIN_WORD.match(token)) or bool(_YEAR.match(token))
@@ -272,8 +306,11 @@ def blocked(session: Session, indexer_id: int | None, candidate: Candidate) -> B
 
 
 def judge(candidate: Candidate, *, kind: MediaKind, title: str, authors: Sequence[str], formats: Sequence[str],
-          constraints: Constraints | None = None, block: BlocklistEntry | None = None) -> Rejection | None:
-    """``None`` when the release may be grabbed, else why not. The first rule that fails is the reason."""
+          constraints: Constraints | None = None, block: BlocklistEntry | None = None,
+          bundle_of: str | None = None) -> Rejection | None:
+    """``None`` when the release may be grabbed, else why not. The first rule that fails is the reason. ``bundle_of``
+    is the wanted series the release was found to be a bundle of: its name is then not held against the media's title,
+    and it may be larger than one book."""
     if block is not None:
         return _reject("release_on_blocklist", blocked_at=block.created_at, blocked_by=block.blocked_by)
     said = stated_kind(candidate)
@@ -283,9 +320,10 @@ def judge(candidate: Candidate, *, kind: MediaKind, title: str, authors: Sequenc
             and "protected" in words(candidate.title):
         return _reject("release_password_protected", release_name=candidate.title)
     low, high = SIZE_RANGE[kind]
+    high *= BUNDLE_SIZE_FACTOR if bundle_of else 1
     if candidate.size is not None and not low <= candidate.size <= high:
         return _reject("release_size_implausible", size=candidate.size, min_size=low, max_size=high)
-    named = match_name(candidate.title, title, authors)
+    named = match_name(candidate.title, title, authors) if not bundle_of else Name("confident")
     if named.verdict == "mismatch":
         return _reject("release_name_mismatch", release_name=candidate.title, expected=title)
     if named.verdict == "ambiguous":
@@ -310,6 +348,8 @@ class Judged:
     meets_constraints: bool = False
     format: str | None = None
     rank: tuple = field(default=())
+    #: The wanted series this release is a bundle of, if that is why it was accepted.
+    bundle_of: str | None = None
 
     @property
     def accepted(self) -> bool:
@@ -324,20 +364,24 @@ def format_rank(fmt: str | None, formats: Sequence[str]) -> int:
 
 
 def evaluate(session: Session, found: Iterable[tuple[Indexer, Sequence[Candidate]]], *, kind: MediaKind, title: str,
-             authors: Sequence[str], formats: Sequence[str], constraints: Constraints | None = None
-             ) -> list[Judged]:
+             authors: Sequence[str], formats: Sequence[str], constraints: Constraints | None = None,
+             series: Sequence[str] = ()) -> list[Judged]:
     """Judge every candidate of every indexer and rank them: accepted ones first, best first, then the rejected in the
     order they came (so interactive search lists everything, with the reason for each rejection)."""
     judged: list[Judged] = []
     for indexer, candidates in found:
         for candidate in candidates:
             block = blocked(session, indexer.id, candidate)
+            bundle = None
+            if series and match_name(candidate.title, title, authors).verdict != "confident":
+                bundle = match_series_bundle(candidate.title, series, authors)
             rejection = judge(candidate, kind=kind, title=title, authors=authors, formats=formats,
-                              constraints=constraints, block=block)
+                              constraints=constraints, block=block, bundle_of=bundle)
             fmt = stated_format(candidate.title)
             meets = bool(constraints) and check_constraints(candidate.title, constraints)[0]
-            rank = (not meets, format_rank(fmt, formats), indexer.priority, -(candidate.seeders or 0))
-            judged.append(Judged(candidate, indexer, rejection, meets, fmt, rank))
+            rank = (not meets, not bundle, format_rank(fmt, formats), indexer.priority, -(candidate.seeders or 0))
+            judged.append(Judged(candidate, indexer, rejection, meets, fmt, rank,
+                                 bundle if rejection is None else None))
     accepted = sorted((item for item in judged if item.accepted), key=lambda item: item.rank)
     return accepted + [item for item in judged if not item.accepted]
 
@@ -435,4 +479,5 @@ def unblock(session: Session, acting: Acting, entry_id: int, *, now: datetime | 
 
 __all__ = ["AUDIO_FORMATS", "Constraints", "EBOOK_FORMATS", "Judged", "Name", "Rejection", "SIZE_RANGE", "block",
            "blocked", "blocklist", "check_constraints", "choose", "evaluate", "format_rank", "judge", "match_name",
+           "match_series_bundle",
            "remember", "stated_format", "stated_kind", "unblock", "words"]

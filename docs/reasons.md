@@ -85,6 +85,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `review_exact_duplicate` | in_review | `title` (text), `copy_id` (number) | Every file in this is already held, byte for byte, as copy {copy_id} of “{title}”. Nothing was organized and the files are where they arrived. |
 | `review_ambiguous_split` | in_review | `label` (text), `problem` (text) | “{label}” {problem}, so the library cannot tell where one book ends and the next begins. |
 | `review_weak_evidence` | in_review | `label` (text) | Nothing in “{label}” says what book it is except its file name, which is not enough to go on. |
+| `review_bundle_unknown_book` | in_review | `label` (text), `series` (text) | “{label}” came in a bundle of “{series}” but is none of the books the library knows in that series, so it waits for a look instead of being added as a new book. |
 | `review_conflicting_identifiers` | in_review | `label` (text), `first` (text), `second` (text) | The identifiers in “{label}” name two different books, “{first}” and “{second}”, so the library cannot tell which it is. |
 | `review_name_collision` | in_review | `label` (text), `folder` (text) | “{label}” would go in “{folder}”, and that folder, and every way of telling a second copy apart from it, is already taken. Nothing was overwritten. |
 | `review_undone` | in_review | `label` (text) | “{label}” was taken back out of the library and waits where it arrived until a person decides what to do with it. |

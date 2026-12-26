@@ -416,6 +416,9 @@ _REASONS = [
             "“{label}” {problem}, so the library cannot tell where one book ends and the next begins."),
     _reason("review_weak_evidence", {OUT.IN_REVIEW}, [Detail("label")],
             "Nothing in “{label}” says what book it is except its file name, which is not enough to go on."),
+    _reason("review_bundle_unknown_book", {OUT.IN_REVIEW}, [Detail("label"), Detail("series")],
+            "“{label}” came in a bundle of “{series}” but is none of the books the library knows in that series, so it "
+            "waits for a look instead of being added as a new book."),
     _reason("review_conflicting_identifiers", {OUT.IN_REVIEW}, [Detail("label"), Detail("first"), Detail("second")],
             "The identifiers in “{label}” name two different books, “{first}” and “{second}”, so the library cannot "
             "tell which it is."),

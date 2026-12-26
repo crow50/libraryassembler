@@ -67,7 +67,7 @@ def _held_identifier(session: Session, scheme: str, value: str) -> Media | None:
     return session.scalar(select(Media).join(Identifier).where(Identifier.scheme == scheme, Identifier.value == value))
 
 
-def identify_item(session: Session, acting: Acting, item: Item) -> Decision:
+def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str | None = None) -> Decision:
     """Identify one queued item and record what was decided. An item already past ``queued`` is left alone."""
     if item.state != ItemState.QUEUED.value:
         return Decision(item, "review" if item.state == ItemState.IN_REVIEW.value else "identifier", item.media)
@@ -103,6 +103,9 @@ def identify_item(session: Session, acting: Acting, item: Item) -> Decision:
         elif candidates:
             return _review(item, "review_near_match",
                            {"label": item.label, "title": candidates[0].title, "media_id": candidates[0].id})
+    if media is None and bundle_of and found.title:
+        # A file of a bundle that is none of the books the library knows is not made into a new book: it waits.
+        return _review(item, "review_bundle_unknown_book", {"label": item.label, "series": bundle_of})
     if media is None and found.embedded:
         usable = [(scheme, value) for scheme, value in pairs if _held_identifier(session, scheme, value) is None]
         media = media_service.create_media(session, library_acting(acting.through), kind=kind.value,
@@ -132,9 +135,12 @@ def identify_item(session: Session, acting: Acting, item: Item) -> Decision:
     return Decision(item, how, media)
 
 
-def identify_arrival(session: Session, acting: Acting, arrival: Arrival) -> list[Decision]:
-    """Identify every queued item of an arrival, in order."""
-    return [identify_item(session, acting, item) for item in arrival.items if item.state == ItemState.QUEUED.value]
+def identify_arrival(session: Session, acting: Acting, arrival: Arrival, bundle_of: str | None = None
+                     ) -> list[Decision]:
+    """Identify every queued item of an arrival, in order. ``bundle_of`` names the series of a bundle taken for the
+    whole of a wanted series: a file in it that is none of the books the library knows waits for a look."""
+    return [identify_item(session, acting, item, bundle_of) for item in arrival.items
+            if item.state == ItemState.QUEUED.value]
 
 
 def summary(file_count: int, arrival: Arrival, decided: list[Decision]) -> str:

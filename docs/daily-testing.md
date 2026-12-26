@@ -49,6 +49,13 @@ to say what you found. Updated 25 December 2026.
   an author's surname, nothing else beside the title; anything unclear is skipped), hands the best release to the
   client, follows it, copies the finished files into ingestion and clears "wanted" once the copy is placed. A failed
   download blocklists its release and the library searches again; a client that is down only waits.
+- **A series bundle.** After "Get all" on a series (or any time the whole series is wanted in a format), a release
+  that names the series, an author of it and says it is several books ("The Expanse series", "Complete Series",
+  "Books 1-9") is accepted for the books of that series and the release page says "accepted: this is the whole series
+  you want". It is grabbed once, not once per book. On import each file goes to the book the library knows; a file in
+  it that is none of them waits in review ("came in a bundle of ... but is none of the books the library knows")
+  instead of becoming a new book. A bundle of another series, a release that is one book of this series, and a bundle
+  when only one book is wanted are still skipped.
 - **A want list.** Wanted > Want lists > Make a list (or Add > "paste a want list"): paste one book to a line, in any of
   the forms `Title - Author`, `Author - Title`, `Title by Author`, an ISBN, an ASIN or an Audible address, or choose a
   CSV and say which column is which. The page says how far the library has got matching (a few lines every half
