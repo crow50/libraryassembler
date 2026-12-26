@@ -321,7 +321,8 @@ def search(session: Session, acting: Acting, text: str, *, refresh: bool = False
         found = metadata.find(session, acting, asin=value, refresh=refresh, now=now)
     else:
         found = metadata.find_works(session, acting, value, refresh=refresh, now=now)
-    records = [record for record in found.records if record.title.strip()]
+    # A work with no author can never be matched to a release (the name rule checks an author's surname): leave it out.
+    records = [record for record in found.records if record.title.strip() and (record.authors or record.asin)]
     notes: list[str] = []
     singles: list[Record] = []
     collections: list[Record] = []
