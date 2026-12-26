@@ -82,8 +82,8 @@ class QbitServer:
     """qBittorrent's WebUI: logs in with the right password, then answers GETs and form posts from fixtures."""
 
     def __init__(self, *, password=PASSWORD, banned=False, torrents="qbit_torrents.json",
-                 categories="qbit_categories.json", add_answer=b"Ok."):
-        self.password, self.banned = password, banned
+                 categories="qbit_categories.json", add_answer=b"Ok.", v5=False):
+        self.password, self.banned, self.v5 = password, banned, v5
         self.torrents, self.categories, self.add_answer = torrents, categories, add_answer
         self.requests, self.logins, self._valid = [], 0, set()
 
@@ -98,9 +98,10 @@ class QbitServer:
                 return Response(403, b"Your IP address has been banned after too many failed authentication attempts.")
             if form.get("password") != self.password:
                 return Response(200, b"Fails.")
-            sid = f"SID=session{self.logins}"
+            sid = f"{'QBT_SID_8081' if self.v5 else 'SID'}=session{self.logins}"
             self._valid.add(sid)
-            return Response(200, b"Ok.", {"Set-Cookie": f"{sid}; HttpOnly; SameSite=Strict; path=/"})
+            cookie = {"Set-Cookie": f"{sid}; HttpOnly; SameSite=Lax; path=/"}
+            return Response(204, b"", cookie) if self.v5 else Response(200, b"Ok.", cookie)
         if headers.get("Cookie") not in self._valid:
             return Response(403, b"Forbidden")
         if path == "/app/version":
@@ -227,6 +228,17 @@ def test_qbittorrent_states_become_the_libraries_and_a_seeding_torrent_is_downlo
         assert getattr(status, name) == value, name
 
 
+def test_qbittorrent_5_answers_a_login_with_204_and_a_differently_named_cookie(session):
+    """Recorded from qBittorrent 5.3.2 (the real client, 26 Dec): 204 with no body, the cookie QBT_SID_<port>."""
+    server = QbitServer(v5=True)
+
+    status = Qbittorrent(qbit(session), server).status("la-t1")
+
+    assert status.state == "downloading" and server.logins == 1
+    assert [request[2].get("Cookie") for request in server.requests if request[1] == "/torrents/info"] == [
+        "QBT_SID_8081=session1"]
+
+
 def test_a_login_the_client_refuses_or_a_ban_is_a_setup_problem_that_says_so(session):
     with pytest.raises(ClientError, match="refused the user name or password") as wrong:
         Qbittorrent(qbit(session), QbitServer(password="something else")).add("magnet:?x", title="T", token="1")
@@ -332,6 +344,16 @@ def test_the_test_of_a_sabnzbd_passes_when_the_completed_folder_is_reachable_thr
 
     assert result.ok is True
     assert any("Made the category “libraryassembler” in SABnzbd" in note for note in result.warnings)
+
+
+def test_a_relative_completed_folder_is_a_note_not_a_failure(session):
+    """SABnzbd 5.2 (the real client) reports ``Downloads/complete``: relative to its own folder, so unknowable here."""
+    client = sab(session)
+    server = SabServer(get_config=Response(200, b'{"config": {"misc": {"complete_dir": "Downloads/complete"}}}'))
+
+    result = clients.test_client(session, client, transport=server)
+
+    assert result.ok is True and any("relative to its own folder" in note for note in result.warnings)
 
 
 def test_a_completed_folder_that_cannot_be_reached_fails_the_test_and_names_the_path(session, tmp_path):
