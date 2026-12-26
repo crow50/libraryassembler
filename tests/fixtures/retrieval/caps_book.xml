@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="1.0" title="Example Usenet Indexer" strapline="invented for the tests" email="nobody@example.invalid" url="https://indexer.example/"/>
+  <limits max="100" default="50"/>
+  <registration available="no" open="no"/>
+  <searching>
+    <search available="yes" supportedParams="q"/>
+    <audio-search available="yes" supportedParams="q,artist,album"/>
+    <book-search available="yes" supportedParams="q,title,author"/>
+  </searching>
+  <categories>
+    <category id="3000" name="Audio">
+      <subcat id="3030" name="Audio/Audiobook"/>
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7020" name="Books/EBook"/>
+      <subcat id="7030" name="Books/Comics"/>
+    </category>
+  </categories>
+</caps>

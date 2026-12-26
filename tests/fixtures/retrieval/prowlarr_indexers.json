@@ -1,0 +1,7 @@
+[
+  {"id": 1, "name": "Example Usenet", "protocol": "usenet", "enable": true, "priority": 25, "implementation": "Newznab",
+   "capabilities": {"limitsMax": 100, "limitsDefault": 50, "categories": [{"id": 7000, "name": "Books", "subCategories": [{"id": 7020, "name": "Books/EBook"}]}]}},
+  {"id": 2, "name": "Example Tracker", "protocol": "torrent", "enable": true, "priority": 10, "implementation": "Cardigann"},
+  {"id": 3, "name": "Switched off in Prowlarr", "protocol": "torrent", "enable": false, "priority": 25},
+  {"id": 4, "name": "Odd protocol", "protocol": "carrier-pigeon", "enable": true, "priority": 25}
+]

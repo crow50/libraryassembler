@@ -20,6 +20,7 @@ from flask import Flask
 from .database import session_scope
 from .ingestion import dropfolder, identify, leftovers, recovery, recycle
 from .provenance.vocabulary import Through
+from .retrieval import indexers
 from .settings import service as settings
 from .truth import nightly
 
@@ -31,7 +32,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
          wall: datetime | None = None) -> dict[str, int]:
     """One round of work. Returns what it did, for the log and for tests. ``wall`` is the date and time, for the
     nightly job; ``now`` is the monotonic clock the drop folder settles by."""
-    done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0, "recycled_purged": 0, "truth": 0}
+    done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0, "recycled_purged": 0, "truth": 0, "prowlarr": 0}
     clock = time.monotonic() if now is None else now
     acting = identify.library_acting(Through.BACKGROUND)
     with app.app_context():
@@ -54,6 +55,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
             done["purged"] = leftovers.purge(session)
             done["recycled_purged"] = recycle.purge(session, acting)
         done["truth"] = _discover(app, wall or datetime.now(timezone.utc))
+        done["prowlarr"] = _read_prowlarr(app, wall or datetime.now(timezone.utc))
     return done
 
 
@@ -76,6 +78,27 @@ def _discover(app: Flask, wall: datetime) -> int:
     except Exception:  # noqa: BLE001 - a failed run must not stop the rest of the worker's work
         app.logger.exception("The nightly truth discovery run failed; it will be tried again in an hour")
         app.extensions["truth_retry_after"] = wall + RETRY_AFTER
+        return 0
+
+
+def _read_prowlarr(app: Flask, wall: datetime) -> int:
+    """Read Prowlarr's list of indexers once a day (spec 4.6). A read that failed is tried again in an hour."""
+    retry = app.extensions.get("prowlarr_retry_after")
+    if retry is not None and wall < retry:
+        return 0
+    try:
+        with session_scope(app) as session:
+            if not indexers.refresh_due(session, wall):
+                return 0
+            done = indexers.read_prowlarr(session, now=wall)
+        if done.error:
+            app.logger.warning("Prowlarr could not be read: %s", done.error)
+            app.extensions["prowlarr_retry_after"] = wall + indexers.RETRY_AFTER
+            return 0
+        return 1
+    except Exception:  # noqa: BLE001 - a failed read must not stop the rest of the worker's work
+        app.logger.exception("Reading Prowlarr failed; it will be tried again in an hour")
+        app.extensions["prowlarr_retry_after"] = wall + indexers.RETRY_AFTER
         return 0
 
 

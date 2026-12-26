@@ -27,6 +27,7 @@ class ActivityKind(StrEnum):
     SERIES_LINKED = "series_linked"  # a media put in a series, which was found or made for it
     IDENTIFIER_ADDED = "identifier_added"  # an ISBN, ASIN or provider id attached to a media
     TRUTH_DISCOVERY_RUN = "truth_discovery_run"  # the nightly job (ADR 0008)
+    PROWLARR_READ = "prowlarr_read"  # the library read Prowlarr's list of indexers (daily, or an admin's request)
     VALUE_CHOSEN = "value_chosen"  # truth discovery chose one field's value for one media, credited to the library
     RELEASE_SEEN = "release_seen"
     RELEASE_REJECTED = "release_rejected"
