@@ -1,0 +1,4 @@
+{"history": {"slots": [
+  {"nzo_id": "SABnzbd_nzo_done01", "name": "The.Way.of.Kings.INVENTED", "status": "Completed", "category": "libraryassembler", "storage": "/downloads/complete/The.Way.of.Kings.INVENTED", "bytes": 2411724, "fail_message": ""},
+  {"nzo_id": "SABnzbd_nzo_fail01", "name": "Broken.INVENTED", "status": "Failed", "category": "libraryassembler", "storage": "", "bytes": 100, "fail_message": "Aborted, cannot be completed - https://sabnzbd.org/not-complete"},
+  {"nzo_id": "SABnzbd_nzo_extr01", "name": "Busy.INVENTED", "status": "Extracting", "category": "libraryassembler", "storage": "", "bytes": 100, "fail_message": ""}]}}
