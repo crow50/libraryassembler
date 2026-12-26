@@ -7,6 +7,7 @@ from spectree import Response
 from .. import health, version
 from ..api import me
 from ..api import arrivals as arrivals_api
+from ..api import finding as finding_api
 from ..api import history as history_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
@@ -24,7 +25,7 @@ from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntr
                            MediaPage, MediaPatch, MergeIn, MeResponse, PageParams, ProblemDetails, RecycledOut,
                            RecycledPage,
                            RefreshIn, RefreshOut, RemoveQuery, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage,
-                           TrustList, TruthRunOut)
+                           TrustList, TruthRunOut, WorksSearch, WorksSearchOut)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -150,6 +151,18 @@ def get_series(series_id: int):
 def look_up(query: LookupQuery):
     """Ask the metadata services about an ISBN, or a title and authors. Answers are cached for 90 days."""
     return lookup_api.lookup(get_session(), web.acting(), query)
+
+
+@bp.get("/works")
+@spec.validate(query=WorksSearch, resp=Response(HTTP_200=WorksSearchOut, HTTP_400=ProblemDetails,
+                                                HTTP_401=ProblemDetails, HTTP_409=ProblemDetails,
+                                                HTTP_503=ProblemDetails),
+               tags=["metadata"], force_resp_serialize=True, operation_id="searchWorks")
+def search_works(query: WorksSearch):
+    """The Add page's search: a title, an author, a series, an ISBN or an ASIN. Works in a series come grouped under
+    it in reading order, then works with no series, then collections; each says what the library has of it as an
+    ebook and as an audiobook. Answers are cached."""
+    return finding_api.search(get_session(), web.acting(), query.q, query.refresh)
 
 
 @bp.post("/media/<int:media_id>/refresh")

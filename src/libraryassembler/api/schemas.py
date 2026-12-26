@@ -556,3 +556,49 @@ class RematchIn(BaseModel):
 
 class EntryQuery(PageParams):
     bucket: str | None = Field(default=None, description="Only entries in this bucket")
+
+
+class FormatStateOut(BaseModel):
+    state: str = Field(description="absent, idle, held, searching, downloading, waiting, attention or ingesting")
+    label: str
+    media_id: int | None = Field(description="The media in the library for this format, if there is one")
+    detail: str | None = Field(description="Why it waits or needs attention, or when the next search is")
+
+
+class WorkOut(BaseModel):
+    work: str | None = Field(description="The provider's work, such as openlibrary:OL27448W; null for an audiobook "
+                             "found by its ASIN")
+    title: str
+    authors: list[str]
+    year: int | None
+    isbn: str | None = Field(description="The one ISBN the work carries (the lowest ISBN-13); none for an audiobook")
+    asin: str | None
+    series: str | None
+    position: float | None
+    formats: list[str] = Field(description="What it can be got as: book, audiobook")
+    ebook: FormatStateOut
+    audiobook: FormatStateOut
+
+
+class SeriesGroupOut(BaseModel):
+    series_key: str = Field(description="The provider's key for the series, such as OL334747L")
+    name: str
+    authors: list[str]
+    whole: bool = Field(description="False when the provider's list of the whole series could not be had")
+    found: list[str] = Field(description="The works the search itself found, among the series' works")
+    works: list[WorkOut] = Field(description="The series in reading order")
+
+
+class WorksSearchOut(BaseModel):
+    query: str
+    typed: str = Field(description="text, isbn or asin: what the search was read as")
+    from_cache: bool
+    series: list[SeriesGroupOut]
+    works: list[WorkOut] = Field(description="Works that are in no series, best match first")
+    collections: list[WorkOut] = Field(description="Boxed sets, omnibuses and lists of titles, kept apart")
+    notes: list[str]
+
+
+class WorksSearch(BaseModel):
+    q: str = Field(description="A title, an author, a series, an ISBN or an ASIN")
+    refresh: bool = Field(default=False, description="Ask the service again instead of using the cached answer")
