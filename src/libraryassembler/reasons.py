@@ -491,6 +491,20 @@ _REASONS = [
             "There is no want list {list_id}."),
     _reason("want_entry_unreadable", {OUT.MEDIA}, [Detail("problem")],
             "This line {problem}."),
+    _reason("want_entry_providers_down", {OUT.MEDIA}, [],
+            "No metadata service answered, so this could not be checked. The library tries again by itself."),
+    _reason("want_entry_audiobook_needs_asin", {OUT.MEDIA}, [],
+            "An audiobook cannot be found by its title until Hardcover is set up. Paste its ASIN or its Audible "
+            "address, or use Add anyway."),
+    _reason("want_entry_isbn_on_audiobook", {OUT.MEDIA}, [],
+            "An ISBN names the ebook, not the audiobook, so it cannot identify an audiobook. Paste its ASIN or its "
+            "Audible address, or use Add anyway."),
+    _reason("want_entry_asin_on_book", {OUT.MEDIA}, [],
+            "An ASIN names an audiobook, so it cannot identify a book on a list of books. Paste an ISBN, or make a "
+            "list of audiobooks."),
+    _reason("want_entry_library_several", {OUT.MEDIA}, [Detail("title")],
+            "More than one media in the library is exactly “{title}” by these authors, so the library cannot tell "
+            "which one is meant."),
     # Merging two media (4.10, #190).
     _reason("merge_admin_only", {OUT.MEDIA}, [Detail("action")],
             "{action} is for an admin."),

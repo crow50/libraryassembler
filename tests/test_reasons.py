@@ -143,6 +143,8 @@ EXPECTED = {
                     "recycle_file_missing", "recycle_not_found", "recycle_not_restorable", "restore_place_taken",
                     "restore_file_changed", "wantlist_empty", "wantlist_too_big", "wantlist_csv_unreadable",
                     "wantlist_csv_mapping", "wantlist_not_found", "want_entry_unreadable",
+                    "want_entry_providers_down", "want_entry_audiobook_needs_asin", "want_entry_isbn_on_audiobook",
+                    "want_entry_asin_on_book", "want_entry_library_several",
                     "release_not_found", "grab_already_in_progress", "grab_not_found",
                     "grab_not_cancellable", "blocklist_entry_not_found", "blocklist_entry_removed", "merge_admin_only",
                     "merge_same_media", "merge_kind_differs",
