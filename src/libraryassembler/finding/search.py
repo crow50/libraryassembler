@@ -307,6 +307,19 @@ def series_group(session: Session, acting: Acting, key: str, *, refresh: bool = 
                  hits=[_hit(session, record) for record in whole], found=frozenset())
 
 
+_FILLER = frozenset({"a", "an", "the", "of", "and", "by", "in", "to", "on"})
+
+
+def relevant(records: Sequence[Record], text: str) -> list[Record]:
+    """The results that carry one of the typed words in their title, series or authors. Open Library's text search
+    pads its answer with books that only mention a word somewhere ("Peril at End House" for "dune"); those are left out.
+    If that would leave nothing (a misspelling, a word in another language), the results are returned as they are."""
+    typed = {word for word in key_of(text).split() if word not in _FILLER} or set(key_of(text).split())
+    kept = [record for record in records
+            if typed & set(key_of(" ".join([record.title, record.series or "", *record.authors])).split())]
+    return kept or list(records)
+
+
 def search(session: Session, acting: Acting, text: str, *, refresh: bool = False,
            now: datetime | None = None) -> Found:
     """Answer the box. Refuses (``lookup_empty``, ``identifier_invalid``, ``metadata_providers_off``) and raises
@@ -323,6 +336,8 @@ def search(session: Session, acting: Acting, text: str, *, refresh: bool = False
         found = metadata.find_works(session, acting, value, refresh=refresh, now=now)
     # A work with no author can never be matched to a release (the name rule checks an author's surname): leave it out.
     records = [record for record in found.records if record.title.strip() and (record.authors or record.asin)]
+    if typed is Typed.TEXT:
+        records = relevant(records, value)
     notes: list[str] = []
     singles: list[Record] = []
     collections: list[Record] = []

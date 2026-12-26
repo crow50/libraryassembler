@@ -41,7 +41,7 @@ def test_results_group_a_series_in_order_with_the_state_of_each_format_and_colle
     app, sam, session, world = desk
     page = text(sam.get("/add?q=lantern"))
 
-    assert page.index("The Lantern Wars") < page.index("Standalone Tale")
+    assert page.index("The Lantern Wars") < page.index("Lantern Standalone")
     order = [page.index(f"{n}. Lantern") for n in ("1", "2", "3")]
     assert order == sorted(order)
     assert "3 books" in page and "Ebook: not in the library" in page and "Audiobook: not in the library" in page

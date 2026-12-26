@@ -30,7 +30,7 @@ def work(title, place=None, work_id="OL1W", authors=(ADA,), isbns=("978076532635
 HILL = work("Lantern Hill", 1, "OL1W", isbns=("9780765326355", "9780575099036"))
 RISE = work("Lantern Rise", 2, "OL2W", isbns=("9780765350374",))
 FALL = work("Lantern Fall", 3, "OL3W", isbns=("9780765343635",))
-ALONE = work("Standalone Tale", None, "OL9W", isbns=("9780316769488",))
+ALONE = work("Lantern Standalone", None, "OL9W", isbns=("9780316769488",))
 BOXED = work("The Lantern Wars Boxed Set: Hill, Rise, Fall", None, "OL8W", isbns=("9780316769174",))
 COMMAS = work("Lantern Hill, Lantern Rise, Lantern Fall", None, "OL7W", isbns=("9780316769175",))
 # Open Library has untagged duplicates of a book that is in a series:
@@ -104,7 +104,7 @@ def test_a_series_is_listed_whole_in_reading_order_with_the_rest_after_and_colle
     assert (group.name, group.key, group.authors, group.whole) == ("The Lantern Wars", KEY, [ADA], True)
     assert titles(group.hits) == ["Lantern Hill", "Lantern Rise", "Lantern Fall"]
     assert group.found == {"openlibrary:OL1W"}
-    assert titles(found.works) == ["Standalone Tale"]  # the untagged duplicate of Hill is not a second book
+    assert titles(found.works) == ["Lantern Standalone"]  # the untagged duplicate of Hill is not a second book
     assert titles(found.collections) == ["The Lantern Wars Boxed Set: Hill, Rise, Fall",
                                          "Lantern Hill, Lantern Rise, Lantern Fall"]
     assert [call[0] for call in world.asked] == ["works", "series"] and found.notes == []
@@ -137,14 +137,14 @@ def test_the_series_hits_the_list_lacks_are_added_and_a_list_that_cannot_be_had_
 
 def test_with_no_series_data_the_results_are_a_flat_list_and_say_why(desk, world):
     session, _ = desk
-    world.found = [work("Standalone Tale", None, "OL9W"), work("Another Tale", None, "OL10W", isbns=())]
+    world.found = [work("Lantern Standalone", None, "OL9W"), work("Another Tale", None, "OL10W", isbns=())]
     del World.series_works  # no provider that lists series
     try:
-        found = finding.search(session, SAM, "tale")
+        found = finding.search(session, SAM, "lantern tale")
     finally:
         World.series_works = lambda self, key: self.series
 
-    assert found.groups == [] and titles(found.works) == ["Standalone Tale", "Another Tale"]
+    assert found.groups == [] and titles(found.works) == ["Lantern Standalone", "Another Tale"]
     assert "not grouped" in found.notes[0]
 
 
@@ -152,9 +152,24 @@ def test_a_result_with_no_author_is_left_out_because_no_release_could_be_matched
     session, _ = desk
     world.found = [work("Nameless Tale", None, "OL30W", authors=(), isbns=()), ALONE]
 
-    found = finding.search(session, SAM, "tale")
+    found = finding.search(session, SAM, "lantern tale")
 
-    assert titles(found.works) == ["Standalone Tale"]
+    assert titles(found.works) == ["Lantern Standalone"]
+
+
+def test_a_result_that_only_mentions_the_typed_word_somewhere_is_left_out(desk, world):
+    session, _ = desk
+    padding = work("Peril at End House", None, "OL40W", authors=("Agatha Christie",), isbns=())
+    world.found = [HILL, ALONE, padding]
+
+    found = finding.search(session, SAM, "hill")  # a word of one title
+    assert [group.name for group in found.groups] == ["The Lantern Wars"] and found.works == []
+
+    by_author = finding.search(session, SAM, "ada quill")  # the author is a typed word too
+    assert titles(by_author.works) == ["Lantern Standalone"] and by_author.groups
+
+    misspelt = finding.search(session, SAM, "lanturn")  # nothing matches: the results are shown as they are
+    assert titles(misspelt.works) == ["Lantern Standalone", "Peril at End House"]
 
 
 def test_two_works_with_one_title_by_different_authors_are_two_rows(desk, world):
