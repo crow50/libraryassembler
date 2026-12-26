@@ -42,6 +42,14 @@ to say what you found. Updated 25 December 2026.
   an author's surname, nothing else beside the title; anything unclear is skipped), hands the best release to the
   client, follows it, copies the finished files into ingestion and clears "wanted" once the copy is placed. A failed
   download blocklists its release and the library searches again; a client that is down only waits.
+- **A want list.** Wanted > Want lists > Make a list (or Add > "paste a want list"): paste one book to a line, in any of
+  the forms `Title - Author`, `Author - Title`, `Title by Author`, an ISBN, an ASIN or an Audible address, or choose a
+  CSV and say which column is which. The page says how far the library has got matching (a few lines every half
+  minute) and sorts the lines into Matched, Already held, Already wanted, Ambiguous (choose the one you mean), Unmatched
+  (it shows near ones as suggestions, never as a match), Unverifiable (an audiobook by title needs Hardcover; paste its
+  ASIN) and Unparseable (kept with why). Nothing is wanted until you press **Confirm**; then the Matched ones are
+  wanted five at a time, in order. For the rest: "This one", "Add anyway", correct the line and "Match again", or
+  "Leave it out". A held book is never wanted again.
 - **Choose a release yourself.** On a media or on Wanted, "Choose a release" lists everything the indexers offered, the
   accepted ones first and each rejected one with its reason. Grab an accepted one, or tick "Choose it anyway" to
   override the rules (the choice is recorded as yours). "Block" keeps a release from being picked again; the Blocklist

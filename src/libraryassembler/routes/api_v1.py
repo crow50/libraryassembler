@@ -14,7 +14,10 @@ from ..api import recycle as recycle_api
 from ..api import retrieval as retrieval_api
 from ..api import series as series_api
 from ..api import truth as truth_api
-from ..api.schemas import (BlocklistPage, BlockedOut, ConnectionsOut, GrabIn, GrabOut, GrabPage, RequestIn,
+from ..api import wantlists as wantlists_api
+from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntryOut, WantEntryPage, WantListIn,
+                           WantListOut, WantListPage,
+                           BlocklistPage, BlockedOut, ConnectionsOut, GrabIn, GrabOut, GrabPage, RequestIn,
                            RequestOut, SearchOut, WantedOut, WantedPage, ArrivalOut, ArrivalPage, AuthorOut,
                            AuthorQuery, HealthResponse, HistoryPage,
                            HistoryQuery, ItemOut, LookupOut, LookupQuery, MediaIn, MediaListQuery, MediaOut,
@@ -389,6 +392,99 @@ def get_connections_health():
     """Every indexer, download client, Prowlarr and metadata provider with its state and the reason it is not well.
     No key or password is ever in it."""
     return retrieval_api.connections_health(get_session())
+
+
+# --- want lists (slice 9) ------------------------------------------------------------------------------------
+
+_LIST = dict(HTTP_401=ProblemDetails, HTTP_403=ProblemDetails, HTTP_404=ProblemDetails, HTTP_409=ProblemDetails)
+
+
+@bp.post("/wantlists")
+@spec.validate(json=WantListIn, resp=Response(HTTP_202=WantListOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                              HTTP_403=ProblemDetails), tags=["wantlists"],
+               force_resp_serialize=True, operation_id="createWantList")
+def create_want_list(json: WantListIn):
+    """Make a want list from pasted lines (`text`) or a CSV (`csv`, with `roles` for its columns; guessed from the
+    headers when left out). Answers accepted: the library reads and matches it a few entries a round, so poll
+    `GET /wantlists/{id}` (`looked_at` of `total`, `state` goes from matching to review). Nothing is wanted until
+    `confirm`. Needs a read-write key."""
+    return wantlists_api.create(get_session(), web.acting(), json), 202
+
+
+@bp.get("/wantlists")
+@spec.validate(query=PageParams, resp=Response(HTTP_200=WantListPage, HTTP_400=ProblemDetails,
+                                               HTTP_401=ProblemDetails), tags=["wantlists"],
+               force_resp_serialize=True, operation_id="listWantLists")
+def list_want_lists(query: PageParams):
+    """Every want list, newest first, with its bucket counts and how far it has got."""
+    return wantlists_api.listing(get_session(), query)
+
+
+@bp.get("/wantlists/<int:list_id>")
+@spec.validate(resp=Response(HTTP_200=WantListOut, HTTP_401=ProblemDetails, HTTP_404=ProblemDetails),
+               tags=["wantlists"], force_resp_serialize=True, operation_id="getWantList")
+def get_want_list(list_id: int):
+    """One want list with its counts: `pending` is what has not been looked at yet."""
+    return wantlists_api.one(get_session(), list_id)
+
+
+@bp.get("/wantlists/<int:list_id>/entries")
+@spec.validate(query=EntryQuery, resp=Response(HTTP_200=WantEntryPage, HTTP_400=ProblemDetails,
+                                               HTTP_401=ProblemDetails, HTTP_404=ProblemDetails),
+               tags=["wantlists"], force_resp_serialize=True, operation_id="listWantListEntries")
+def list_want_entries(list_id: int, query: EntryQuery):
+    """A list's entries in list order, optionally only one bucket (matched, held, wanted, ambiguous, unmatched,
+    unverifiable, unparseable, pending), each with what was read, what was found and why."""
+    return wantlists_api.entries(get_session(), list_id, query)
+
+
+@bp.post("/wantlists/<int:list_id>/confirm")
+@spec.validate(resp=Response(HTTP_200=ConfirmOut, **_LIST), tags=["wantlists"], force_resp_serialize=True,
+               operation_id="confirmWantList")
+def confirm_want_list(list_id: int):
+    """Confirm (a read-write key): the entries that are matched now are queued and wanted a few at a time, in list
+    order. Refused while entries are still being matched (`wantlist_still_matching`) or none is matched."""
+    return wantlists_api.confirm(get_session(), web.acting(), list_id)
+
+
+@bp.post("/wantlists/<int:list_id>/discard")
+@spec.validate(resp=Response(HTTP_200=WantListOut, **_LIST), tags=["wantlists"], force_resp_serialize=True,
+               operation_id="discardWantList")
+def discard_want_list(list_id: int):
+    """Throw the whole list away (a read-write key). What was already wanted stays wanted."""
+    return wantlists_api.discard_list(get_session(), web.acting(), list_id)
+
+
+@bp.post("/wantlists/<int:list_id>/entries/<int:entry_id>/choose")
+@spec.validate(json=ChooseIn, resp=Response(HTTP_200=WantEntryOut, HTTP_400=ProblemDetails, **_LIST),
+               tags=["wantlists"], force_resp_serialize=True, operation_id="chooseWantEntry")
+def choose_want_entry(list_id: int, entry_id: int, json: ChooseIn):
+    """Take one of an ambiguous or unmatched entry's candidates (a read-write key); it joins the next confirm."""
+    return wantlists_api.choose(get_session(), web.acting(), list_id, entry_id, json.index)
+
+
+@bp.post("/wantlists/<int:list_id>/entries/<int:entry_id>/add-anyway")
+@spec.validate(resp=Response(HTTP_200=WantEntryOut, HTTP_400=ProblemDetails, **_LIST), tags=["wantlists"],
+               force_resp_serialize=True, operation_id="addWantEntryAnyway")
+def add_want_entry_anyway(list_id: int, entry_id: int):
+    """Make an unverified media from the entry and want it now (a read-write key). It always works."""
+    return wantlists_api.add_anyway(get_session(), web.acting(), list_id, entry_id)
+
+
+@bp.post("/wantlists/<int:list_id>/entries/<int:entry_id>/discard")
+@spec.validate(resp=Response(HTTP_200=WantEntryOut, **_LIST), tags=["wantlists"], force_resp_serialize=True,
+               operation_id="discardWantEntry")
+def discard_want_entry(list_id: int, entry_id: int):
+    """Leave one entry out (a read-write key)."""
+    return wantlists_api.discard(get_session(), web.acting(), list_id, entry_id)
+
+
+@bp.post("/wantlists/<int:list_id>/entries/<int:entry_id>/rematch")
+@spec.validate(json=RematchIn, resp=Response(HTTP_200=WantEntryOut, **_LIST), tags=["wantlists"],
+               force_resp_serialize=True, operation_id="rematchWantEntry")
+def rematch_want_entry(list_id: int, entry_id: int, json: RematchIn):
+    """Read an entry again from a corrected line and match it again (a read-write key)."""
+    return wantlists_api.rematch(get_session(), web.acting(), list_id, entry_id, json.text)
 
 
 __all__ = ["bp"]

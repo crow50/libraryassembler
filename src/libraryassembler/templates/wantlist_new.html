@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Make a want list{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/wantlists">← Want lists</a></p>
+<h1>Make a want list</h1>
+<p>Paste one book to a line, or choose a CSV file. A line can be <code>Title - Author</code>, <code>Author - Title</code>,
+<code>Title by Author</code>, an ISBN or ASIN on its own, or an Audible, Amazon or Open Library address with one in it.
+Lines the library cannot read are kept and shown, never dropped. Nothing is added or wanted until you confirm.</p>
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="{{ request.script_root }}/wantlists/new" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset>
+    <legend>Kind (one to a list)</legend>
+    {% for kind in kinds %}<label><input type="radio" name="kind" value="{{ kind.value }}"{% if values.get('kind', 'book') == kind.value %} checked{% endif %}> {{ kind.label }}</label> {% endfor %}
+    <small>An audiobook is found by its ASIN or Audible address; by title it waits for Hardcover.</small>
+  </fieldset>
+  <p><label for="name">Name (optional)</label><input id="name" name="name" maxlength="200" value="{{ values.get('name', '') }}"></p>
+  <p><label for="text">Paste the list</label><textarea id="text" name="text" rows="10">{{ values.get('text', '') }}</textarea></p>
+  <p><label for="file">or a CSV file</label><input id="file" name="file" type="file" accept=".csv,text/csv,.tsv,.txt"><small>You choose which column is which on the next page.</small></p>
+  <p><button type="submit">Read it</button></p>
+</form>
+{% endblock %}
