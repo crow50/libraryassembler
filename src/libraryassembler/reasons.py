@@ -463,6 +463,13 @@ _REASONS = [
             "Prowlarr."),
     _reason("client_in_use", {OUT.ACCOUNT}, [Detail("name"), Detail("grabs", kind=L)],
             "“{name}” is still downloading {grabs}, so it cannot be removed yet."),
+    _reason("connection_has_history", {OUT.ACCOUNT}, [Detail("name")],
+            "“{name}” has releases and blocks that name it, which are kept, so it is not deleted. Switch it off "
+            "instead."),
+    _reason("blocklist_entry_not_found", {OUT.MEDIA}, [Detail("entry_id", N)],
+            "There is no blocklist entry {entry_id}."),
+    _reason("blocklist_entry_removed", {OUT.MEDIA}, [Detail("release_name")],
+            "“{release_name}” is not on the blocklist any more."),
     # Merging two media (4.10, #190).
     _reason("merge_admin_only", {OUT.MEDIA}, [Detail("action")],
             "{action} is for an admin."),

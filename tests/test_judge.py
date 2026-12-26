@@ -1,0 +1,311 @@
+"""Judging, choosing and blocklisting releases (#202, spec 4.6, section 7).
+
+The names are invented to follow the patterns real ones do; none is a name the household has searched for. The rule
+under test is the conservative one the spec asks for until the household's own sample exists: title as a whole run of
+words plus an author's surname, nothing beside the title that could make it another book, ambiguous names skipped.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from libraryassembler.database import get_session_factory
+from libraryassembler.library.kinds import MediaKind
+from libraryassembler.members import Acting, Role
+from libraryassembler.provenance import Entity
+from libraryassembler.provenance.recording import Actor
+from libraryassembler.provenance.vocabulary import Through
+from libraryassembler.refusal import Refusal
+from libraryassembler.retrieval import connections, judge
+from libraryassembler.retrieval.indexers import Candidate
+from libraryassembler.retrieval.models import Release
+from sqlalchemy import select
+
+ADMIN = Acting(Actor.member(1, "Ana"), Role.ADMIN, Through.WEB, 1)
+NOW = datetime(2026, 12, 25, 12, 0, tzinfo=timezone.utc)
+BOOK_FORMATS = ["epub", "azw3", "mobi", "pdf"]
+AUDIO_FORMATS = ["m4b", "mp3"]
+
+
+def candidate(title, *, size=2_000_000, categories=(7020,), password=0, seeders=None, guid=None, protocol="usenet"):
+    return Candidate(title=title, guid=guid or title, link="https://i.example/get/" + (guid or "x"), size=size,
+                     categories=tuple(categories), published=None, protocol=protocol, seeders=seeders,
+                     password=password)
+
+
+def verdict(name, title="The Way of Kings", authors=("Brandon Sanderson",), **extra):
+    kind = extra.pop("kind", MediaKind.BOOK)
+    formats = AUDIO_FORMATS if kind is MediaKind.AUDIOBOOK else BOOK_FORMATS
+    found = judge.judge(candidate(name, **extra), kind=kind, title=title, authors=authors, formats=formats)
+    return found.code if found else None
+
+
+# --- the name -------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", [
+    "Sanderson.Brandon.-.The.Way.of.Kings.(2010).EPUB-INVENTED",
+    "Brandon Sanderson - The Way of Kings [epub]",
+    "The Way of Kings by Brandon Sanderson (2010) [EPUB]",
+    "brandon_sanderson-the_way_of_kings-retail-ebook",
+    "Way of Kings - Sanderson, Brandon - 2010 - mobi",
+])
+def test_a_name_with_the_title_and_the_authors_surname_and_nothing_else_is_accepted(name):
+    assert verdict(name) is None
+
+
+@pytest.mark.parametrize("name, code", [
+    ("Brandon Sanderson - Words of Radiance [epub]", "release_name_mismatch"),
+    ("The Way of Kings [epub]", "release_name_ambiguous"),  # no author: cannot tell
+    ("Brandon Sanderson - The Way of Kings Prelude [epub]", "release_name_ambiguous"),
+    ("Brandon Sanderson - Before The Way of Kings [epub]", "release_name_ambiguous"),
+    ("Stormlight 1 - The Way of Kings - Brandon Sanderson [epub]", "release_name_ambiguous"),
+    ("Some Other Author - The Way of Kings [epub]", "release_name_ambiguous"),
+    ("Brandon Sanderson [epub]", "release_name_mismatch"),
+    ("Brandon Sanderson - Way Kings [epub]", "release_name_mismatch"),
+])
+def test_a_name_that_is_not_clearly_this_book_is_skipped_never_guessed(name, code):
+    assert verdict(name) == code
+
+
+def test_a_short_title_is_not_the_longer_title_that_contains_it():
+    for name in ("Frank Herbert - Dune Messiah [epub]", "Frank Herbert - Children of Dune [epub]",
+                 "Frank Herbert - Dune - Chronicles [epub]"):
+        assert verdict(name, title="Dune", authors=("Frank Herbert",)) == "release_name_ambiguous", name
+    assert verdict("Frank Herbert - Dune (1965) [epub]", title="Dune", authors=("Frank Herbert",)) is None
+
+
+def test_a_media_with_no_author_cannot_be_matched_with_confidence():
+    assert verdict("Brandon Sanderson - The Way of Kings [epub]", authors=()) == "release_name_ambiguous"
+
+
+def test_accents_case_and_a_leading_the_do_not_matter_but_every_title_word_must_be_there():
+    assert verdict("jose saramago - ensaio sobre a cegueira [epub]", title="Ensaio sobre a Cegueira",
+                   authors=("José Saramago",)) is None
+    assert verdict("saramago - ensaio cegueira [epub]", title="Ensaio sobre a Cegueira",
+                   authors=("José Saramago",)) == "release_name_mismatch"
+
+
+# --- the other rules ------------------------------------------------------------------------------------------------
+
+
+def test_the_other_rules_each_give_their_own_reason():
+    name = "Brandon Sanderson - The Way of Kings [epub]"
+    assert verdict(name, categories=(3030,)) == "release_wrong_kind"
+    assert verdict("Brandon Sanderson - The Way of Kings [m4b]", categories=()) == "release_wrong_kind"
+    assert verdict(name, password=2) == "release_password_protected"
+    assert verdict(name + " passworded protected password") == "release_password_protected"
+    assert verdict(name, size=500) == "release_size_implausible"
+    assert verdict(name, size=900 * 1024 ** 2) == "release_size_implausible"
+    assert verdict("Brandon Sanderson - The Way of Kings [djvu]") == "release_format_not_listed"
+    assert verdict(name, size=None) is None  # an indexer that does not say how big is not a rejection
+    assert verdict(name, categories=(7000, 7020)) is None
+
+
+def test_an_audiobook_is_judged_by_its_own_size_range_and_formats():
+    name = "Brandon Sanderson - The Way of Kings [m4b] unabridged"
+    assert verdict(name, kind=MediaKind.AUDIOBOOK, categories=(3030,), size=1_500_000_000) is None
+    assert verdict(name, kind=MediaKind.AUDIOBOOK, categories=(3030,), size=2_000_000) == "release_size_implausible"
+    assert verdict("Brandon Sanderson - The Way of Kings [flac]", kind=MediaKind.AUDIOBOOK, categories=(3030,),
+                   size=1_500_000_000) == "release_format_not_listed"
+    assert verdict("Brandon Sanderson - The Way of Kings [epub]", kind=MediaKind.AUDIOBOOK,
+                   categories=(7020,)) == "release_wrong_kind"
+
+
+def test_every_rejection_reads_as_a_sentence_with_its_details():
+    found = judge.judge(candidate("Brandon Sanderson - The Way of Kings [djvu]"), kind=MediaKind.BOOK,
+                        title="The Way of Kings", authors=["Brandon Sanderson"], formats=BOOK_FORMATS)
+
+    assert found.sentence == "The release is djvu, which is not on the ebook format list (epub, azw3, mobi, pdf)."
+
+
+# --- edition constraints --------------------------------------------------------------------------------------------
+
+
+def constrained(name, **constraints):
+    return judge.judge(candidate(name), kind=MediaKind.BOOK, title="The Way of Kings", authors=["Brandon Sanderson"],
+                       formats=BOOK_FORMATS, constraints=judge.Constraints(**constraints))
+
+
+def test_a_name_that_states_a_strong_field_in_conflict_is_rejected_and_one_that_agrees_meets_it():
+    base = "Brandon Sanderson - The Way of Kings [epub]"
+
+    assert constrained(base + " ISBN 9780765326355", isbn="9780765326355") is None
+    conflict = constrained(base + " ISBN 978-0-7653-2635-5", isbn="9780765365293")
+    assert conflict.code == "release_edition_not_met" and conflict.details["field"] == "ISBN"
+    assert constrained(base + " B003P2WO5E", asin="B003P2WO5E") is None
+    assert constrained(base + " B00AAAAAAA", asin="B003P2WO5E").details["field"] == "ASIN"
+    assert constrained(base + " narrated by Michael Kramer unabridged", narrator="Michael Kramer") is None
+    assert constrained(base + " narrated by Someone Else unabridged", narrator="Michael Kramer").details[
+        "field"] == "narrator"
+    assert constrained(base, isbn="9780765326355", narrator="Michael Kramer", year=2010, publisher="Tor") is None
+    assert constrained(base + " (2011)", year=2010) is None  # a weak field never rejects
+
+
+def test_a_release_that_meets_a_constraint_beats_one_that_says_nothing_even_in_a_worse_format(session_with_indexers):
+    session, usenet, torrents = session_with_indexers
+    wanted = judge.Constraints(isbn="9780765326355")
+    silent = candidate("Brandon Sanderson - The Way of Kings [epub]", guid="a")
+    meets = candidate("Brandon Sanderson - The Way of Kings [pdf] 9780765326355", guid="b")
+
+    ranked = judge.evaluate(session, [(usenet, [silent, meets])], kind=MediaKind.BOOK, title="The Way of Kings",
+                            authors=["Brandon Sanderson"], formats=BOOK_FORMATS, constraints=wanted)
+
+    assert [item.candidate.guid for item in ranked] == ["b", "a"] and ranked[0].meets_constraints
+
+
+# --- choosing ---------------------------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def session(ready_app):
+    session = get_session_factory(ready_app)()
+    yield session
+    session.rollback()
+    session.close()
+
+
+@pytest.fixture(autouse=True)
+def no_testers(monkeypatch):
+    monkeypatch.setattr(connections, "TESTERS", {})
+
+
+@pytest.fixture
+def session_with_indexers(session):
+    usenet = connections.add_indexer(session, ADMIN, name="Usenet", protocol="usenet", url="https://u.example/api",
+                                     priority=20)
+    torrents = connections.add_indexer(session, ADMIN, name="Torrents", protocol="torrent", url="https://t.example/api",
+                                       priority=10)
+    return session, usenet, torrents
+
+
+def pick(session, found, formats=BOOK_FORMATS):
+    ranked = judge.evaluate(session, found, kind=MediaKind.BOOK, title="The Way of Kings",
+                            authors=["Brandon Sanderson"], formats=formats)
+    return ranked
+
+
+def test_the_choice_is_the_highest_format_then_the_indexers_priority_then_seeders(session_with_indexers):
+    session, usenet, torrents = session_with_indexers
+    name = "Brandon Sanderson - The Way of Kings [{}]"
+    found = [(usenet, [candidate(name.format("pdf"), guid="u-pdf"), candidate(name.format("epub"), guid="u-epub"),
+                       candidate("Brandon Sanderson - The Way of Kings", guid="u-none")]),
+             (torrents, [candidate(name.format("epub"), guid="t-epub-3", seeders=3, protocol="torrent"),
+                         candidate(name.format("epub"), guid="t-epub-9", seeders=9, protocol="torrent"),
+                         candidate(name.format("azw3"), guid="t-azw3", seeders=50, protocol="torrent")])]
+
+    ranked = pick(session, found)
+
+    assert [item.candidate.guid for item in ranked] == ["t-epub-9", "t-epub-3", "u-epub", "t-azw3", "u-pdf", "u-none"]
+    assert judge.choose(ranked).candidate.guid == "t-epub-9"
+    # Same format and priority: more seeders wins.
+    same = [(torrents, [candidate(name.format("epub"), guid="few", seeders=1, protocol="torrent"),
+                        candidate(name.format("epub"), guid="many", seeders=40, protocol="torrent")])]
+    assert judge.choose(pick(session, same)).candidate.guid == "many"
+
+
+def test_a_format_not_on_the_list_ranks_below_every_listed_one_and_a_name_with_none_just_above():
+    assert judge.format_rank("epub", BOOK_FORMATS) < judge.format_rank("pdf", BOOK_FORMATS)
+    assert judge.format_rank("pdf", BOOK_FORMATS) < judge.format_rank(None, BOOK_FORMATS)
+    assert judge.format_rank(None, BOOK_FORMATS) < judge.format_rank("lit", BOOK_FORMATS)
+
+
+def test_interactive_search_lists_everything_accepted_first_with_the_reason_for_each_rejection(session_with_indexers):
+    session, usenet, _ = session_with_indexers
+    found = [(usenet, [candidate("Brandon Sanderson - Words of Radiance [epub]", guid="no"),
+                       candidate("Brandon Sanderson - The Way of Kings [epub]", guid="yes"),
+                       candidate("Brandon Sanderson - The Way of Kings [epub]", guid="zip", password=2)])]
+
+    ranked = pick(session, found)
+
+    assert [(item.candidate.guid, item.rejection.code if item.rejection else None) for item in ranked] == [
+        ("yes", None), ("no", "release_name_mismatch"), ("zip", "release_password_protected")]
+    assert judge.choose(pick(session, [(usenet, [])])) is None
+
+
+# --- the blocklist ------------------------------------------------------------------------------------------------
+
+
+def seen(session, indexer, name="Brandon Sanderson - The Way of Kings [epub]", guid="g1", size=2_000_000):
+    return judge.remember(session, indexer, candidate(name, guid=guid, size=size), now=NOW)
+
+
+def test_a_release_is_remembered_once_and_its_volatile_facts_kept_current(session_with_indexers):
+    session, usenet, torrents = session_with_indexers
+    first = judge.remember(session, torrents, candidate("A", guid="x", seeders=1, protocol="torrent"), now=NOW)
+
+    again = judge.remember(session, torrents, candidate("A", guid="x", seeders=7, protocol="torrent"),
+                           now=NOW + timedelta(hours=1))
+
+    assert again is first and (again.seeders, again.first_seen_at, again.last_seen_at) == (
+        7, NOW, NOW + timedelta(hours=1))
+    assert len(session.scalars(select(Release)).all()) == 1
+    other = judge.remember(session, usenet, candidate("A", guid="x"), now=NOW)  # the same id at another indexer
+    assert other.id != first.id
+
+
+def test_a_blocked_release_is_rejected_with_who_and_when_and_it_matches_across_indexers(session_with_indexers):
+    session, usenet, torrents = session_with_indexers
+    release = seen(session, usenet)
+
+    entry = judge.block(session, ADMIN, release, code="manual_blocked_by_member", note="  wrong edition  ", now=NOW)
+
+    assert (entry.blocked_by, entry.reason_code) == ("Ana", "manual_blocked_by_member")
+    assert entry.reason_details["note"] == "wrong edition"
+    same_place = judge.judge(candidate(release.title, guid="g1", size=2_000_000), kind=MediaKind.BOOK,
+                             title="The Way of Kings", authors=["Brandon Sanderson"], formats=BOOK_FORMATS,
+                             block=judge.blocked(session, usenet.id, candidate(release.title, guid="g1")))
+    assert same_place.code == "release_on_blocklist" and "by Ana" in same_place.sentence
+    # The same name and size at another indexer, under another id, is the same release.
+    elsewhere = candidate(release.title, guid="other-id", size=2_000_000)
+    assert judge.blocked(session, torrents.id, elsewhere) is entry
+    # A different size at another indexer is not.
+    assert judge.blocked(session, torrents.id, candidate(release.title, guid="o2", size=3_000_000)) is None
+    ranked = judge.evaluate(session, [(torrents, [elsewhere])], kind=MediaKind.BOOK, title="The Way of Kings",
+                            authors=["Brandon Sanderson"], formats=BOOK_FORMATS)
+    assert ranked[0].rejection.code == "release_on_blocklist"
+
+
+def test_blocking_twice_changes_nothing_and_a_block_removed_by_hand_is_kept_as_a_record(session_with_indexers):
+    session, usenet, _ = session_with_indexers
+    release = seen(session, usenet)
+    entry = judge.block(session, ADMIN, release, code="manual_blocked_by_member", now=NOW)
+
+    assert judge.block(session, ADMIN, release, code="manual_blocked_by_member", now=NOW) is entry
+    assert judge.blocklist(session) == [entry]
+
+    judge.unblock(session, ADMIN, entry.id, now=NOW + timedelta(days=1))
+
+    assert judge.blocklist(session) == [] and judge.blocklist(session, live_only=False) == [entry]
+    assert (entry.removed_by, entry.removed_at) == ("Ana", NOW + timedelta(days=1))
+    assert judge.blocked(session, usenet.id, candidate(release.title, guid="g1")) is None  # a manual pick overrides
+    with pytest.raises(Refusal) as again:
+        judge.unblock(session, ADMIN, entry.id)
+    assert again.value.code == "blocklist_entry_removed"
+    with pytest.raises(Refusal) as missing:
+        judge.unblock(session, ADMIN, 999)
+    assert missing.value.code == "blocklist_entry_not_found"
+    entities = session.scalars(select(Entity).where(Entity.kind == "release")).all()
+    assert [item.attributes["blocked"] for item in entities] == [True, False]
+
+
+def test_an_automatic_block_names_the_failure_that_caused_it(session_with_indexers):
+    session, _, torrents = session_with_indexers
+    release = judge.remember(session, torrents, candidate("A torrent", guid="t", protocol="torrent"), now=NOW)
+
+    entry = judge.block(session, Acting(Actor.library("grabber"), Role.ADMIN, Through.BACKGROUND, None), release,
+                        code="grab_stalled", details={"timeout": 86400}, now=NOW)
+
+    assert (entry.blocked_by, entry.reason_code) == ("grabber", "grab_stalled")
+    assert entry.reason_details == {"timeout": 86400}
+
+
+def test_an_indexer_that_has_releases_or_blocks_is_not_deleted(session_with_indexers):
+    session, usenet, torrents = session_with_indexers
+    judge.remember(session, usenet, candidate("A", guid="x"), now=NOW)
+
+    with pytest.raises(Refusal) as caught:
+        connections.remove_indexer(session, ADMIN, usenet.id)
+
+    assert caught.value.code == "connection_has_history"
+    connections.remove_indexer(session, ADMIN, torrents.id)  # one with none can go
