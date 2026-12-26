@@ -60,10 +60,18 @@ def qbit(session, **extra):
 class SabServer:
     """Answers SABnzbd's ``mode=`` calls from fixtures; ``overrides`` replaces the answer of one mode."""
 
-    def __init__(self, **overrides):
-        self.overrides, self.calls = overrides, []
+    LINK = "https://indexer.example/getnzb/aaa111.nzb"
+
+    def __init__(self, link_answer=None, **overrides):
+        self.overrides, self.calls, self.fetched, self.uploads = overrides, [], [], []
+        self.link_answer = link_answer or Response(200, b'<?xml version="1.0"?><nzb xmlns="http://example.test/nzb"/>')
 
     def __call__(self, method, url, headers, body):
+        if "/api?" not in url:  # the library fetching a release's file from the indexer
+            self.fetched.append(url)
+            return self.link_answer
+        if method == "POST":
+            self.uploads.append((headers["Content-Type"], body))
         query = {key: value[0] for key, value in parse_qs(urlsplit(url).query).items()}
         self.calls.append(query)
         mode = query["mode"]
@@ -73,7 +81,8 @@ class SabServer:
                 raise answer
             return answer if isinstance(answer, Response) else Response(200, fx(answer))
         table = {"version": "sab_version.json", "get_config": "sab_config.json", "get_cats": "sab_cats.json",
-                 "addurl": "sab_add.json", "queue": "sab_queue.json", "history": "sab_history.json",
+                 "addurl": "sab_add.json", "addfile": "sab_add.json", "queue": "sab_queue.json",
+                 "history": "sab_history.json",
                  "set_config": "sab_ok.json"}
         return Response(200, fx(table[mode]))
 
@@ -81,13 +90,22 @@ class SabServer:
 class QbitServer:
     """qBittorrent's WebUI: logs in with the right password, then answers GETs and form posts from fixtures."""
 
+    TORRENT = b"d8:announce20:http://tracker.example4:infod4:name4:teste6:lengthi1eee"
+
     def __init__(self, *, password=PASSWORD, banned=False, torrents="qbit_torrents.json",
-                 categories="qbit_categories.json", add_answer=b"Ok.", v5=False):
+                 categories="qbit_categories.json", add_answer=b"Ok.", v5=False, link_answer=None):
         self.password, self.banned, self.v5 = password, banned, v5
+        self.link_answer, self.fetched, self.uploads = link_answer or Response(200, self.TORRENT), [], []
         self.torrents, self.categories, self.add_answer = torrents, categories, add_answer
         self.requests, self.logins, self._valid = [], 0, set()
 
     def __call__(self, method, url, headers, body):
+        if "/api/v2" not in url:  # the library fetching a release's file from the indexer
+            self.fetched.append(url)
+            return self.link_answer
+        if (headers.get("Content-Type") or "").startswith("multipart/"):
+            self.uploads.append((headers["Content-Type"], body))
+            body = None
         path = urlsplit(url).path.removeprefix("/api/v2")
         form = {key: value[0] for key, value in parse_qs((body or b"").decode()).items()}
         self.requests.append((method, path, dict(headers), form, urlsplit(url).query))
@@ -126,17 +144,39 @@ class QbitServer:
 # --- SABnzbd ---------------------------------------------------------------------------------------------------------
 
 
-def test_sabnzbd_adds_a_link_in_the_libraries_category_and_returns_the_job_id(session):
+def test_sabnzbd_gets_the_nzb_itself_and_uploads_it_in_the_libraries_category_and_returns_the_job_id(session):
     server = SabServer()
 
-    handle = Sabnzbd(sab(session), server).add("https://indexer.example/getnzb/aaa111.nzb",
+    handle = Sabnzbd(sab(session), server).add("http://127.0.0.1:9696/5/download?apikey=indexerkey",
                                                title="The Way of Kings", token="12")
 
     assert handle == "SABnzbd_nzo_abc123"
+    assert server.fetched == ["http://127.0.0.1:9696/5/download?apikey=indexerkey"]  # the library fetched it
     call = server.calls[0]
-    assert (call["mode"], call["name"], call["cat"], call["nzbname"], call["output"]) == (
-        "addurl", "https://indexer.example/getnzb/aaa111.nzb", "libraryassembler", "The Way of Kings", "json")
-    assert call["apikey"] == KEY
+    assert (call["mode"], call["cat"], call["nzbname"], call["output"]) == (
+        "addfile", "libraryassembler", "The Way of Kings", "json")
+    assert call["apikey"] == KEY and "name" not in call  # no link goes to SABnzbd, so no indexer key does either
+    kind, body = server.uploads[0]
+    assert kind.startswith("multipart/form-data; boundary=") and b'name="name"; filename="The Way of Kings.nzb"' in body
+    assert b"<nzb" in body and b"indexerkey" not in body
+
+
+@pytest.mark.parametrize("answer, setup, said", [
+    (Response(404, b""), False, "HTTP 404"),
+    (Response(403, b""), True, "refused the library's request"),
+    (Response(200, b"<html><body>Login</body></html>"), False, "a web page"),
+    (Unreachable("it did not answer in time"), True, "could not be fetched"),
+])
+def test_an_nzb_the_indexer_will_not_give_is_the_releases_problem_or_the_indexers(session, answer, setup, said):
+    link = SabServer(link_answer=answer if isinstance(answer, Response) else None)
+    if isinstance(answer, Unreachable):
+        def link(method, url, headers, body, raising=answer):  # noqa: F811
+            raise raising
+
+    with pytest.raises(ClientError) as caught:
+        Sabnzbd(sab(session), link).add("http://127.0.0.1:9696/5/download", title="T", token="1")
+
+    assert (caught.value.setup, said in str(caught.value)) == (setup, True)
 
 
 @pytest.mark.parametrize("handle, state, progress", [
@@ -184,7 +224,7 @@ def test_removing_a_job_asks_for_its_files_only_when_told_to(session):
     (Response(200, fx("sab_add_bad.json")), False, "No NZB file found"),
 ])
 def test_what_sabnzbd_refuses_is_a_setup_problem_or_the_releases_and_never_holds_the_key(session, answer, setup, said):
-    adapter = Sabnzbd(sab(session), SabServer(addurl=answer))
+    adapter = Sabnzbd(sab(session), SabServer(addfile=answer))
 
     with pytest.raises(ClientError) as caught:
         adapter.add("https://x.example/a.nzb", title="T", token="1")
@@ -193,6 +233,38 @@ def test_what_sabnzbd_refuses_is_a_setup_problem_or_the_releases_and_never_holds
 
 
 # --- qBittorrent -----------------------------------------------------------------------------------------------------
+
+
+def test_qbittorrent_uploads_the_torrent_file_it_fetched_not_the_indexers_link(session):
+    """The first real grab: Prowlarr's link was on this machine's loopback, which qBittorrent (inside the VPN's network)
+    could not reach, so every add was refused. The library fetches the file and hands qBittorrent the bytes."""
+    server = QbitServer()
+
+    handle = Qbittorrent(qbit(session), server).add("http://127.0.0.1:9696/5/download?apikey=indexerkey",
+                                                    title='Dune "Part"', token="t9")
+
+    assert handle == "la-t9" and server.fetched == ["http://127.0.0.1:9696/5/download?apikey=indexerkey"]
+    kind, body = server.uploads[0]
+    assert kind.startswith("multipart/form-data; boundary=") and QbitServer.TORRENT in body
+    assert b'name="category"\r\n\r\nlibraryassembler' in body and b'name="tags"\r\n\r\nla-t9' in body
+    assert b'name="torrents"; filename="Dune Part.torrent"' in body and b"indexerkey" not in body
+
+
+def test_a_link_that_turns_out_to_be_a_magnet_goes_to_qbittorrent_as_one(session):
+    server = QbitServer(link_answer=Response(302, b"", {"Location": "magnet:?xt=urn:btih:0123"}))
+
+    Qbittorrent(qbit(session), server).add("http://127.0.0.1:9696/5/download", title="T", token="t8")
+
+    add = next(request for request in server.requests if request[1] == "/torrents/add")
+    assert add[3]["urls"] == "magnet:?xt=urn:btih:0123" and server.uploads == []
+
+
+def test_a_torrent_link_that_gives_no_torrent_is_the_releases_problem(session):
+    for answer in (Response(200, b"<html>not found</html>"), Response(200, b"just text"), Response(404, b"")):
+        with pytest.raises(ClientError) as caught:
+            Qbittorrent(qbit(session, name=f"q{answer.status}{len(answer.body)}"),
+                        QbitServer(link_answer=answer)).add("http://127.0.0.1:9696/5/download", title="T", token="1")
+        assert caught.value.setup is False
 
 
 def test_qbittorrent_logs_in_once_and_adds_with_the_libraries_category_and_a_tag_that_is_the_handle(session):

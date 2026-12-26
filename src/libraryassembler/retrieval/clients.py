@@ -111,6 +111,34 @@ def _moment(seconds: Any) -> datetime | None:
     return datetime.fromtimestamp(number, tz=timezone.utc) if number and number > 0 else None
 
 
+def fetch_release(link: str, transport: Transport) -> tuple[str | None, bytes | None]:
+    """What a release's link is: ``(magnet, None)`` or ``(None, the .torrent or .nzb file's bytes)``.
+
+    The library fetches the file itself and hands the client the bytes. An indexer's link (Prowlarr's is on this
+    machine's loopback, with Prowlarr's key in it) is often not reachable from the client, which may sit in a
+    container or behind a VPN, and the client should not be given an indexer's key. A magnet link goes to the client
+    as it is.
+    """
+    if link.startswith("magnet:"):
+        return link, None
+    if not link.lower().startswith(("http://", "https://")):
+        raise ClientError("the release has no link the library can fetch", setup=False)
+    try:
+        response = transport("GET", link, {"Accept": "application/x-bittorrent, application/x-nzb, */*"}, None)
+    except Unreachable as error:
+        raise ClientError(f"the indexer's link could not be fetched: {error}") from None
+    where = next((value for key, value in response.headers.items() if key.lower() == "location"), "")
+    if 300 <= response.status < 400 and where.startswith("magnet:"):
+        return where, None
+    if response.status in (401, 403):
+        raise ClientError("the indexer refused the library's request for the file")
+    if response.status != 200 or not response.body:
+        raise ClientError(f"the indexer's link answered HTTP {response.status}", setup=False)
+    if response.body.lstrip()[:5].lower() in (b"<!doc", b"<html"):
+        raise ClientError("the indexer's link gave a web page, not a file", setup=False)
+    return None, response.body
+
+
 # --- SABnzbd --------------------------------------------------------------------------------------------------------
 
 
@@ -121,13 +149,17 @@ class Sabnzbd:
         self.client, self._transport = client, transport
         self.base = client.url.rstrip("/") + "/api"
 
-    def _get(self, **params: Any) -> Any:
+    def _get(self, _upload: tuple[str, bytes] | None = None, **params: Any) -> Any:
         query = {**params, "output": "json", **({"apikey": self.client.api_key} if self.client.api_key else {})}
         url = f"{self.base}?{urlencode(query)}"
         if not http.under(self.base, url):
             raise ClientError("its address could not be used")
         try:
-            response = self._transport("GET", url, {"Accept": "application/json"}, None)
+            if _upload is None:
+                response = self._transport("GET", url, {"Accept": "application/json"}, None)
+            else:
+                kind, body = _upload
+                response = self._transport("POST", url, {"Accept": "application/json", "Content-Type": kind}, body)
         except Unreachable as error:
             raise ClientError(str(error)) from None
         if response.status in (401, 403):
@@ -144,7 +176,11 @@ class Sabnzbd:
         return data
 
     def add(self, link: str, *, title: str, token: str) -> str:
-        data = self._get(mode="addurl", name=link, nzbname=_clip(title, 150), cat=self.client.category)
+        _, nzb = fetch_release(link, self._transport)
+        if nzb is None:
+            raise ClientError("an NZB is a file, not a magnet link", setup=False)
+        upload = http.multipart({}, "name", f"{_clip(title, 80)}.nzb".replace('"', ""), nzb, "application/x-nzb")
+        data = self._get(upload, mode="addfile", nzbname=_clip(title, 150), cat=self.client.category)
         ids = data.get("nzo_ids") if isinstance(data, dict) else None
         if not ids:
             raise ClientError("it took the link but made no job", setup=False)
@@ -216,11 +252,14 @@ class Qbittorrent:
         self.base = client.url.rstrip("/") + "/api/v2"
         self._cookie: str | None = None
 
-    def _send(self, method: str, path: str, form: dict[str, Any] | None = None, *, retry: bool = True) -> http.Response:
+    def _send(self, method: str, path: str, form: dict[str, Any] | None = None, *, retry: bool = True,
+              upload: tuple[str, bytes] | None = None) -> http.Response:
         url = self.base + path
         headers = {"Referer": self.client.url.rstrip("/"), "Accept": "*/*"}
         body = None
-        if form is not None:
+        if upload is not None:
+            headers["Content-Type"], body = upload
+        elif form is not None:
             body = urlencode(form).encode()
             headers["Content-Type"] = "application/x-www-form-urlencoded"
         if self._cookie:
@@ -233,7 +272,7 @@ class Qbittorrent:
             raise ClientError(str(error)) from None
         if response.status == 403 and retry and path != "/auth/login":
             self._login()
-            return self._send(method, path, form, retry=False)
+            return self._send(method, path, form, retry=False, upload=upload)
         return response
 
     def _login(self) -> None:
@@ -272,8 +311,16 @@ class Qbittorrent:
         tag = f"la-{token}"
         if self._cookie is None:
             self._login()
-        form = {"urls": link, "category": self.client.category, "tags": tag}
-        response = self._send("POST", "/torrents/add", form)
+        magnet, torrent = fetch_release(link, self._transport)
+        fields = {"category": self.client.category, "tags": tag}
+        if magnet is not None:
+            response = self._send("POST", "/torrents/add", {"urls": magnet, **fields})
+        else:
+            if not torrent.lstrip().startswith(b"d"):  # a .torrent file is a bencoded dictionary
+                raise ClientError("the indexer's link did not give a torrent file", setup=False)
+            upload = http.multipart(fields, "torrents", f"{_clip(title, 80)}.torrent".replace('"', ""), torrent,
+                                    "application/x-bittorrent")
+            response = self._send("POST", "/torrents/add", upload=upload)
         if response.status in (401, 403):
             raise ClientError("it refused the user name or password")
         if response.status != 200 or response.body.strip() == b"Fails.":

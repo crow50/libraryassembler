@@ -8,6 +8,7 @@ key in it**: keys travel in query strings, and what is raised is shown on pages 
 """
 from __future__ import annotations
 
+import secrets
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -57,6 +58,9 @@ def fetch(method: str, url: str, headers: Mapping[str, str], body: bytes | None)
             return Response(response.status, data, dict(response.headers.items()))
     except urllib.error.HTTPError as error:
         if 300 <= error.code < 400:
+            where = error.headers.get("Location", "") if error.headers else ""
+            if where.startswith("magnet:"):  # an indexer's download address that turns out to be a magnet link
+                return Response(error.code, b"", {"Location": where})
             raise Unreachable(f"it redirects (HTTP {error.code}); use the address it redirects to") from None
         try:
             data = error.read(MAX_BYTES + 1)[:MAX_BYTES]
@@ -72,9 +76,22 @@ def fetch(method: str, url: str, headers: Mapping[str, str], body: bytes | None)
         raise Unreachable("it could not be reached or sent something unreadable") from None
 
 
+def multipart(fields: Mapping[str, str], file_field: str, filename: str, content: bytes,
+              content_type: str = "application/octet-stream") -> tuple[str, bytes]:
+    """A ``multipart/form-data`` body of text fields and one file: ``(Content-Type header, body)``."""
+    boundary = "----la" + secrets.token_hex(16)
+    parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+             for name, value in fields.items()]
+    parts.append((f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
+                  f"Content-Type: {content_type}\r\n\r\n").encode() + content + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    return f"multipart/form-data; boundary={boundary}", b"".join(parts)
+
+
 def under(base: str, url: str) -> bool:
     """Whether ``url`` is ``base`` itself or something below it (never merely a longer host name)."""
     return url == base or url.startswith(base.rstrip("/") + "/") or url.startswith(base.rstrip("/") + "?")
 
 
-__all__ = ["MAX_BYTES", "Response", "TIMEOUT_SECONDS", "Transport", "Unreachable", "fetch", "under", "user_agent"]
+__all__ = ["MAX_BYTES", "Response", "TIMEOUT_SECONDS", "Transport", "Unreachable", "fetch", "multipart", "under",
+           "user_agent"]
