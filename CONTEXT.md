@@ -54,6 +54,10 @@ _Avoid_: Ebook (as the general term; an ebook is one format of a book)
 The kind of media that is listened to. It is its own media, separate from the book it narrates.
 _Avoid_: Audio book, spoken edition
 
+**Work**:
+What a metadata provider calls a book as a creation, apart from any edition or format: the thing an ebook and an audiobook of the same title are both forms of. A media made from a work remembers it (`work`), so the ebook and the audiobook of one work can be found from each other. A work is not an identifier: an identifier names one media.
+_Avoid_: Title (a title is a field), edition (an edition is one publication of a work)
+
 **Series**:
 A named run of related media that the household sees as one thing, such as a trilogy or a saga. It has its own identity (a name and the identifiers providers give it), so it can be corrected once for all its members. A book and its audiobook can belong to the same series. A media may belong to several series; one is its primary series, which the layout and sidecars use.
 _Avoid_: Collection, saga, franchise

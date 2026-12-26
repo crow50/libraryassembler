@@ -148,6 +148,15 @@ def test_with_no_series_data_the_results_are_a_flat_list_and_say_why(desk, world
     assert "not grouped" in found.notes[0]
 
 
+def test_a_result_with_no_author_is_left_out_because_no_release_could_be_matched_to_it(desk, world):
+    session, _ = desk
+    world.found = [work("Nameless Tale", None, "OL30W", authors=(), isbns=()), ALONE]
+
+    found = finding.search(session, SAM, "tale")
+
+    assert titles(found.works) == ["Standalone Tale"]
+
+
 def test_two_works_with_one_title_by_different_authors_are_two_rows(desk, world):
     session, _ = desk
     world.found = [work("Dune Tale", None, "OL20W", authors=("Frank Herbert",)),

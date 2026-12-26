@@ -17,9 +17,16 @@ def key_of(text: str) -> str:
     return " ".join(words)
 
 
+def main_title(title: str) -> str:
+    """The title without its subtitle: "Leviathan Wakes: A Novel" is "Leviathan Wakes" (a colon, or a spaced dash, ends
+    the main title). A title that has none is itself."""
+    head = re.split(r":\s|\s[-–—]\s", title, maxsplit=1)[0].strip()
+    return head or title
+
+
 def author_keys(names: list[str]) -> frozenset[str]:
     """The authors of a media as a set of comparing keys, so order and spelling of case do not matter."""
     return frozenset(key for key in (key_of(name) for name in names) if key)
 
 
-__all__ = ["author_keys", "key_of"]
+__all__ = ["author_keys", "key_of", "main_title"]

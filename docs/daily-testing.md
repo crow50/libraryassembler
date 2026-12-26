@@ -35,8 +35,15 @@ to say what you found. Updated 25 December 2026.
   client's finished folder. Keys and passwords show only as "Set" and are never filled in again. Each connection says
   "not tried yet": nothing searches or downloads until the next tickets of retrieval. Switch one off and on, change
   it, remove it, and look at each change on the History page.
-- **Get a book.** Find (Library, "Find and add"), look a book up and choose **Get it**: it is added and wanted. The
-  Wanted page says where each one stands: searching (and when the next search is), downloading with its progress,
+- **Add a book.** Add: one box for a title, an author, a series, an ISBN or an ASIN, and the works that match come
+  back grouped by series (the whole series, in reading order), then single books, then boxed sets and collections
+  folded away. Each row says what the library has of it as an ebook and as an audiobook. **Get it** is three buttons:
+  Ebook, Audiobook or Both. Each format becomes its own wanted media on the same work (the media page says "The same
+  work, as an audiobook"), the ebook with one ISBN, the audiobook with none, both in the same series at the same place.
+  **Get all N** on a series block does the same for every book of the series: a confirmation page lists what will be
+  wanted and what is skipped (already held or wanted), and the library then wants five at a time, in reading order. A
+  book with a subtitle is searched, and its releases judged, by its main title. "Add one by hand" is under the box for
+  what no search finds. The Wanted page says where each one stands: searching (and when the next search is), downloading with its progress,
   waiting (a client that is down, no indexer or client set up), needs attention (the retry cap, or a finished download
   with no path mapping), held. Within half a minute the library searches the indexers, judges the names (the title and
   an author's surname, nothing else beside the title; anything unclear is skipped), hands the best release to the

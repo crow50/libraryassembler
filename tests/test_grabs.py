@@ -609,3 +609,16 @@ def test_a_grab_is_in_the_media_history_with_who_started_it(world):
     assert [item.responsible.name for item in items] == ["retrieval"]
     assert any(a.kind == ActivityKind.GRAB.value for a in world.session.scalars(select(Activity)))
     assert isinstance(world.media, Media)
+
+
+def test_a_media_with_a_subtitle_is_searched_by_its_main_title_and_still_matches_the_release(world):
+    from libraryassembler.library import fields
+
+    fields.edit(world.session, ADMIN, world.media.id, {"title": f"{KINGS}: Book One of the Stormlight Archive"})
+    world.session.flush()
+
+    tick(world)
+
+    queries = [url for url in world.feed.requests if "t=caps" not in url]
+    assert queries and all("title=The+Way+of+Kings&" in url and "Stormlight" not in url for url in queries)
+    assert the_grab(world).release.title == NAME  # the release without the subtitle was accepted and grabbed

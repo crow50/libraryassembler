@@ -40,5 +40,6 @@ Hand the folder to a reviewer in one call, for example
 - **Masked.** The footer version line changes with the build, so it is painted over (the magenta bar).
 
 Add a page in the `SHOTS` list in `capture.py`: one decorated function that gets the page there, and the text that
-must show before the picture is taken. The real library screens (Library, Wanted, Add and so on) are in the menu but
+must show before the picture is taken. The Add page (the empty search and the by-hand form) is in the set; its results need a metadata provider, which
+the run does not have (it never reaches out), so a results page is not pictured. The real library screens are in the menu but
 not built yet; add them as they are.

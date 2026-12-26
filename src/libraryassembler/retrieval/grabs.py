@@ -47,6 +47,7 @@ from ..library import fields, roots
 from ..library import media as media_service
 from ..library.kinds import MediaKind
 from ..library.models import Media
+from ..library.names import main_title
 from ..members.roles import Role
 from ..members.service import Acting
 from ..provenance import recording
@@ -542,8 +543,8 @@ def search(session: Session, media: Media, *, now: datetime | None = None, trans
     when = now or _now()
     kind = MediaKind(media.kind)
     status = status_of(session, media.id)
-    answers = indexers.search_all(session, kind, media.title, (media.author_names or [None])[0], now=when,
-                                  **({"transport": transport} if transport else {}))
+    answers = indexers.search_all(session, kind, main_title(media.title), (media.author_names or [None])[0],
+                                  now=when, **({"transport": transport} if transport else {}))
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
                             title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind))
     skip = _tried(session, media.id)
