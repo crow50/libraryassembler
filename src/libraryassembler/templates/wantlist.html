@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set one = summary.want_list %}
+{% block title %}{{ app_name }} — {{ one.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/wantlists">← Want lists</a></p>
+<h1>{{ one.name }}</h1>
+<p>{{ "Audiobooks" if one.kind == "audiobook" else "Books" }}, {{ summary.total }} line{{ "" if summary.total == 1 else "s" }}, made by {{ one.created_by }}, {{ one.created_at.strftime("%Y-%m-%d %H:%M UTC") }}. <strong>{{ one.state }}</strong>.</p>
+<div id="progress"{% if summary.counts["pending"] or summary.queued %} hx-get="{{ request.script_root }}/wantlists/{{ one.id }}/progress" hx-trigger="every 5s [document.visibilityState === 'visible']" hx-swap="innerHTML"{% endif %}>
+  {% include "_wantlist_progress.html" %}
+</div>
+<ul class="buckets">
+  {% for b in order %}{% if summary.counts[b.value] %}
+  <li><a href="?bucket={{ b.value }}#entries">{{ titles[b.value] }}: {{ summary.counts[b.value] }}</a></li>
+  {% endif %}{% endfor %}
+  <li><a href="?#entries">Everything</a></li>
+</ul>
+{% if one.state not in ("done", "discarded") %}
+<form method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/confirm" class="confirm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit"{% if not summary.confirmable or summary.counts["pending"] %} disabled{% endif %}>Confirm: want the {{ summary.confirmable }} matched</button>
+  <small>Only what is Matched now is wanted, a few at a time. Resolve the rest below, then confirm again.</small>
+</form>
+<form method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/discard" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Discard the whole list</button>
+</form>
+{% endif %}
+<h2 id="entries">{{ titles[bucket] if bucket else "Every line" }}</h2>
+<ol class="entries">
+  {% for entry in entries %}
+  <li id="entry-{{ entry.id }}" class="bucket-{{ entry.bucket }} state-{{ entry.state }}" value="{{ entry.position }}">
+    <code>{{ entry.raw }}</code> <small>{{ titles[entry.bucket] }}{% if entry.state != "open" %}, {{ entry.state }}{% endif %}</small>
+    {% if entry.title or entry.authors %}<br>read as <strong>{{ entry.title or "(no title)" }}</strong>{% if entry.authors %} by {{ entry.authors }}{% endif %}{% if entry.isbn %} · ISBN {{ entry.isbn }}{% endif %}{% if entry.asin %} · ASIN {{ entry.asin }}{% endif %}{% endif %}
+    {% if sentence(entry) %}<br><small>{{ sentence(entry) }}</small>{% endif %}
+    {% if entry.alternative %}<br><small>It could also be “{{ entry.alternative.title }}” by {{ entry.alternative.authors|join(", ") }}: correct the line below if so.</small>{% endif %}
+    {% if entry.media_id %}<br><a href="{{ request.script_root }}/media/{{ entry.media_id }}">media {{ entry.media_id }}</a>{% endif %}
+    {% if entry.candidates and entry.state == "open" %}
+    <ul class="candidates">
+      {% for record in entry.candidates %}
+      <li>{{ record.title }}{% if record.authors %} by {{ record.authors|join(", ") }}{% endif %}{% if record.year %} ({{ record.year }}){% endif %} <small>{{ record.provider }}</small>
+        {% if entry.bucket in ("ambiguous", "unmatched") %}
+        <form class="inline-form" method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/entries/{{ entry.id }}/choose">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="index" value="{{ loop.index0 }}">
+          <button type="submit">This one</button></form>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if entry.state == "open" and entry.bucket in ("ambiguous", "unmatched", "unverifiable", "unparseable") and one.state not in ("done", "discarded") %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/entries/{{ entry.id }}/add-anyway">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Add anyway</button></form>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/entries/{{ entry.id }}/rematch">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Correct the line <input name="text" value="{{ entry.raw }}" size="40"></label><button type="submit">Match again</button></form>
+    {% endif %}
+    {% if entry.state in ("open", "queued") and one.state not in ("done", "discarded") %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/entries/{{ entry.id }}/discard">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Leave it out</button></form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% if cursor %}<p><a href="?{% if bucket %}bucket={{ bucket }}&amp;{% endif %}after={{ cursor }}#entries">More</a></p>{% endif %}
+{% endblock %}

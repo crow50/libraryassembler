@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Want lists{% endblock %}
+{% block content %}
+<h1>Want lists</h1>
+<p>A list of books you want, read once and matched against the library and the metadata services. Nothing is wanted until
+you confirm what was matched. <a href="{{ request.script_root }}/wantlists/new">Make a list</a></p>
+{% if lists %}
+<ul class="wantlists">
+  {% for item in lists %}
+  {% set one = item.want_list %}
+  <li id="list-{{ one.id }}"><a href="{{ request.script_root }}/wantlists/{{ one.id }}"><strong>{{ one.name }}</strong></a>
+    <small>{{ "audiobooks" if one.kind == "audiobook" else "books" }}, {{ item.total }} line{{ "" if item.total == 1 else "s" }}, made by {{ one.created_by }}, {{ one.created_at.strftime("%Y-%m-%d") }}</small> —
+    {{ one.state }}{% if one.state != "discarded" and item.open %}, {{ item.open }} still open{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}<p>No list yet.</p>{% endif %}
+{% endblock %}

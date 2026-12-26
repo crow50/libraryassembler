@@ -475,3 +475,84 @@ class ConnectionOut(BaseModel):
 class ConnectionsOut(BaseModel):
     items: list[ConnectionOut]
     problems: int = Field(description="Indexers, clients and Prowlarr that are not well")
+
+
+# --- want lists (slice 9, #218) ----------------------------------------------------------------------------
+
+
+class WantListIn(BaseModel):
+    kind: str = Field(description="book or audiobook: one kind to a list")
+    text: str | None = Field(default=None, description="Pasted lines, one book to a line; or give csv instead")
+    csv: str | None = Field(default=None, description="The text of a CSV file with a header row")
+    roles: list[str] | None = Field(default=None, description="For a CSV: one role per column (title, author, isbn, "
+                                    "asin, url or ignore). Left out, they are guessed from the headers")
+    name: str | None = None
+
+
+class WantListOut(BaseModel):
+    id: int
+    name: str
+    kind: str
+    source: str = Field(description="paste or csv")
+    state: str = Field(description="matching, review, confirmed, done or discarded")
+    created_by: str
+    created_at: str
+    counts: dict[str, int] = Field(description="Entries in each bucket: matched, held, wanted, ambiguous, unmatched, "
+                                   "unverifiable, unparseable and pending (not looked at yet)")
+    total: int
+    looked_at: int = Field(description="Entries matched so far; matching runs a few a round in the background")
+    confirmable: int = Field(description="Matched entries a confirmation would queue now")
+    queued: int = Field(description="Confirmed entries waiting their turn to be wanted")
+    open: int = Field(description="Entries still open or queued; the list is done at 0")
+
+
+class WantListPage(Page[WantListOut]):
+    """One page of want lists, newest first."""
+
+
+class CandidateRecordOut(BaseModel):
+    provider: str
+    title: str
+    authors: list[str]
+    year: int | None
+    isbn: str | None
+    asin: str | None
+
+
+class WantEntryOut(BaseModel):
+    id: int
+    position: int
+    raw: str = Field(description="The line or row as it was given")
+    title: str | None
+    authors: list[str]
+    isbn: str | None
+    asin: str | None
+    bucket: str
+    state: str = Field(description="open, queued, done or discarded")
+    candidates: list[CandidateRecordOut] = Field(description="What matching found: the match, the ambiguous ones "
+                                                 "or the suggestions; `choose` takes one by its index")
+    media_id: int | None
+    reason_code: str | None
+    reason: str | None
+    alternative: str | None = Field(description="The other reading of a dashed line, in words")
+
+
+class WantEntryPage(Page[WantEntryOut]):
+    """One page of a list's entries in list order."""
+
+
+class ConfirmOut(BaseModel):
+    queued: int
+    list: WantListOut
+
+
+class ChooseIn(BaseModel):
+    index: int = Field(description="Which of the entry's candidates, counted from 0")
+
+
+class RematchIn(BaseModel):
+    text: str | None = Field(default=None, description="The corrected line; left out, the line as it was")
+
+
+class EntryQuery(PageParams):
+    bucket: str | None = Field(default=None, description="Only entries in this bucket")

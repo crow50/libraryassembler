@@ -7,6 +7,7 @@ puts the ones that could not be read straight in the Unparseable bucket with the
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select
@@ -119,5 +120,48 @@ def create_from_csv(session: Session, acting: Acting, kind: str, data: str | byt
     return _make(session, acting, kind, "csv", name, parse.from_csv(table, chosen))
 
 
-__all__ = ["AUTHOR_SEPARATOR", "counts", "create_from_csv", "create_from_text", "entries", "get", "lists",
-           "open_count"]
+@dataclass(frozen=True, slots=True)
+class Summary:
+    """A list as a page or the API shows it: where it stands, the buckets, and how far it has got."""
+
+    want_list: WantList
+    counts: dict[str, int]
+    total: int
+    #: Entries looked at (not pending), so a page can say "matched 40 of 120" while the worker is at it.
+    looked_at: int
+    #: Matched entries a confirmation would queue now.
+    confirmable: int
+    queued: int
+    open: int
+
+
+def summary(session: Session, list_id: int) -> Summary:
+    want_list = get(session, list_id)
+    found = counts(session, list_id)
+    total = sum(found.values())
+    confirmable = session.scalar(select(func.count(WantListEntry.id)).where(
+        WantListEntry.list_id == list_id, WantListEntry.bucket == Bucket.MATCHED.value,
+        WantListEntry.state == EntryState.OPEN.value)) or 0
+    queued = session.scalar(select(func.count(WantListEntry.id)).where(
+        WantListEntry.list_id == list_id, WantListEntry.state == EntryState.QUEUED.value)) or 0
+    return Summary(want_list, found, total, total - found[Bucket.PENDING.value], confirmable, queued,
+                   open_count(session, list_id))
+
+
+#: How an entry reads on a page: the bucket's title, in the order the spec names them.
+BUCKET_ORDER = (Bucket.MATCHED, Bucket.HELD, Bucket.WANTED, Bucket.AMBIGUOUS, Bucket.UNMATCHED, Bucket.UNVERIFIABLE,
+                Bucket.UNPARSEABLE, Bucket.PENDING)
+BUCKET_TITLES = {
+    "matched": "Matched", "held": "Already held", "wanted": "Already wanted", "ambiguous": "Ambiguous",
+    "unmatched": "Unmatched", "unverifiable": "Unverifiable", "unparseable": "Unparseable",
+    "pending": "Waiting to be matched"}
+
+
+def reason_sentence(entry: WantListEntry) -> str | None:
+    from .. import reasons
+
+    return reasons.sentence(entry.reason_code, entry.reason_details or {}) if entry.reason_code else None
+
+
+__all__ = ["AUTHOR_SEPARATOR", "BUCKET_ORDER", "BUCKET_TITLES", "Summary", "counts", "create_from_csv",
+           "create_from_text", "entries", "get", "lists", "open_count", "reason_sentence", "summary"]

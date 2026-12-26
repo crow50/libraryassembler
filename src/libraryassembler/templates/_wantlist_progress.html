@@ -1,0 +1,7 @@
+{#- How far matching has got, as one fragment the list page polls while the library is still looking. -#}
+{% set one = summary.want_list %}
+{% if summary.counts["pending"] %}
+<p role="status">Looking at the list: {{ summary.looked_at }} of {{ summary.total }} done. The library matches a few a moment, in order.</p>
+{% elif summary.queued %}
+<p role="status">Confirmed: {{ summary.queued }} still waiting their turn to be wanted (a few at a time, in list order).</p>
+{% endif %}

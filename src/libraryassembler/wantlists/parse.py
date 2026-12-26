@@ -237,6 +237,15 @@ def read_csv(data: str | bytes) -> CsvTable:
     return CsvTable(delimiter, rows[0], tuple(row + ("",) * (width - len(row)) for row in rows[1:]))
 
 
+def to_csv(table: CsvTable) -> str:
+    """The table again as CSV text, for the mapping step to carry to the next request."""
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter=table.delimiter)
+    writer.writerow(table.headers)
+    writer.writerows(table.rows)
+    return out.getvalue()
+
+
 def guess_mapping(headers: Iterable[str]) -> list[str]:
     """A role for each column from its header; a column with an unknown header is ignored, and a role is given to the
     first column that names it only."""
@@ -298,4 +307,4 @@ def from_csv(table: CsvTable, roles: Sequence[str]) -> list[Parsed]:
 
 
 __all__ = ["CsvTable", "HEADERS", "MAX_BYTES", "MAX_ENTRIES", "Parsed", "ROLES", "from_csv", "guess_mapping",
-           "looks_like_name", "mapping_is_usable", "parse_line", "parse_lines", "read_csv", "split_authors"]
+           "looks_like_name", "mapping_is_usable", "parse_line", "parse_lines", "read_csv", "split_authors", "to_csv"]

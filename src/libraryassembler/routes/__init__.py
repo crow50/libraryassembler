@@ -17,6 +17,7 @@ from .members import bp as members_bp
 from .recycle import bp as recycle_bp
 from .settings import bp as settings_bp
 from .setup import bp as setup_bp
+from .wantlists import bp as wantlists_bp
 
 
 def register_blueprints(app: Flask) -> None:
@@ -33,6 +34,7 @@ def register_blueprints(app: Flask) -> None:
     app.register_blueprint(members_bp)
     app.register_blueprint(recycle_bp)
     app.register_blueprint(setup_bp)
+    app.register_blueprint(wantlists_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(api_v1_bp)
 
