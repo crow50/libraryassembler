@@ -68,6 +68,17 @@ def test_a_name_that_is_not_clearly_this_book_is_skipped_never_guessed(name, cod
     assert verdict(name) == code
 
 
+@pytest.mark.parametrize("name", [
+    "Frank Herbert - Dune (Books 1-6)",
+    "Frank Herbert - Dune Complete Series [epub]",
+    "Frank Herbert - Dune Vol 2 [epub]",
+    "Frank Herbert - Dune Part 1 [epub]",
+])
+def test_a_bundle_or_a_part_is_not_the_book_and_is_skipped_as_ambiguous(name):
+    """Found on the first real search: a six-book bundle was accepted as "Dune" ("books" and digits were noise)."""
+    assert verdict(name, title="Dune", authors=("Frank Herbert",), categories=()) == "release_name_ambiguous"
+
+
 def test_a_short_title_is_not_the_longer_title_that_contains_it():
     for name in ("Frank Herbert - Dune Messiah [epub]", "Frank Herbert - Children of Dune [epub]",
                  "Frank Herbert - Dune - Chronicles [epub]"):

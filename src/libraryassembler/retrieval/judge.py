@@ -49,8 +49,10 @@ AUDIO_FORMATS = ("m4b", "mp3", "m4a", "flac", "ogg", "aac", "opus", "wma")
 #: What a plausible release weighs, by kind (bytes). Outside it the size is rejected as implausible.
 SIZE_RANGE = {MediaKind.BOOK: (10 * 1024, 300 * 1024 ** 2), MediaKind.AUDIOBOOK: (20 * 1024 ** 2, 8 * 1024 ** 3)}
 #: Words that may stand next to a title in a release name without making it another book.
-NOISE = frozenset("""by a an and ebook ebooks book books audiobook audiobooks audio unabridged abridged retail
-    complete full version edition new revised illustrated ed read narrated narrator vol volume part
+# Words like book, books, complete, volume and part are not here on purpose: "Dune (Books 1-6)" is a bundle, not
+# "Dune", and a name that says so is skipped as ambiguous.
+NOISE = frozenset("""by a an and ebook ebooks audiobook audiobooks audio unabridged abridged retail
+    version edition new revised illustrated ed read narrated narrator
     azw flac aac ogg kbps kbit bitrate stereo mono rip scan scanned ocr proper repack internal oneshot
     english eng us uk isbn asin""".split()) | frozenset(EBOOK_FORMATS + AUDIO_FORMATS)
 _NARRATED = ("narrated", "read", "performed")

@@ -183,7 +183,7 @@ def test_the_best_release_wins_and_one_a_working_client_can_take_comes_first(wor
     assert first.release.guid == "u-pdf" and first.client_id == world.sab.id and not first.held
 
 
-def test_with_no_client_for_the_best_release_it_waits_held_and_is_placed_when_a_client_appears(world):
+def test_with_no_client_for_the_protocol_nothing_is_grabbed_and_the_media_is_searched_when_one_appears(world):
     session = world.session
     connections.remove_client(session, ADMIN, world.sab.id)
     session.commit()
@@ -193,22 +193,50 @@ def test_with_no_client_for_the_best_release_it_waits_held_and_is_placed_when_a_
 
     assert connections.ready(session) is True  # a client and an indexer exist (not the right protocol)
     tick(world)
-    grab = the_grab(world)
-    assert (grab.state, grab.held, grab.client_id) == ("grabbed", True, None)
-    assert grab.reason_code == "connection_client_unreachable"
-    assert "none is set up" in reasons_sentence(grab) and grab.counted is False
+    assert world.session.scalars(select(Grab)).all() == []  # no usenet client at all: nothing to hold
+    state = __import__("libraryassembler.retrieval.wanted", fromlist=["state_of"]).state_of(session, world.media)
+    assert state.code == "waiting" and "none is set up" in state.detail
     assert world.session.scalars(select(BlocklistEntry)).all() == []
 
     sab = connections.add_client(session, ADMIN, name="SAB2", type="sabnzbd", url="http://sab2.example")
     tick(world, 1)
 
-    assert (grab.client_id, grab.held, grab.handle) == (sab.id, False, "fake-1") and qbit is not None
+    grab = the_grab(world)
+    assert (grab.state, grab.client_id, grab.handle, grab.held) == ("grabbed", sab.id, "fake-1", False)
+    assert qbit is not None
 
 
 def reasons_sentence(grab):
     from libraryassembler import reasons
 
     return reasons.sentence(grab.reason_code, grab.reason_details)
+
+
+def test_a_release_whose_protocol_has_no_client_at_all_is_not_grabbed_the_media_says_what_is_missing(world):
+    seeded = item(NAME, "t1", ns="torznab", extra='<torznab:attr name="seeders" value="5"/>')
+    world.feed = Indexer(**{"usenet.example": rss(seeded)})
+    torrents = connections.add_indexer(world.session, ADMIN, name="Torrents", protocol="torrent",
+                                       url="https://usenet.example/api")
+    world.session.flush()
+    connections.set_indexer_enabled(world.session, ADMIN, world.usenet.id, False)
+    assert torrents.protocol == "torrent"
+
+    done = tick(world)
+
+    assert done["searched"] == 1 and done["grabbed"] == 0 and world.session.scalars(select(Grab)).all() == []
+    status = world.session.get(SearchStatus, world.media.id)
+    assert status.attention_code == "connection_client_unreachable"
+    assert status.attention_details["connection"] == "a torrent download client"
+    from libraryassembler.retrieval import wanted
+
+    state = wanted.state_of(world.session, world.media)
+    assert state.code == "waiting" and "a torrent download client cannot be reached" in state.detail
+    assert "none is set up" in state.detail
+    assert tick(world, 5)["searched"] == 0  # needs a person: not searched again by itself
+    connections.add_client(world.session, ADMIN, name="qBit", type="qbittorrent", url="http://q.example")
+    assert tick(world, 10)["searched"] == 1  # a client appeared: the media is searched again at once
+    assert world.session.get(SearchStatus, world.media.id).attention_code is None
+    assert [g.state for g in world.session.scalars(select(Grab))] == ["grabbed"]
 
 
 # --- a download from start to finish ---------------------------------------------------------------------------------

@@ -160,6 +160,21 @@ def usable_client(session: Session, protocol: str) -> DownloadClient | None:
     return None
 
 
+def has_client(session: Session, protocol: str) -> bool:
+    """Whether any client for this protocol is set up and switched on, working or not."""
+    return any(client.enabled and client.protocol.value == protocol for client in connections.clients(session))
+
+
+def _clear_missing_clients(session: Session, when: datetime) -> None:
+    """A media that waited for a client to be set up is searched again as soon as one is."""
+    for status in session.scalars(select(SearchStatus).where(
+            SearchStatus.attention_code == "connection_client_unreachable")):
+        protocol = ((status.attention_details or {}).get("connection", "").split() or ["", ""])[1]
+        if has_client(session, protocol):
+            status.attention_code, status.attention_details = None, None
+            status.next_search_at, status.updated_at = None, when
+
+
 def _adapter(client: DownloadClient) -> Adapter:
     return _FACTORY(client)
 
@@ -539,8 +554,18 @@ def search(session: Session, media: Media, *, now: datetime | None = None, trans
             release = judge.remember(session, item.indexer, item.candidate, now=when)
             if release.id not in skip:
                 fresh.append(release)
-    # A release a working client can take comes before one nobody can (that one waits, held, for a client).
-    ordered = [r for r in fresh if usable_client(session, r.protocol)] or fresh
+    # A release a working client can take comes before one that waits, held, for a client that is off or down. A
+    # release whose protocol has no client at all is not grabbed: the media says what is missing instead.
+    ordered = [r for r in fresh if usable_client(session, r.protocol)]
+    ordered = ordered or [r for r in fresh if has_client(session, r.protocol)]
+    if fresh and not ordered:
+        protocol = fresh[0].protocol
+        status.attention_code = "connection_client_unreachable"  # waiting on a setup problem, not a failure
+        status.attention_details = reasons.record(
+            "connection_client_unreachable", reasons.Outcome.CONNECTION,
+            {"connection": f"a {protocol} download client", "error": "none is set up and switched on"})
+        status.updated_at = when
+        return None
     for release in ordered:
         attempt = grab(session, GRABBER, media, release, now=when)
         status.next_search_at, status.backoff_step = None, 0
@@ -568,6 +593,7 @@ def tick(session: Session, now: datetime | None = None, *, transport: Transport 
             log.exception("Following grab %s failed", attempt.id)
             continue
         done["polled"] += 1
+    _clear_missing_clients(session, when)
     room = int(settings.get(session, "max_concurrent_grabs")) - active_count(session)
     if room <= 0 or not connections.ready(session):
         return done
