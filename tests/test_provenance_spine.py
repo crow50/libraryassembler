@@ -604,5 +604,5 @@ def test_the_vocabulary_names_match_the_adrs():
     assert {kind.value for kind in AgentKind} == {"member", "library", "service", "api_key"}
     assert {way.value for way in Through} >= {"web", "api", "mcp", "cli"}
     assert {kind.value for kind in EntityKind} == {
-        "media", "series", "copy", "recycled_copy", "part", "field_value", "trust_score", "grab", "release", "setting",
-        "member", "api_key"}
+        "media", "series", "copy", "recycled_copy", "part", "field_value", "trust_score", "wantlist", "grab", "release",
+        "setting", "member", "api_key"}

@@ -27,6 +27,7 @@ class ActivityKind(StrEnum):
     SERIES_LINKED = "series_linked"  # a media put in a series, which was found or made for it
     IDENTIFIER_ADDED = "identifier_added"  # an ISBN, ASIN or provider id attached to a media
     TRUTH_DISCOVERY_RUN = "truth_discovery_run"  # the nightly job (ADR 0008)
+    WANTLIST = "wantlist"  # a want list was made, confirmed or discarded
     PROWLARR_READ = "prowlarr_read"  # the library read Prowlarr's list of indexers (daily, or an admin's request)
     VALUE_CHOSEN = "value_chosen"  # truth discovery chose one field's value for one media, credited to the library
     RELEASE_SEEN = "release_seen"
@@ -98,6 +99,7 @@ class EntityKind(StrEnum):
     SERIES = "series"
     FIELD_VALUE = "field_value"  # one field of one media, versioned; superseded values are kept
     TRUST_SCORE = "trust_score"  # a source's reliability for one field, one per run, derived from the run before
+    WANTLIST = "wantlist"  # a want list by its id: where it stands
     GRAB = "grab"  # one attempt to get a release: where it stands, by the grab's id
     RELEASE = "release"  # a snapshot of an indexer's candidate when it was seen
     SETTING = "setting"
