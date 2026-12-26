@@ -109,6 +109,19 @@ def entries(series: Series) -> list[SeriesMembership]:
                                                      entry.media.title.casefold(), entry.id))
 
 
+def ensure(session: Session, name: str, openlibrary_key: str) -> Series:
+    """The series Open Library calls ``openlibrary_key``, made (with no media in it yet) if the library has none. A
+    series the library already knows by name but not yet by this key learns the key only through ``link``."""
+    key = openlibrary_key.strip().upper()
+    found = session.scalar(select(Series).where(Series.openlibrary_key == key))
+    if found is None:
+        clean = clean_name(name)
+        found = Series(name=clean, name_key=key_of(clean), openlibrary_key=key, created_at=_now())
+        session.add(found)
+        session.flush()
+    return found
+
+
 # --- the linking rule ----------------------------------------------------------------------------------------------
 
 
@@ -224,5 +237,5 @@ def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcove
     return Linked(series, entry, matched)
 
 
-__all__ = ["Linked", "Match", "SeriesPage", "clean_name", "entries", "get", "key_of", "link", "list_series",
+__all__ = ["Linked", "Match", "SeriesPage", "clean_name", "ensure", "entries", "get", "key_of", "link", "list_series",
            "parse_place"]

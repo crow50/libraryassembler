@@ -12,7 +12,7 @@ from flask import Blueprint, make_response, redirect, render_template, request, 
 from ..api.schemas import PageParams
 from ..database import get_session
 from ..ingestion import recycle, undo
-from ..finding import getting
+from ..finding import getting, wholeseries
 from ..finding import search as finding
 from ..library import authors, browse, detail, fields, files, media, merge, series
 from ..library.kinds import MediaKind
@@ -65,7 +65,8 @@ def series_list():
 def series_page(series_id: int):
     """One series: its entries in reading order, each linked, with whether a copy is held."""
     found = series.get(get_session(), series_id)
-    return render_template("series.html", series=found, entries=series.entries(found))
+    nouns = [wholeseries.NAMES[kind] for kind in wholeseries.wanted_kinds(get_session(), found.id)]
+    return render_template("series.html", series=found, entries=series.entries(found), wanted_kinds=nouns)
 
 
 @bp.get("/authors")
@@ -90,6 +91,47 @@ def add_page():
     return render_template("add.html", error=None, q=query, found=found)
 
 
+def _safe_back(back: str, default: str = "/add") -> str:
+    """Where a form sends the person back to: a page of this application, never another host."""
+    ok = back.startswith(("/add", "/series/", "/media/", "/wanted")) and "//" not in back and "\\" not in back
+    return back if ok else default
+
+
+def _formats(text: str) -> list[str]:
+    return [part for part in text.split(",") if part]
+
+
+@bp.get("/add/series/<series_key>")
+def add_series_page(series_key: str):
+    """What getting every book of a series would do, and the one button that does it (#232)."""
+    formats = _formats(request.args.get("formats", ""))
+    back = _safe_back(request.args.get("back", ""))
+    try:
+        found = wholeseries.plan(get_session(), web.acting(), series_key, formats)
+    except Refusal as refusal:
+        return _refused(refusal, back)
+    except ProviderUnavailable as outage:
+        return _to(back, str(outage), REFUSAL)
+    return render_template("add_series.html", plan=found, formats=",".join(formats), back=back,
+                           series_key=series_key.upper())
+
+
+@bp.post("/add/series/<series_key>/get")
+def add_series_get(series_key: str):
+    """Want every book of the series not yet held or wanted, in the formats chosen (#232)."""
+    back = _safe_back(request.form.get("back", ""))
+    try:
+        made = wholeseries.confirm(get_session(), web.acting(), series_key, _formats(request.form.get("formats", "")))
+    except Refusal as refusal:
+        return _refused(refusal, back)
+    except ProviderUnavailable as outage:
+        return _to(back, str(outage), REFUSAL)
+    said = "; ".join(f"{len(part.to_get)} {part.noun} to get ({len(part.held)} held, {len(part.wanted)} already wanted)"
+                     for part, _ in made)
+    return _to(back, f"Getting all of the series: {said}. The library wants five at a time, in reading order; "
+                     "Wanted shows how far it has got.")
+
+
 @bp.get("/find")
 def find_page():
     """The old Find page: what was typed goes to the Add page."""
@@ -103,8 +145,7 @@ def find_page():
 def get_it():
     """Get one work as an ebook, an audiobook or both: each becomes its own wanted media on the work (#230)."""
     form = request.form
-    back = form.get("back", "")
-    back = back if back.startswith("/add") and "//" not in back else "/add"
+    back = _safe_back(form.get("back", ""))
     try:
         record = getting.record_of(
             title=form.get("title", ""), authors=form.get("authors", ""), work=form.get("work"), isbn=form.get("isbn"),

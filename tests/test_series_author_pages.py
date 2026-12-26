@@ -93,7 +93,7 @@ def test_the_series_list_and_page_show_entries_in_reading_order_with_links(house
     assert page.index("The Way of Kings") < page.index("Words of Radiance")
     assert "#1" in page and "#2" in page and f"/media/{ids['words']}" in page
     assert "held" in page and "audiobook" in page and "/authors?name=Brandon%20Sanderson" in page
-    assert "gaps come from a metadata service" in page
+    assert "asks Open Library for the whole series" in page
 
 
 def test_a_series_that_is_not_there_is_a_404_with_the_reason(house):

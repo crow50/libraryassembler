@@ -29,6 +29,13 @@
     <p class="series-meta">{% if group.authors %}{{ group.authors|join(", ") }} · {% endif %}{{ group.hits|length }} book{{ "" if group.hits|length == 1 else "s" }}{% if not group.whole %} (as far as it could be listed){% endif %}
       {% set held_book, wanted_book = group.count("book") %}{% set held_audio, wanted_audio = group.count("audiobook") %}
       <br>In the library: ebooks {{ held_book }} held, {{ wanted_book }} wanted · audiobooks {{ held_audio }} held, {{ wanted_audio }} wanted</p>
+    <form class="get-all" method="get" action="{{ request.script_root }}/add/series/{{ group.key }}">
+      <input type="hidden" name="back" value="/add?{{ {'q': q}|urlencode }}">
+      <span class="get-label">Get all {{ group.hits|length }} as</span>
+      <button type="submit" name="formats" value="book">Ebooks</button>
+      <button type="submit" name="formats" value="audiobook">Audiobooks</button>
+      <button type="submit" name="formats" value="book,audiobook">Both</button>
+    </form>
     <ol class="works">
       {% for hit in group.hits %}{{ work_row(hit, q, group.found, numbered=True) }}{% endfor %}
     </ol>

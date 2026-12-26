@@ -619,6 +619,24 @@ class WorksSearchOut(BaseModel):
     notes: list[str]
 
 
+class SeriesGetIn(BaseModel):
+    formats: list[str] = Field(description="book, audiobook or both")
+
+
+class SeriesGetPartOut(BaseModel):
+    kind: str
+    queued: int = Field(description="Books put in the paced queue: the library wants five a round, in reading order")
+    held: int = Field(description="Skipped: already held")
+    already_wanted: int = Field(description="Skipped: already wanted")
+    want_list_id: int | None = Field(description="The want list made for this format; null when nothing was left")
+
+
+class SeriesGetOut(BaseModel):
+    name: str
+    series_key: str
+    parts: list[SeriesGetPartOut]
+
+
 class WorksSearch(BaseModel):
     q: str = Field(description="A title, an author, a series, an ISBN or an ASIN")
     refresh: bool = Field(default=False, description="Ask the service again instead of using the cached answer")
