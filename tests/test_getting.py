@@ -290,3 +290,18 @@ def test_a_plain_member_may_do_all_of_it_and_only_a_signed_in_one(home, csrf_tok
     for path in ("/wanted", "/blocklist", f"/media/{home.book.id}/releases", "/activity/grabs"):
         assert anonymous.get(path).status_code in (302, 303, 401), path
     assert home.clients["Eve"].get(f"/media/{home.book.id}/releases").status_code == 200
+
+
+def test_the_results_tables_stack_into_labelled_rows_on_a_phone(home):
+    """#227: the release table keeps its columns on a wide screen and, below 40 rem, becomes one card for each release
+    (the CSS is `table.stack`); each cell that is not the title says what it is and an empty one is not drawn."""
+    sam = home.clients["Sam"]
+
+    releases = text(sam.get(f"/media/{home.book.id}/releases"))
+    wanted = text(sam.get("/wanted"))
+
+    assert 'class="releases stack"' in releases and 'data-label="The library says"' in releases
+    assert 'data-label="Size"' in releases and 'class="cell-actions"' in releases
+    assert 'class="library wanted stack"' in wanted and 'data-label="State"' in wanted
+    css = sam.get("/static/app.css").get_data(as_text=True)
+    assert "table.stack td[data-label]::before" in css and "max-width: 40rem" in css
