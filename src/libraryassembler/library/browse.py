@@ -32,7 +32,7 @@ class Row:
     kind: str
     title: str
     authors: str
-    #: "Stormlight Archive #2" or the series' name alone, from the primary series; ``None`` when it has none.
+    #: The primary series' name ("Stormlight Archive", no place in it); ``None`` when it has none.
     series: str | None
     series_id: int | None
     held: bool
@@ -93,14 +93,10 @@ def _order(sort: Sort) -> list:
     return title
 
 
-def _series_label(media: Media) -> str | None:
+def _series_name(media: Media) -> str | None:
+    """The primary series' name alone; the place in it is on the series page, not in this column."""
     entry = next((item for item in media.series_memberships if item.is_primary), None)
-    if entry is None:
-        return None
-    if entry.position is None:
-        return entry.series.name
-    place = f"{entry.position:g}" + (f"-{entry.position_end:g}" if entry.position_end is not None else "")
-    return f"{entry.series.name} #{place}"
+    return entry.series.name if entry is not None else None
 
 
 def _kind(kind: str | MediaKind | None) -> MediaKind:
@@ -148,7 +144,7 @@ def browse(session: Session, kind: str | MediaKind | None, *, sort: str | Sort =
         statement.order_by(*_order(chosen)).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE).options(
             selectinload(Media.copies), selectinload(Media.series_memberships).selectinload(SeriesMembership.series))
     ).all()
-    rows = [Row(item.id, item.kind, item.title, ", ".join(item.author_names), _series_label(item),
+    rows = [Row(item.id, item.kind, item.title, ", ".join(item.author_names), _series_name(item),
                 _series_id(item), bool(item.copies), item.wanted) for item in media]
     return Browse(rows, kind, chosen, query, page, pages, total)
 

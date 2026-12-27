@@ -148,7 +148,8 @@ def test_the_list_sorts_by_title_author_or_series(house):
     assert titles(sam.get("/?sort=author")) == ["Zebra", "Mango", "Kings", "Words", "apple"]
     assert titles(sam.get("/?sort=series")) == ["Kings", "Words", "apple", "Mango", "Zebra"]
     assert titles(sam.get("/?sort=nonsense")) == titles(sam.get("/?sort=title"))
-    assert "Stormlight #1" in text(sam.get("/?sort=series"))
+    by_series = text(sam.get("/?sort=series"))
+    assert "Stormlight" in by_series and "Stormlight #" not in by_series  # the column holds the name, no place
 
 
 def test_search_matches_every_word_in_the_title_the_authors_or_the_series_ignoring_case(house):
@@ -340,7 +341,7 @@ def test_identifiers_and_series_are_added_from_the_media_page(house, csrf_token)
     assert "Stormlight Archive</a> #2" in text(sam.get(f"/media/{second}"))
     assert "(primary)" in text(sam.get(f"/media/{second}"))
     listing = text(sam.get("/?sort=series"))
-    assert "Stormlight Archive #1" in listing and "Stormlight Archive #2" in listing
+    assert "Stormlight Archive" in listing and "Stormlight Archive #" not in listing
     assert titles(sam.get("/?sort=series")) == ["Kings", "Words"]
 
 

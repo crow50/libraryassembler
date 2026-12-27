@@ -144,6 +144,9 @@ def test_the_results_offer_get_all_and_the_confirmation_lists_what_will_be_wante
     assert "Get all 3 as" in results and f"/add/series/{KEY}" in results
     assert "Get all of The Lantern Wars" in page and "As ebooks" in page and "As audiobooks" in page
     assert "3 will be wanted, in reading order" in page and "Want these 6 books" in page
+    raw = sam.get(f"/add/series/{KEY}?formats=book").get_data(as_text=True)
+    assert "<ol" not in raw  # no numbering of the list's own; the place in the series is the only number
+    assert '<span class="place">1</span>' in raw and '<span class="place">2</span>' in raw
     done = sam.post(f"/add/series/{KEY}/get", data={
         "csrf_token": csrf_token(sam, "/add"), "formats": "book,audiobook", "back": "/add?q=lantern"})
     after = text(sam.get(done.headers["Location"]))
