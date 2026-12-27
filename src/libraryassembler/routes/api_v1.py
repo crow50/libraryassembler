@@ -8,6 +8,7 @@ from .. import health, version
 from ..api import me
 from ..api import arrivals as arrivals_api
 from ..api import finding as finding_api
+from ..api import follows as follows_api
 from ..api import history as history_api
 from ..api import lookup as lookup_api
 from ..api import media as media_api
@@ -25,7 +26,9 @@ from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntr
                            MediaPage, MediaPatch, MergeIn, MeResponse, PageParams, ProblemDetails, RecycledOut,
                            RecycledPage,
                            RefreshIn, RefreshOut, RemoveQuery, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage,
-                           SeriesGetIn, SeriesGetOut, TrustList, TruthRunOut, WorksSearch, WorksSearchOut)
+                           SeriesGetIn, SeriesGetOut, TrustList, TruthRunOut, WorksSearch, WorksSearchOut,
+                           AcceptIn, AcceptOut, AuthorCandidatePage, AuthorCandidateQuery, SuggestionPage, BackfillDone,
+                           BackfillOut, FollowEntryOut, FollowIn, FollowOut, FollowPage, FollowPatch, SyncOut)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -174,6 +177,123 @@ def get_whole_series(series_key: str, json: SeriesGetIn):
     """Want every book of a series (Open Library's key, such as OL334747L) as ebooks, audiobooks or both (a read-write
     key). Books already held or wanted are skipped. The library wants five a round, in reading order."""
     return finding_api.get_series(get_session(), web.acting(), series_key, json.formats)
+
+
+_FOLLOW_ERRORS = dict(HTTP_400=ProblemDetails, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                      HTTP_404=ProblemDetails, HTTP_409=ProblemDetails, HTTP_503=ProblemDetails)
+
+
+@bp.get("/follows")
+@spec.validate(resp=Response(HTTP_200=FollowPage, HTTP_401=ProblemDetails), tags=["follows"],
+               force_resp_serialize=True, operation_id="listFollows")
+def list_follows():
+    """Every follow that is not ended, with where it stands and how many suggestions wait."""
+    return follows_api.listing(get_session())
+
+
+@bp.get("/follows/authors")
+@spec.validate(query=AuthorCandidateQuery, resp=Response(HTTP_200=AuthorCandidatePage, **_FOLLOW_ERRORS),
+               tags=["follows"], force_resp_serialize=True, operation_id="findAuthorsToFollow")
+def follow_authors(query: AuthorCandidateQuery):
+    """The authors a provider knows by a name, for a follow to be made from one (several people share a name)."""
+    return follows_api.candidates(get_session(), query.name)
+
+
+@bp.get("/follows/suggestions")
+@spec.validate(resp=Response(HTTP_200=SuggestionPage, HTTP_401=ProblemDetails), tags=["follows"],
+               force_resp_serialize=True, operation_id="listSuggestions")
+def list_suggestions():
+    """Every suggestion waiting for an answer, of every follow."""
+    return follows_api.suggestions(get_session())
+
+
+@bp.post("/follows")
+@spec.validate(json=FollowIn, resp=Response(HTTP_200=FollowOut, **_FOLLOW_ERRORS), tags=["follows"],
+               force_resp_serialize=True, operation_id="createFollow")
+def create_follow(json: FollowIn):
+    """Follow a series or an author (a read-write key). The list the provider gives now is the back catalogue."""
+    return follows_api.create(get_session(), web.acting(), json)
+
+
+@bp.get("/follows/<int:follow_id>")
+@spec.validate(resp=Response(HTTP_200=FollowOut, HTTP_401=ProblemDetails, HTTP_404=ProblemDetails), tags=["follows"],
+               force_resp_serialize=True, operation_id="getFollow")
+def get_follow(follow_id: int):
+    """One follow with its entries and what became of each."""
+    return follows_api.one(get_session(), follow_id)
+
+
+@bp.patch("/follows/<int:follow_id>")
+@spec.validate(json=FollowPatch, resp=Response(HTTP_200=FollowOut, **_FOLLOW_ERRORS), tags=["follows"],
+               force_resp_serialize=True, operation_id="updateFollow")
+def update_follow(follow_id: int, json: FollowPatch):
+    """Change a follow's mode or formats (a read-write key)."""
+    return follows_api.patch(get_session(), web.acting(), follow_id, json)
+
+
+@bp.post("/follows/<int:follow_id>/sync")
+@spec.validate(resp=Response(HTTP_200=SyncOut, **_FOLLOW_ERRORS), tags=["follows"], force_resp_serialize=True,
+               operation_id="syncFollow")
+def sync_follow(follow_id: int):
+    """Check now (a read-write key). A provider that is down is answered with `ok: false` and changes nothing."""
+    return follows_api.sync(get_session(), web.acting(), follow_id)
+
+
+@bp.post("/follows/<int:follow_id>/pause")
+@spec.validate(resp=Response(HTTP_200=FollowOut, **_FOLLOW_ERRORS), tags=["follows"], force_resp_serialize=True,
+               operation_id="pauseFollow")
+def pause_follow(follow_id: int):
+    """Pause a follow (a read-write key): nothing is checked or wanted until it is resumed."""
+    return follows_api.pause(get_session(), web.acting(), follow_id, True)
+
+
+@bp.post("/follows/<int:follow_id>/resume")
+@spec.validate(resp=Response(HTTP_200=FollowOut, **_FOLLOW_ERRORS), tags=["follows"], force_resp_serialize=True,
+               operation_id="resumeFollow")
+def resume_follow(follow_id: int):
+    """Resume a paused follow (a read-write key)."""
+    return follows_api.pause(get_session(), web.acting(), follow_id, False)
+
+
+@bp.post("/follows/<int:follow_id>/unfollow")
+@spec.validate(resp=Response(HTTP_200=FollowOut, **_FOLLOW_ERRORS), tags=["follows"], force_resp_serialize=True,
+               operation_id="unfollow")
+def unfollow(follow_id: int):
+    """End a follow (a read-write key). What it wanted stays wanted; the record stays."""
+    return follows_api.unfollow(get_session(), web.acting(), follow_id)
+
+
+@bp.get("/follows/<int:follow_id>/backfill")
+@spec.validate(resp=Response(HTTP_200=BackfillOut, HTTP_401=ProblemDetails, HTTP_404=ProblemDetails,
+                             HTTP_409=ProblemDetails), tags=["follows"], force_resp_serialize=True,
+               operation_id="previewBackfill")
+def preview_backfill(follow_id: int):
+    """What a backfill would want in each format: the back catalogue not yet held or wanted. Wants nothing."""
+    return follows_api.backfill_plan(get_session(), follow_id)
+
+
+@bp.post("/follows/<int:follow_id>/backfill")
+@spec.validate(resp=Response(HTTP_200=BackfillDone, **_FOLLOW_ERRORS), tags=["follows"], force_resp_serialize=True,
+               operation_id="backfill")
+def backfill_follow(follow_id: int):
+    """Want the back catalogue (a read-write key): one want list per format, wanted five a round in reading order."""
+    return follows_api.backfill(get_session(), web.acting(), follow_id)
+
+
+@bp.post("/follows/entries/<int:entry_id>/accept")
+@spec.validate(json=AcceptIn, resp=Response(HTTP_200=AcceptOut, **_FOLLOW_ERRORS), tags=["follows"],
+               force_resp_serialize=True, operation_id="acceptSuggestion")
+def accept_suggestion(entry_id: int, json: AcceptIn):
+    """Get a suggested entry in the formats chosen (a read-write key)."""
+    return follows_api.accept(get_session(), web.acting(), entry_id, json.formats)
+
+
+@bp.post("/follows/entries/<int:entry_id>/dismiss")
+@spec.validate(resp=Response(HTTP_200=FollowEntryOut, **_FOLLOW_ERRORS), tags=["follows"],
+               force_resp_serialize=True, operation_id="dismissSuggestion")
+def dismiss_suggestion(entry_id: int):
+    """Dismiss a suggestion (a read-write key): this follow does not suggest it again."""
+    return follows_api.dismiss(get_session(), web.acting(), entry_id)
 
 
 @bp.post("/media/<int:media_id>/refresh")

@@ -640,3 +640,101 @@ class SeriesGetOut(BaseModel):
 class WorksSearch(BaseModel):
     q: str = Field(description="A title, an author, a series, an ISBN or an ASIN")
     refresh: bool = Field(default=False, description="Ask the service again instead of using the cached answer")
+
+
+class FollowEntryOut(BaseModel):
+    id: int
+    work: str
+    title: str
+    authors: list[str]
+    position: float | None
+    year: int | None
+    origin: str = Field(description="backlist (on the list when the follow was made) or new (found by a later sync)")
+    state: str = Field(description="listed, wanted, suggested, dismissed or excluded")
+    reason: str | None = Field(description="Why an author follow left it out")
+
+
+class FollowOut(BaseModel):
+    id: int
+    target: str = Field(description="series or author")
+    provider_key: str = Field(description="Open Library's key: OL...L for a series, OL...A for an author")
+    name: str
+    formats: list[str]
+    mode: str = Field(description="automatic or suggest")
+    state: str = Field(description="active, paused, finished or ended")
+    created_by: str
+    last_synced_at: str | None
+    last_sync_ok: bool
+    last_sync_note: str | None
+    suggestions: int
+    entries: list[FollowEntryOut] | None = Field(default=None, description="Only in the answer for one follow")
+
+
+class FollowPage(BaseModel):
+    items: list[FollowOut]
+
+
+class FollowIn(BaseModel):
+    target: str = Field(description="series or author")
+    key: str = Field(description="Open Library's key for the series (a search result gives it) or the author "
+                     "(`GET /follows/authors` lists the candidates)")
+    name: str | None = Field(default=None, description="The author's name, as the candidate gave it; an author only")
+    formats: list[str] | None = Field(default=None, description="book, audiobook or both; left out, the formats "
+                                      "already held")
+    mode: str | None = Field(default=None, description="automatic (default for a series) or suggest (an author)")
+
+
+class FollowPatch(BaseModel):
+    mode: str | None = None
+    formats: list[str] | None = None
+
+
+class AuthorCandidateOut(BaseModel):
+    key: str
+    name: str
+    work_count: int
+    top_work: str | None
+
+
+class AuthorCandidatePage(BaseModel):
+    items: list[AuthorCandidateOut]
+
+
+class SuggestionPage(BaseModel):
+    items: list[FollowEntryOut]
+
+
+class AuthorCandidateQuery(BaseModel):
+    name: str = Field(description="The author's name; several people may share it")
+
+
+class SyncOut(BaseModel):
+    ok: bool
+    new: int
+    wanted: int
+    suggested: int
+    summary: str
+    follow: FollowOut
+
+
+class AcceptIn(BaseModel):
+    formats: list[str] | None = Field(default=None, description="book, audiobook or both; left out, the follow's")
+
+
+class AcceptOut(BaseModel):
+    results: list[RequestResultOut]
+
+
+class BackfillPartOut(BaseModel):
+    kind: str
+    to_get: list[FollowEntryOut]
+    held: int
+    already_wanted: int
+
+
+class BackfillOut(BaseModel):
+    parts: list[BackfillPartOut]
+
+
+class BackfillDone(BaseModel):
+    parts: list[SeriesGetPartOut]

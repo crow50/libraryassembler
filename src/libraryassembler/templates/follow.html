@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — {{ follow.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/follows">Follows</a></p>
+<h1>{{ follow.name }} <small>{{ "series" if follow.target == "series" else "author" }}</small></h1>
+<p>{{ follow.formats|map("replace", "audiobook", "audiobooks")|map("replace", "book", "ebooks")|join(" and ") }} ·
+  {{ "wants new entries by itself" if follow.mode == "automatic" else "suggests new entries" }} · <strong>{{ follow.state }}</strong><br>
+  <small>{% if follow.last_synced_at %}Checked {{ follow.last_synced_at.strftime("%Y-%m-%d %H:%M UTC") }}: {{ follow.last_sync_note }}{% else %}Not checked yet.{% endif %}</small></p>
+
+{% if follow.state != "ended" %}
+<form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/update">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="mode">New entries</label>
+  <select id="mode" name="mode">
+    <option value="automatic"{% if follow.mode == "automatic" %} selected{% endif %}>are wanted by themselves</option>
+    <option value="suggest"{% if follow.mode == "suggest" %} selected{% endif %}>are suggested to me</option>
+  </select>
+  <label for="formats">in</label>
+  <select id="formats" name="formats">
+    {% for value, label in (("book", "ebooks"), ("audiobook", "audiobooks"), ("book,audiobook", "both")) %}
+    <option value="{{ value }}"{% if follow.formats|join(",") == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Save</button>
+</form>
+{% if follow.target == "author" %}<p><small>An author follow only suggests: Open Library's list for an author is noisy, so nothing is wanted without you.</small></p>{% endif %}
+
+<h2>Back catalogue</h2>
+{% if open_back %}
+<p>{{ open_back }} entr{{ "y" if open_back == 1 else "ies" }} on the list when you followed {{ "is" if open_back == 1 else "are" }} neither held nor wanted. Getting them is a choice of its own:</p>
+{% for part in plan %}
+<p><strong>As {{ noun[part.kind] }}:</strong> {{ part.to_get|length }} would be wanted ({{ part.held|length }} held, {{ part.wanted|length }} already wanted).</p>
+<ol class="plain-list">{% for entry in part.to_get %}<li>{% if entry.position is not none %}{{ "%g"|format(entry.position) }}. {% endif %}{{ entry.title }}</li>{% endfor %}</ol>
+{% endfor %}
+<form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/backfill">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit">Want these {{ open_back }}</button>
+</form>
+{% else %}
+<p>Nothing is left of the back catalogue to get.</p>
+{% endif %}
+{% endif %}
+
+{% for state in by_state %}
+{% if by_state[state] %}
+<h2>{{ {"suggested": "Suggested", "wanted": "Wanted", "listed": "Listed, not wanted", "dismissed": "Dismissed", "excluded": "Left out"}[state.value] }} ({{ by_state[state]|length }})</h2>
+<ul>
+  {% for entry in by_state[state] %}
+  <li>{% if entry.position is not none %}{{ "%g"|format(entry.position) }}. {% endif %}{{ entry.title }}{% if entry.reason %} <small>— {{ entry.reason }}</small>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endfor %}
+{% endblock %}
