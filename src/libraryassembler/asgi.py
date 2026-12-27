@@ -112,7 +112,9 @@ def create_asgi_app(config: AppConfig | None = None, *, announce_setup: bool = F
             from . import workers
 
             workers.start(flask_app)
-        shown = config.base_url.strip().rstrip("/") or f"http://{config.host}:{config.port}"
+        # 0.0.0.0 is "every interface", not an address to open: a container says so rather than print it.
+        host = "<this machine's address>" if config.host in ("0.0.0.0", "::") else config.host
+        shown = config.base_url.strip().rstrip("/") or f"http://{host}:{config.port}"
         setup.announce(flask_app, address=shown)
     return compose(flask_app, base_path=base_path(config.base_url))
 

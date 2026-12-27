@@ -1,0 +1,52 @@
+# LibraryAssembler at home, as one container (docs/docker.md says how to use this file).
+#
+# Everything the household changes is in the variables below or in the files they point at; the defaults suit a first try
+# from this folder. Put the variables in a file called .env beside this one, or export them.
+#
+#   LA_UID, LA_GID  the user and group the library runs as, so the files it writes are yours (id -u, id -g).
+#   LA_DATA         the data directory on this machine: the database, config.toml and the session key. Make it first,
+#                   as that user, mode 0700. Never put it on a share other people can read: it holds every secret.
+#   LA_MEDIA        ONE folder that holds the library roots and the download client's completed folder, as
+#                   books/, audiobooks/ and downloads/. They must be on the same filesystem for a torrent to be
+#                   hardlinked instead of copied, so mount the folder that holds all three, not three mounts.
+#   LA_PORT         the address and port to publish. The default is this machine only, for a reverse proxy to
+#                   reach; use 8000:8000 to reach the library directly on your network (it has no TLS of its own).
+#   LA_IMAGE        the image name. Build it with `docker compose build`, or give a name you built yourself.
+services:
+  library:
+    image: ${LA_IMAGE:-libraryassembler:local}
+    build:
+      context: .
+      args:
+        # The image has no git; these say which commit it is (what Settings > System shows).
+        COMMIT: ${COMMIT:-}
+        COMMIT_DATE: ${COMMIT_DATE:-}
+    user: "${LA_UID:-1000}:${LA_GID:-1000}"
+    restart: unless-stopped
+    ports:
+      - "${LA_PORT:-127.0.0.1:8000}:8000"
+    volumes:
+      - ${LA_DATA:-./data}:/data
+      - ${LA_MEDIA:-./media}:/media
+      # An optional drop folder: files put here are taken in. Then set it under Settings > Library as /drop.
+      # - ${LA_DROP:-./drop}:/drop
+    # Reach the download client's completed folder through the same /media mount: set its path mapping under
+    # Settings > Downloading to the client's own path for the folder and /media/downloads/<folder> here.
+
+  # PostgreSQL instead of the default SQLite file (ADR 0004 keeps the schema portable; it is not yet advertised as
+  # supported). Remove the comment marks, give the password a value of your own, and set database_url in config.toml to
+  #   postgresql+psycopg://libraryassembler:<password>@postgres/libraryassembler
+  # postgres:
+  #   image: postgres:18
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: libraryassembler
+  #     POSTGRES_DB: libraryassembler
+  #     POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+  #   secrets: [postgres_password]
+  #   volumes:
+  #     - ${LA_PG:-./postgres}:/var/lib/postgresql
+  #
+  # secrets:
+  #   postgres_password:
+  #     file: ./postgres-password.txt
