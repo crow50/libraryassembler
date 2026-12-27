@@ -1,10 +1,11 @@
 """The media endpoints' answers: a service's media rendered as the API's models (#134)."""
 from __future__ import annotations
 
+from flask import make_response
 from sqlalchemy.orm import Session
 
 from ..finding import getting
-from ..library import authors, fields
+from ..library import authors, covers, fields
 from ..library import media as service
 from ..library import merge as merge_service
 from ..library.models import Media
@@ -80,3 +81,16 @@ def revert(session: Session, acting: Acting, media_id: int, field: str) -> Media
 
 
 __all__ = ["author", "create", "merge", "patch", "revert", "listing", "one", "render", "undo_merge"]
+
+
+def cover(session: Session, media_id: int):
+    """A media's cover picture, or a plain 404 when it has none. The media must exist, so an unknown id is a refusal."""
+    service.get(session, media_id)
+    path = covers.cover_path(session, media_id)
+    if path is None:
+        return make_response("", 404)
+    # The bytes, not send_file: the API layer reads a response body to check it, which a streamed file does not allow.
+    response = make_response(path.read_bytes())
+    response.headers["Content-Type"] = "image/jpeg"
+    response.headers["Cache-Control"] = "private, max-age=604800"
+    return response

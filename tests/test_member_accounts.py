@@ -370,7 +370,7 @@ def test_the_members_page_lists_everyone_with_a_plain_form_for_each_action(house
 
     assert "Ana (you)" in html and ">Sam<" in html
     assert html.count("<form") == html.count('name="csrf_token"') >= 5
-    assert html.count("<script") == 1  # only the vendored htmx, which enhances nothing here: it works without
+    assert html.count("<script") == 2  # layout script + htmx
 
 
 def test_an_admin_adds_a_member_who_can_then_sign_in(household, csrf_token, sign_in):

@@ -40,7 +40,7 @@ class Page(HTMLParser):
                 self.inline_event_handlers.append(f"<{tag} {name}>")
         if tag == "script":
             self.scripts.append(attributes)
-        if tag == "a" and "nav" in self._stack:
+        if tag == "a" and "menu-link" in (attributes.get("class") or "").split():
             self._link = (attributes.get("href", ""), attributes.get("aria-current") == "page")
         if tag == "p" and "flash" in (attributes.get("class") or "").split():
             category = next(c.removeprefix("flash-") for c in attributes["class"].split() if c.startswith("flash-"))
@@ -126,13 +126,13 @@ def form_app(make_app, monkeypatch):
 def test_the_menu_lists_every_page_of_the_spec_in_order(client):
     page = page_of(client.get("/"))
 
-    assert [label for label, _, _ in page.menu] == ["Library", "Wanted", "Add", "Activity", "Review", "Follows"]
+    assert [label for label, _, _ in page.menu] == ["Library", "Wanted", "Add", "Activity", "Follows"]
 
 
 def test_the_menu_links_each_page_from_the_application_root(client):
     page = page_of(client.get("/"))
 
-    assert [href for _, href, _ in page.menu] == ["/", "/wanted", "/add", "/activity", "/review", "/follows"]
+    assert [href for _, href, _ in page.menu] == ["/", "/wanted", "/add", "/activity", "/follows"]
 
 
 def test_the_page_you_are_on_is_marked_in_the_menu(client):
@@ -192,7 +192,7 @@ def test_the_landing_page_extends_the_layout(client):
     assert "<nav" in html
     assert 'id="content"' in html
     assert "Your library" in page.main_text
-    assert re.search(r"<title>LibraryAssembler — Home</title>", html)
+    assert re.search(r"<title>Library · LibraryAssembler</title>", html)
 
 
 def test_the_layout_names_the_application_in_the_menu(client):
@@ -206,18 +206,34 @@ def test_a_page_rendered_with_no_javascript_has_the_menu_and_the_content(client)
     # The server sends the whole page; a browser that runs no script gets exactly this.
     page = page_of(client.get("/"))
 
-    assert len(page.menu) == 6
+    assert len(page.menu) == 5
     assert "Your library" in page.main_text
 
 
-def test_the_only_script_is_the_vendored_htmx_loaded_deferred(client):
+def test_the_only_scripts_are_the_layouts_own_and_the_vendored_htmx_loaded_deferred(client):
     page = page_of(client.get("/"))
 
-    assert len(page.scripts) == 1
-    script = page.scripts[0]
-    assert script["src"] == "/static/vendor/htmx/htmx.min.js"
-    assert "defer" in script
-    assert "async" not in script
+    assert [script["src"] for script in page.scripts] == ["/static/layout.js", "/static/vendor/htmx/htmx.min.js"]
+    layout, htmx = page.scripts
+    assert "defer" not in layout  # it marks the page as having script before the first paint (no open-menu flash)
+    assert "defer" in htmx
+    assert "async" not in layout and "async" not in htmx
+
+
+def test_the_menu_hides_a_page_that_is_not_built_and_shows_it_once_it_is():
+    """Review is in the menu's list so its path is settled, but its link waits for its screen (#172)."""
+    hidden = [item.label for item in ui.MENU if not item.built]
+    assert hidden == ["Review"]
+    assert "Review" not in [item.label for item in ui.MENU if item.built]
+
+
+def test_a_page_that_is_built_is_not_hidden(make_app):
+    """When the Review screen exists, the flag has to be flipped: a route at /review and a hidden link fail together."""
+    app = make_app("menu-built")
+    routes = {rule.rule for rule in app.url_map.iter_rules()}
+    for item in ui.MENU:
+        if item.path in routes:
+            assert item.built, f"{item.label} has a page at {item.path} but is still hidden from the menu"
 
 
 def test_nothing_in_the_page_runs_script_inline_or_depends_on_it(client):
@@ -230,7 +246,7 @@ def test_nothing_in_the_page_runs_script_inline_or_depends_on_it(client):
 
 
 def test_the_vendored_script_and_styles_the_layout_names_are_served(client):
-    for path in ("/static/vendor/htmx/htmx.min.js", "/static/vendor/water.css/water.css", "/static/app.css"):
+    for path in ("/static/vendor/htmx/htmx.min.js", "/static/vendor/pico/pico.min.css", "/static/app.css"):
         assert client.get(path).status_code == 200, path
 
 

@@ -110,7 +110,7 @@ def test_an_author_follow_is_a_pick_then_suggestions_are_accepted_as_both_or_dis
                      data={"csrf_token": csrf_token(sam, "/follows"), "formats": "book"})
 
     assert "Suggestions (2)" in tab and "Brand New Novel" in tab and "Both" in tab and "Dismiss" in tab
-    assert "2 suggestions" in home and "wait for an answer" in home
+    assert "2 suggestions" in home and "waiting for an answer" in home
     assert got.count("added and wanted") == 2 and "Ebooks" in got and "audiobooks" in got
     assert "Dismissed" in gone and "No suggestions" in gone
     assert "is wanted, not a suggestion any more" in text(sam.get(stale.headers["Location"]))
@@ -131,7 +131,7 @@ def test_the_series_page_and_the_author_page_offer_follow_and_every_page_has_no_
     assert "Follow this author" in author_page
     for path in ("/follows", "/follows?tab=suggestions", "/follows/author?name=Ada+Quill"):
         body = sam.get(path).get_data(as_text=True)
-        assert body.count("<script") == 1 and body.count('method="post"') == body.count("csrf_token"), path
+        assert body.count("<script") == 2 and body.count('method="post"') == body.count("csrf_token"), path
 
 
 def test_a_follow_says_why_it_is_unavailable_when_no_provider_lists_works(web):

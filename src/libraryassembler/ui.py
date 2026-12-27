@@ -7,8 +7,10 @@ message at the top of the page, above everything else. The pages work with no sc
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 
+from markupsafe import Markup
 from flask import Flask, flash, g, make_response, redirect, render_template, request
 from werkzeug.wrappers import Response
 
@@ -33,17 +35,19 @@ class MenuItem:
     path: str
     #: Shown only to an admin. Admin-only entries are hidden, not greyed out (spec section 5).
     admin_only: bool = False
+    #: Whether the page exists. A link to a page that is not built is left out of the menu, not shown and dead; the
+    #: slice that builds the page sets this and ``tests/test_layout.py`` fails if a page exists and the flag does not.
+    built: bool = True
 
 
 #: Spec section 5: "Menu: Library, Wanted, Add, Activity, Review, Follows, plus Settings for admins." Home is the
-#: library. The other pages arrive with their slices; until then their links lead nowhere yet, and a slice that
-#: builds one only has to answer at the path named here.
+#: library. Review is in the list, so its path is settled, but it is hidden until its screen is built.
 MENU = (
     MenuItem("Library", "/"),
     MenuItem("Wanted", "/wanted"),
     MenuItem("Add", "/add"),
     MenuItem("Activity", "/activity"),
-    MenuItem("Review", "/review"),
+    MenuItem("Review", "/review", built=False),
     MenuItem("Follows", "/follows"),
     MenuItem("Settings", "/settings", admin_only=True),
 )
@@ -66,7 +70,7 @@ def is_admin() -> bool:
 
 def visible_menu() -> list[MenuItem]:
     admin = is_admin()
-    return [item for item in MENU if admin or not item.admin_only]
+    return [item for item in MENU if item.built and (admin or not item.admin_only)]
 
 
 def _is_current(item: MenuItem) -> bool:
@@ -105,9 +109,28 @@ def file_size(size: int) -> str:
     raise AssertionError("unreachable")  # pragma: no cover
 
 
+def local_time(when: datetime | None, style: str = "datetime") -> Markup:
+    """A moment as a ``<time>`` element: the page shows it in the viewer's own time zone, and says UTC without script.
+
+    ``style`` is ``datetime`` (27 Dec 2026, 2:00 PM) or ``date`` (27 Dec 2026). The element carries the exact moment,
+    so ``static/layout.js`` can rewrite its text; with no script the text is the same moment in UTC, labelled as such.
+    A naive moment is taken to be UTC, which is how the database keeps them.
+    """
+    if when is None:
+        return Markup("")
+    moment = when.replace(tzinfo=timezone.utc) if when.tzinfo is None else when.astimezone(timezone.utc)
+    if style == "date":
+        text = f"{moment.day} {moment:%b %Y}"
+    else:
+        text = f"{moment.day} {moment:%b %Y}, {moment:%H:%M} UTC"
+    return Markup('<time datetime="{}" data-style="{}">{}</time>').format(
+        moment.strftime("%Y-%m-%dT%H:%M:%SZ"), style, text)
+
+
 def init_app(app: Flask) -> None:
     """Give every template the menu and what it needs to draw it."""
     app.add_template_filter(file_size, "file_size")
+    app.add_template_filter(local_time, "local_time")
 
     @app.context_processor
     def layout_context() -> dict:

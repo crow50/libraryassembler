@@ -129,5 +129,5 @@ def test_the_manual_form_lives_at_add_manual_and_the_pages_have_no_script_and_to
     assert made.status_code == 303 and made.headers["Location"].startswith("/media/")
     for path in ("/add", "/add?q=lantern", "/add/manual"):
         body = sam.get(path).get_data(as_text=True)
-        assert body.count("<script") == 1 and body.count('method="post"') == body.count("csrf_token"), path
+        assert body.count("<script") == 2 and body.count('method="post"') == body.count("csrf_token"), path
         assert "http://" not in body.replace("http://www.w3.org", "") and "https://" not in body, path

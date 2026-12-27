@@ -1,38 +1,52 @@
-{#- One page of the library as a table: the same rows on the home page and the wanted list. -#}
-{% macro media_table(listing) %}
+{% from "_ui.html" import cover, format_badge, state_badge %}
+{#- One page of the library as a shelf: a cover, the title, who wrote it, its series, its format and where it stands.
+    The same rows are on the home page; ``states`` (media id -> wanted state) says searching or downloading when it is. -#}
+{% macro shelf(listing, states) %}
 {% if listing.rows %}
-<table class="library stack">
-  <thead><tr><th>Title</th><th>Authors</th><th>Series</th><th>State</th></tr></thead>
-  <tbody>
+<ul class="shelf">
   {% for row in listing.rows %}
-  <tr>
-    <td><a href="{{ request.script_root }}/media/{{ row.id }}">{{ row.title }}</a></td>
-    <td data-label="By">{{ row.authors }}</td>
-    <td data-label="Series">{% if row.series_id %}<a href="{{ request.script_root }}/series/{{ row.series_id }}">{{ row.series }}</a>{% endif %}</td>
-    <td data-label="State">{% if row.held %}held{% elif row.wanted %}wanted{% else %}not held{% endif %}</td>
-  </tr>
+  {% set state = states.get(row.id) if states else none %}
+  <li class="book">
+    <a class="cover-link" href="{{ request.script_root }}/media/{{ row.id }}" tabindex="-1" aria-hidden="true">{{ cover(row.id) }}</a>
+    <div class="book-main">
+      <a class="book-title" href="{{ request.script_root }}/media/{{ row.id }}">{{ row.title }}</a>
+      {% if row.authors %}<span class="book-by">{{ row.authors }}</span>{% endif %}
+      {% if row.series_id %}<span class="book-series">In <a href="{{ request.script_root }}/series/{{ row.series_id }}">{{ row.series }}</a></span>{% endif %}
+      <span class="badges book-state">
+        {{ format_badge(row.kind) }}
+        {% if state %}{{ state_badge(state.code, state.label|capitalize) }}{% elif row.held %}{{ state_badge("held", "Held") }}{% elif row.wanted %}{{ state_badge("wanted", "Wanted") }}{% else %}{{ state_badge("idle", "Not held") }}{% endif %}
+      </span>
+    </div>
+  </li>
   {% endfor %}
-  </tbody>
-</table>
-{% if listing.pages > 1 %}
-<p class="pager">
-  Page {{ listing.page }} of {{ listing.pages }}
-  {% if listing.has_previous %}<a rel="prev" href="?{{ listing.query_string(listing.page - 1) }}">Previous</a>{% endif %}
-  {% if listing.has_next %}<a rel="next" href="?{{ listing.query_string(listing.page + 1) }}">Next</a>{% endif %}
-</p>
+</ul>
+{{ pager(listing) }}
 {% endif %}
+{% endmacro %}
+
+{% macro pager(listing) %}
+{% if listing.pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  <span>Page {{ listing.page }} of {{ listing.pages }}</span>
+  {% if listing.has_previous %}<a role="button" class="secondary outline" rel="prev" href="?{{ listing.query_string(listing.page - 1) }}">Previous</a>{% endif %}
+  {% if listing.has_next %}<a role="button" class="secondary outline" rel="next" href="?{{ listing.query_string(listing.page + 1) }}">Next</a>{% endif %}
+</nav>
 {% endif %}
 {% endmacro %}
 
 {% macro search_form(listing, sorts) %}
-<form class="inline-form library-search" method="get" role="search">
+<search><form class="toolbar" method="get">
   {% if listing.kind %}<input type="hidden" name="kind" value="{{ listing.kind.value }}">{% endif %}
-  <label for="q">Search</label>
-  <input id="q" name="q" type="search" value="{{ listing.query }}" maxlength="200" placeholder="title, author or series">
-  <label for="sort">Sort by</label>
-  <select id="sort" name="sort">
-    {% for sort in sorts %}<option value="{{ sort.value }}"{% if sort == listing.sort %} selected{% endif %}>{{ sort.value }}</option>{% endfor %}
-  </select>
+  <div class="field field-search">
+    <label for="q">Search</label>
+    <input id="q" name="q" type="search" value="{{ listing.query }}" maxlength="200" placeholder="Title, author or series">
+  </div>
+  <div class="field">
+    <label for="sort">Sort by</label>
+    <select id="sort" name="sort">
+      {% for sort in sorts %}<option value="{{ sort.value }}"{% if sort == listing.sort %} selected{% endif %}>{{ sort.value|capitalize }}</option>{% endfor %}
+    </select>
+  </div>
   <button type="submit">Show</button>
-</form>
+</form></search>
 {% endmacro %}

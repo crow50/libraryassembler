@@ -14,7 +14,7 @@ from ..database import get_session
 from ..ingestion import recycle, undo
 from ..finding import getting, wholeseries
 from ..finding import search as finding
-from ..library import authors, browse, detail, fields, files, media, merge, series
+from ..library import authors, browse, covers, detail, fields, files, media, merge, series
 from ..library.kinds import MediaKind
 from ..members import web
 from ..retrieval import wanted as retrieval_wanted
@@ -52,6 +52,17 @@ def wanted_page():
                             all_kinds=True)
     return render_template("wanted.html", listing=listing, sorts=list(browse.Sort),
                            states=retrieval_wanted.states_for(session, [row.id for row in listing.rows]))
+
+
+@bp.get("/media/<int:media_id>/cover")
+def cover(media_id: int):
+    """The cover picture of a media, from the copy kept here. 404 when there is none: the page draws a blank cover."""
+    path = covers.cover_path(get_session(), media_id)
+    if path is None:
+        return make_response("", 404)
+    response = send_file(path, mimetype="image/jpeg", max_age=7 * 24 * 3600)
+    response.headers["Cache-Control"] = "private, max-age=604800"
+    return response
 
 
 @bp.get("/series")

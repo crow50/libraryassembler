@@ -44,6 +44,8 @@ class WantedState:
     detail: str | None = None
     grab: Grab | None = None
     progress: float | None = None
+    #: When the next search is due, for a page that shows it in the viewer's own time zone; ``detail`` has it in UTC.
+    next_at: datetime | None = None
 
     @property
     def cancellable(self) -> bool:
@@ -83,7 +85,8 @@ def state_of(session: Session, media: Media) -> WantedState:
     if status.next_search_at is None:
         return WantedState("searching", "searching")
     when = status.next_search_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    return WantedState("searching", "searching", f"Nothing acceptable yet. The next search is at {when}.")
+    return WantedState("searching", "searching", f"Nothing acceptable yet. The next search is at {when}.",
+                       next_at=status.next_search_at)
 
 
 def states_of(session: Session, media: Sequence[Media]) -> dict[int, WantedState]:

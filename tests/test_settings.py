@@ -403,7 +403,7 @@ def test_a_group_page_is_one_plain_form_with_a_token_and_a_label_for_every_field
 
     # The header's sign-out, the settings form, and the connection forms (each with its token).
     assert page.count("<form") == page.count('name="csrf_token"') >= 3
-    assert page.count("<script") == 1  # only the vendored htmx
+    assert page.count("<script") == 2  # the layout's own script and the vendored htmx
     for setting in registry.in_group("downloading"):
         assert f'<label for="setting-{setting.key}">{setting.label}</label>' in page
         assert f'id="setting-{setting.key}"' in page

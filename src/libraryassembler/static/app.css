@@ -1,64 +1,709 @@
-/* LibraryAssembler's own styles, on top of the vendored water.css. Nothing here loads from another host. */
+/* LibraryAssembler's look, on top of the vendored Pico CSS (static/vendor/pico). Nothing here loads from another host.
 
+   Colours live in two token blocks only: the light set (the default) and the dark set, which follows the device's
+   own setting (prefers-color-scheme). Every rule below uses a token, never a colour of its own.
+   tests/test_theme_contrast.py reads both blocks and fails if a text pair is under 4.53:1 or an edge under 3:1. */
+
+/* Pico draws its light colours on :root:not([data-theme="dark"]) and its dark ones on :root:not([data-theme]), both in
+   a media query. These selectors are the same, so they tie on weight and win by coming later. */
+:root:not([data-theme="dark"]) {
+  color-scheme: light;
+  --la-bg: #f7f4ee;
+  --la-card: #ffffff;
+  --la-card-2: #efebe3;
+  --la-ink: #221f1b;
+  --la-muted: #5a554d;
+  --la-line: #7d766b;
+  --la-hair: #ddd6c9;
+  --la-primary: #1d5a44;
+  --la-primary-hover: #12402f;
+  --la-on-primary: #ffffff;
+  --la-secondary: #4a453e;
+  --la-ok: #1f6b36;
+  --la-warn: #8a4b00;
+  --la-danger: #a12a1f;
+  --la-badge-ebook-bg: #dde8f6;
+  --la-badge-ebook-ink: #173761;
+  --la-badge-audiobook-bg: #efe0f4;
+  --la-badge-audiobook-ink: #4a2056;
+  --la-badge-held-bg: #d6ecdb;
+  --la-badge-held-ink: #0f4326;
+  --la-badge-wanted-bg: #fbe8c2;
+  --la-badge-wanted-ink: #5a3800;
+  --la-badge-searching-bg: #e1e7ee;
+  --la-badge-searching-ink: #28374a;
+  --la-badge-downloading-bg: #cfecee;
+  --la-badge-downloading-ink: #074850;
+  --la-badge-attention-bg: #f7d9d5;
+  --la-badge-attention-ink: #76190f;
+  --la-badge-idle-bg: #e6e1d8;
+  --la-badge-idle-ink: #3d3831;
+
+  --pico-background-color: var(--la-bg);
+  --pico-color: var(--la-ink);
+  --pico-muted-color: var(--la-muted);
+  --pico-muted-border-color: var(--la-hair);
+  --pico-h1-color: var(--la-ink);
+  --pico-h2-color: var(--la-ink);
+  --pico-h3-color: var(--la-ink);
+  --pico-h4-color: var(--la-ink);
+  --pico-h5-color: var(--la-ink);
+  --pico-h6-color: var(--la-ink);
+  --pico-primary: var(--la-primary);
+  --pico-primary-background: var(--la-primary);
+  --pico-primary-underline: var(--la-primary);
+  --pico-primary-hover: var(--la-primary-hover);
+  --pico-primary-hover-background: var(--la-primary-hover);
+  --pico-primary-hover-underline: var(--la-primary-hover);
+  --pico-primary-focus: var(--la-primary);
+  --pico-primary-inverse: var(--la-on-primary);
+  --pico-secondary: var(--la-secondary);
+  --pico-secondary-background: var(--la-secondary);
+  --pico-secondary-underline: var(--la-secondary);
+  --pico-secondary-hover: var(--la-ink);
+  --pico-secondary-hover-background: var(--la-ink);
+  --pico-secondary-hover-underline: var(--la-ink);
+  --pico-secondary-focus: var(--la-secondary);
+  --pico-secondary-inverse: var(--la-card);
+  --pico-contrast: var(--la-ink);
+  --pico-contrast-background: var(--la-ink);
+  --pico-contrast-hover: var(--la-ink);
+  --pico-contrast-hover-background: var(--la-ink);
+  --pico-contrast-inverse: var(--la-bg);
+  --pico-form-element-background-color: var(--la-card);
+  --pico-form-element-selected-background-color: var(--la-card-2);
+  --pico-form-element-border-color: var(--la-line);
+  --pico-form-element-color: var(--la-ink);
+  --pico-form-element-placeholder-color: var(--la-muted);
+  --pico-form-element-active-background-color: var(--la-card);
+  --pico-form-element-active-border-color: var(--la-primary);
+  --pico-form-element-focus-color: var(--la-primary);
+  --pico-form-element-disabled-background-color: var(--la-card-2);
+  --pico-form-element-disabled-border-color: var(--la-hair);
+  --pico-form-element-invalid-border-color: var(--la-danger);
+  --pico-form-element-invalid-active-border-color: var(--la-danger);
+  --pico-form-element-invalid-focus-color: var(--la-danger);
+  --pico-switch-background-color: var(--la-line);
+  --pico-switch-checked-background-color: var(--la-primary);
+  --pico-switch-color: var(--la-card);
+  --pico-accordion-border-color: var(--la-hair);
+  --pico-accordion-close-summary-color: var(--la-ink);
+  --pico-accordion-open-summary-color: var(--la-muted);
+  --pico-card-background-color: var(--la-card);
+  --pico-card-border-color: var(--la-hair);
+  --pico-card-sectioning-background-color: var(--la-card-2);
+  --pico-table-border-color: var(--la-hair);
+  --pico-table-row-stripped-background-color: transparent;
+  --pico-progress-background-color: var(--la-card-2);
+  --pico-progress-color: var(--la-primary);
+  --pico-code-background-color: var(--la-card-2);
+  --pico-code-color: var(--la-ink);
+  --pico-mark-background-color: var(--la-badge-wanted-bg);
+  --pico-mark-color: var(--la-badge-wanted-ink);
+  --pico-box-shadow: none;
+  --pico-card-box-shadow: none;
+  --pico-border-radius: var(--la-radius);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --la-bg: #14181a;
+    --la-card: #1d2326;
+    --la-card-2: #262d31;
+    --la-ink: #ece9e3;
+    --la-muted: #b0aba2;
+    --la-line: #858d86;
+    --la-hair: #333b3f;
+    --la-primary: #86cfa8;
+    --la-primary-hover: #a8e0c1;
+    --la-on-primary: #0d1f16;
+    --la-secondary: #c9c4ba;
+    --la-ok: #8fd9a8;
+    --la-warn: #f0c56a;
+    --la-danger: #ff9d92;
+    --la-badge-ebook-bg: #223349;
+    --la-badge-ebook-ink: #bdd5f3;
+    --la-badge-audiobook-bg: #3a2646;
+    --la-badge-audiobook-ink: #e6caf1;
+    --la-badge-held-bg: #1f3b2b;
+    --la-badge-held-ink: #b4e6c8;
+    --la-badge-wanted-bg: #43331a;
+    --la-badge-wanted-ink: #f3d58c;
+    --la-badge-searching-bg: #2a3340;
+    --la-badge-searching-ink: #c4d0e0;
+    --la-badge-downloading-bg: #17393d;
+    --la-badge-downloading-ink: #a9e3e8;
+    --la-badge-attention-bg: #4a2220;
+    --la-badge-attention-ink: #f5b9b3;
+    --la-badge-idle-bg: #2e3336;
+    --la-badge-idle-ink: #cfcac1;
+  }
+}
+
+/* The one corner radius: buttons, fields, tabs, menu links, badges and boxes all use it. */
+:root {
+  --la-radius: 0.5rem;
+}
+
+/* ---- The page ------------------------------------------------------------------------------------------------ */
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+main.container {
+  flex: 1 0 auto;
+  padding-top: 1.25rem;
+}
+:focus-visible {
+  outline: 3px solid var(--la-primary);
+  outline-offset: 2px;
+}
+h1 {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+h2 {
+  font-size: 1.3rem;
+  margin-top: 1.75rem;
+}
+h3 {
+  font-size: 1.1rem;
+}
+small,
+.muted {
+  color: var(--la-muted);
+}
 .skip-link {
   position: absolute;
   left: -999px;
+  padding: 0.5rem 1rem;
+  background: var(--la-card);
+  z-index: 20;
 }
 .skip-link:focus {
   left: 0;
 }
-
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--selection, #9e9e9e);
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
-nav .menu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-nav .menu a[aria-current="page"] {
-  font-weight: bold;
-  text-decoration: underline;
+.build-info {
+  margin-top: 2rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--la-hair);
+  text-align: center;
 }
 
-header {
+/* ---- Top bar and menu ---------------------------------------------------------------------------------------- */
+
+.site-header {
+  background: var(--la-card);
+  border-bottom: 1px solid var(--la-hair);
+}
+.site-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1.5rem;
-  border-bottom: 1px solid var(--selection, #9e9e9e);
-  margin-bottom: 1rem;
+  align-items: center;
+  gap: 0 1rem;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
 }
-header nav {
-  flex: 1 1 auto;
-  border-bottom: 0;
-}
-header .sign-out {
-  display: flex;
-  align-items: baseline;
+.brand {
+  display: inline-flex;
+  align-items: center;
   gap: 0.5rem;
-  margin: 0 0 0 auto;
-  padding-bottom: 0.5rem;
+  min-height: 44px;
+  margin-right: auto;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--la-ink);
+  text-decoration: none;
 }
-header .sign-out button {
+.brand svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--la-primary);
+}
+.menu-toggle {
+  display: none;
   margin: 0;
+  min-height: 44px;
+  padding: 0.35rem 1rem;
 }
-
-ul.members {
-  list-style: none;
+.site-nav {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
   padding: 0;
 }
-ul.members li {
-  border-top: 1px solid var(--selection, #9e9e9e);
+.site-nav ul.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
+.site-nav ul.menu li {
+  margin: 0;
+  padding: 0;
+}
+.site-nav a.menu-link {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border-radius: var(--la-radius);
+  color: var(--la-ink);
+  text-decoration: none;
+}
+.site-nav a.menu-link:hover {
+  background: var(--la-card-2);
+}
+.site-nav a.menu-link[aria-current="page"] {
+  background: var(--la-primary);
+  color: var(--la-on-primary);
+  font-weight: 600;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 0 auto;
+}
+.account .who {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--la-ink);
+}
+.account form {
+  margin: 0;
+}
+.account button {
+  width: auto;
+  margin: 0;
+  min-height: 44px;
+  padding: 0.35rem 1rem;
+}
+
+@media (min-width: 48rem) {
+  .site-bar {
+    flex-wrap: nowrap;
+  }
+  .site-nav {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+  }
+}
+
+/* Small screens, with script: the menu is one button and opens full width, with big rows. Without script the menu
+   is simply always shown, wrapped. */
+@media (max-width: 47.99rem) {
+  .js .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+  }
+  .js .site-nav {
+    display: none;
+    padding: 0.25rem 0 0.75rem;
+  }
+  .js .site-nav.is-open {
+    margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .site-nav ul.menu {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+  }
+  .site-nav ul.menu li {
+    display: block;
+  }
+  .site-nav a.menu-link {
+    min-height: 48px;
+    padding: 0 0.75rem;
+  }
+  .account {
+    margin: 0.5rem 0 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--la-hair);
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+/* ---- Page heads, tabs, toolbars -------------------------------------------------------------------------------- */
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+.page-head h1 {
+  margin: 0;
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.page-actions a,
+.page-actions button {
+  margin: 0;
+}
+.lede {
+  color: var(--la-muted);
+  max-width: 42rem;
+}
+
+/* A row of links that choose between views of the same page (Ebooks, Audiobooks, Series). */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+}
+.tabs a,
+nav.tabs a {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--la-line);
+  border-radius: var(--la-radius);
+  color: var(--la-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tabs a:hover {
+  background: var(--la-card-2);
+}
+.tabs a[aria-current="page"] {
+  background: var(--la-primary);
+  border-color: var(--la-primary);
+  color: var(--la-on-primary);
+  font-weight: 600;
+}
+.tabs .count {
+  margin-left: 0.4rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+  margin: 0 0 1rem;
+}
+.toolbar > * {
+  margin: 0;
+}
+.toolbar .field {
+  min-width: 0;
+}
+.toolbar .field-search {
+  grid-column: 1 / -1;
+}
+.toolbar label {
+  margin-bottom: 0.2rem;
+  font-size: 0.9rem;
+  color: var(--la-muted);
+}
+.toolbar input,
+.toolbar select,
+.toolbar button {
+  margin: 0;
+  min-height: 44px;
+}
+@media (min-width: 40rem) {
+  .toolbar {
+    grid-template-columns: minmax(12rem, 1fr) auto auto;
+  }
+  .toolbar .field-search {
+    grid-column: auto;
+  }
+}
+.result-count {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+  color: var(--la-muted);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+.pager a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ---- Messages ---------------------------------------------------------------------------------------------------- */
+
+.flash-area:empty {
+  display: none;
+}
+.flash,
+.banner,
+.note,
+.new-key,
+.disputed {
+  margin: 1rem 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--la-hair);
+  border-left: 0.4rem solid var(--la-line);
+  border-radius: 0.5rem;
+  background: var(--la-card);
+}
+.flash-confirmation,
+.new-key {
+  border-left-color: var(--la-ok);
+}
+.flash-refusal {
+  border-left-color: var(--la-danger);
+  font-weight: 600;
+}
+.banner,
+.note.attention {
+  border-left-color: var(--la-warn);
+}
+.disputed {
+  border-left-color: var(--la-primary);
+}
+.key {
+  word-break: break-all;
+  user-select: all;
+}
+
+/* ---- Badges ------------------------------------------------------------------------------------------------------ */
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--la-radius);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: var(--la-badge-idle-bg);
+  color: var(--la-badge-idle-ink);
+}
+.badge-ebook { background: var(--la-badge-ebook-bg); color: var(--la-badge-ebook-ink); }
+.badge-audiobook { background: var(--la-badge-audiobook-bg); color: var(--la-badge-audiobook-ink); }
+.badge-held { background: var(--la-badge-held-bg); color: var(--la-badge-held-ink); }
+.badge-wanted { background: var(--la-badge-wanted-bg); color: var(--la-badge-wanted-ink); }
+.badge-searching { background: var(--la-badge-searching-bg); color: var(--la-badge-searching-ink); }
+.badge-downloading,
+.badge-ingesting { background: var(--la-badge-downloading-bg); color: var(--la-badge-downloading-ink); }
+.badge-attention,
+.badge-waiting { background: var(--la-badge-attention-bg); color: var(--la-badge-attention-ink); }
+.badge-idle,
+.badge-absent { background: var(--la-badge-idle-bg); color: var(--la-badge-idle-ink); }
+
+/* ---- The shelf: one book per row, with its cover ------------------------------------------------------------------ */
+
+ul.shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.book {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 0.25rem 0.9rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--la-hair);
+}
+.book:last-child {
+  border-bottom: 1px solid var(--la-hair);
+}
+.cover {
+  position: relative;
+  display: block;
+  width: 4rem;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 0.3rem;
+  background: var(--la-card-2);
+  border: 1px solid var(--la-hair);
+  color: var(--la-muted);
+}
+.cover svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 22%;
+  opacity: 0.55;
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  margin: 0;
+}
+.cover.is-missing img {
+  display: none;
+}
+.book-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.book-title {
+  font-weight: 650;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.book-by,
+.book-series {
+  color: var(--la-muted);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.book-by a,
+.book-series a {
+  color: inherit;
+  text-decoration-color: var(--la-hair);
+}
+.book-state {
+  margin-top: 0.15rem;
+}
+.book-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  color: var(--la-muted);
+}
+.book-main progress {
+  margin: 0.25rem 0 0;
+  height: 0.5rem;
+  max-width: 20rem;
+}
+.book-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.book-actions > *,
+.book-actions form {
+  margin: 0;
+}
+.book-actions a[role="button"],
+.book-actions button {
+  margin: 0;
+  min-height: 44px;
+  padding: 0.35rem 1rem;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+}
+@media (min-width: 48rem) {
+  .book {
+    grid-template-columns: 4rem 1fr auto;
+    align-items: start;
+  }
+  .book-actions {
+    grid-column: auto;
+    justify-content: flex-end;
+    margin-top: 0;
+  }
+}
+
+/* Plain lists of rows that are not books (arrivals, downloads, leftovers). */
+ul.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ul.rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--la-hair);
+}
+ul.rows > li:last-child {
+  border-bottom: 1px solid var(--la-hair);
+}
+ul.rows .row-main {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+ul.rows .row-sub {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--la-muted);
+}
+ul.rows form,
+ul.rows .inline-form {
+  margin: 0;
+}
+ul.rows button {
+  margin: 0;
+  min-height: 44px;
+}
+.arrival-items {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0 0 0 1rem;
+  border-left: 3px solid var(--la-hair);
+  flex: 1 1 100%;
+}
+.arrival-items li {
+  margin: 0.25rem 0;
+}
+.empty {
+  padding: 1.25rem;
+  text-align: center;
+  color: var(--la-muted);
+  border: 1px dashed var(--la-line);
+  border-radius: 0.5rem;
+}
+
+/* ---- Forms ------------------------------------------------------------------------------------------------------- */
+
 .inline-form {
   display: flex;
   flex-wrap: wrap;
@@ -70,126 +715,61 @@ ul.members li {
 .inline-form select,
 .inline-form button {
   margin: 0.25rem 0;
+  width: auto;
+}
+.inline-form button,
+.inline-form input[type="submit"] {
+  min-height: 44px;
+}
+button.secondary,
+a[role="button"].secondary {
+  --pico-background-color: transparent;
+}
+form.get-it button,
+form.get-all button {
+  min-height: 44px;
+  min-width: 44px;
+  margin: 0;
 }
 
-.new-key {
-  margin: 1rem 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 0.35rem solid #2e7d32;
-  background: var(--background, #efefef);
-}
-.key {
-  word-break: break-all;
-  user-select: all;
-}
+/* ---- Lists and fields (media page, settings) ----------------------------------------------------------------------- */
 
-.banner {
-  margin: 1rem 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 0.35rem solid #ef6c00;
-  background: var(--background, #efefef);
+ul.members {
+  list-style: none;
+  padding: 0;
+}
+ul.members li {
+  border-top: 1px solid var(--la-hair);
 }
 .checklist li {
   margin-bottom: 1rem;
 }
 .check-done .state {
-  color: #2e7d32;
+  color: var(--la-ok);
 }
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+dl.fields dt {
+  font-weight: 650;
+  margin-top: 0.75rem;
 }
-
-/* A message left by the form that redirected here: always the first thing in the page. */
-.flash-area:empty {
-  display: none;
+dl.fields dd {
+  margin-left: 0;
 }
-.flash {
-  margin: 1rem 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 0.35rem solid var(--text-main, #363636);
-  background: var(--background, #efefef);
+.why {
+  color: var(--la-muted);
 }
-.flash-confirmation {
-  border-left-color: #2e7d32;
+details.setup {
+  margin-top: 1.5rem;
 }
-.flash-refusal {
-  border-left-color: #c62828;
-  font-weight: bold;
-}
-
-/* The running version, small and last on every page. */
-.build-info {
-  margin-top: 2rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--selection, #9e9e9e);
-  opacity: 0.75;
-}
-
-/* The library (slice 5). */
-div.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
-  margin: 1rem 0 0.5rem;
-  padding-bottom: 0.25rem;
-  border-bottom: 1px solid var(--selection, #9e9e9e);
-}
-div.tabs a[aria-current="page"] {
-  font-weight: bold;
-  text-decoration: underline;
-}
-div.tabs .add-link {
-  margin-left: auto;
-}
-ul.kind-status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+ul.history {
   font-size: 0.9rem;
 }
 table.library td,
 table.library th {
   vertical-align: top;
 }
-dl.fields dt {
-  font-weight: bold;
-  margin-top: 0.75rem;
-}
-dl.fields dd {
-  margin-left: 0;
-}
-.library-search label {
-  margin-left: 0.5rem;
-}
-.pager a {
-  margin-left: 1rem;
-}
-ul.history {
-  font-size: 0.9rem;
-}
-.why {
-  color: var(--text-muted, #6a6a6a);
-}
-.disputed {
-  margin: 0.5rem 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 4px solid var(--links, #0076d1);
-  background: var(--background, transparent);
-}
-details.setup {
-  margin-top: 1.5rem;
-}
 
-/* The Add page (#231): one search box, results by series, Get it as ebook, audiobook or both. */
+/* ---- The Add page ------------------------------------------------------------------------------------------------- */
+
 .add-search .search-row {
   display: flex;
   gap: 0.5rem;
@@ -198,23 +778,24 @@ details.setup {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
+  min-height: 48px;
 }
 .add-search .search-row button {
   margin: 0;
-  min-height: 44px;
+  min-height: 48px;
 }
 .more-ways {
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
 }
 .series-block {
-  margin: 1.5rem 0;
+  margin: 1.75rem 0;
 }
 .series-block h2 {
-  margin-bottom: 0.25rem;
+  margin: 0 0 0.25rem;
 }
 .series-meta {
   margin: 0 0 0.5rem;
-  opacity: 0.85;
+  color: var(--la-muted);
 }
 ol.works {
   list-style: none;
@@ -225,13 +806,13 @@ li.work {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 1rem;
-  padding: 0.6rem 0;
-  border-top: 1px solid var(--selection, #9e9e9e);
+  gap: 0.35rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--la-hair);
 }
 li.work:target,
 li.work-found {
-  background: var(--background, #efefef);
+  background: var(--la-card-2);
 }
 li.work .work-title {
   flex: 1 1 18rem;
@@ -241,15 +822,10 @@ li.work .work-title small {
   display: block;
 }
 li.work .work-states {
-  flex: 0 1 auto;
   display: flex;
-  flex-direction: column;
-  font-size: 0.9em;
-}
-.format-state.state-held,
-.format-state.state-searching,
-.format-state.state-downloading {
-  font-weight: bold;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex: 0 1 auto;
 }
 form.get-it {
   flex: 1 1 100%;
@@ -257,30 +833,16 @@ form.get-it {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.5rem;
+  margin: 0;
 }
 form.get-it .get-label {
   flex: 1 1 100%;
   font-size: 0.85em;
-}
-form.get-it button {
-  margin: 0;
-  min-height: 44px;
-  min-width: 44px;
+  color: var(--la-muted);
 }
 details.collections {
   margin: 1.5rem 0;
 }
-@media (min-width: 40rem) {
-  form.get-it {
-    flex: 0 0 auto;
-  }
-  form.get-it .get-label {
-    flex: 0 0 auto;
-    margin-right: 0.25rem;
-  }
-}
-
-/* Get all of a series (#232). */
 form.get-all {
   display: flex;
   flex-wrap: wrap;
@@ -291,14 +853,14 @@ form.get-all {
 form.get-all .get-label {
   flex: 1 1 100%;
 }
-form.get-all button {
-  margin: 0;
-  min-height: 44px;
-  min-width: 44px;
-}
 @media (min-width: 40rem) {
+  form.get-it {
+    flex: 0 0 auto;
+  }
+  form.get-it .get-label,
   form.get-all .get-label {
     flex: 0 0 auto;
+    margin-right: 0.25rem;
   }
 }
 ul.plain-list {
@@ -310,7 +872,7 @@ ul.plain-list .place {
   display: inline-block;
   min-width: 2.2em;
   font-variant-numeric: tabular-nums;
-  color: var(--text-muted, #6a6a6a);
+  color: var(--la-muted);
 }
 
 /* A results table on a phone (#227): each row is a card, the first cell is its title at full width, each other cell says
@@ -332,7 +894,7 @@ ul.plain-list .place {
   }
   table.stack tr {
     padding: 0.6rem 0;
-    border-top: 1px solid var(--selection, #9e9e9e);
+    border-top: 1px solid var(--la-hair);
   }
   table.stack td {
     padding: 0.15rem 0;
@@ -345,10 +907,10 @@ ul.plain-list .place {
   table.stack td[data-label]::before {
     content: attr(data-label) ": ";
     font-size: 0.85em;
-    opacity: 0.8;
+    color: var(--la-muted);
   }
   table.stack td:first-child {
-    font-weight: bold;
+    font-weight: 650;
   }
   table.stack td.cell-actions {
     padding-top: 0.4rem;
@@ -363,4 +925,66 @@ ul.plain-list .place {
   table.stack td.cell-actions button {
     min-width: 44px;
   }
+}
+
+/* ---- "More" under a row, and the arrival rows ------------------------------------------------------------------------ */
+
+details.more {
+  margin: 0;
+  border: 0;
+}
+details.more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.35rem 1rem;
+  font-size: 0.95rem;
+  list-style: none;
+}
+details.more > summary::after,
+details.more > summary::-webkit-details-marker {
+  display: none;
+}
+details.more[open] > summary {
+  background: var(--la-card-2);
+}
+.more-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.more-list form,
+.more-list button {
+  margin: 0;
+  min-height: 44px;
+}
+.arrival-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+progress {
+  max-width: 24rem;
+}
+
+ul.rows .row-main .badges {
+  margin: 0.3rem 0;
+}
+
+/* The search box is the same shape as every other field and button (Pico rounds it to a pill). */
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])[type="search"] {
+  border-radius: var(--la-radius);
+}
+nav.tabs {
+  display: flex;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+/* Pico draws anything with role="search" as one joined pill, so a search form sits in the <search> element instead. */
+search {
+  display: block;
 }

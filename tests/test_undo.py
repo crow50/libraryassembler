@@ -366,8 +366,8 @@ def test_only_the_member_who_brought_a_copy_is_offered_the_button_and_pressing_i
 
     assert "Take it back out of the library" in text(clients["Sam"].get("/media/1"))
     assert "Take it back out of the library" not in text(clients["Eve"].get("/media/1"))
-    assert "Take this arrival back out" in text(clients["Sam"].get("/activity"))
-    assert "Take this arrival back out" not in text(clients["Eve"].get("/activity"))
+    assert "Take this back out of the library" in text(clients["Sam"].get("/activity"))
+    assert "Take this back out of the library" not in text(clients["Eve"].get("/activity"))
 
     forbidden = clients["Eve"].post("/copies/1/undo", data={"csrf_token": csrf_token(clients["Eve"], "/activity")})
     assert "can be undone only by an admin" in text(clients["Eve"].get(forbidden.headers["Location"]))

@@ -3,7 +3,7 @@
 {% block content %}
 <h1>History</h1>
 <p>Everything that happened, newest first. Admins only.</p>
-<form class="inline-form" method="get" action="{{ request.script_root }}/history" role="search">
+<search><form class="inline-form" method="get" action="{{ request.script_root }}/history">
   <label for="member">Member</label>
   <select id="member" name="member">
     <option value="">anyone</option>
@@ -19,7 +19,7 @@
   {% if filters.media %}<input type="hidden" name="media" value="{{ filters.media }}">{% endif %}
   <button type="submit">Show</button>
   <a href="{{ request.script_root }}/history">Clear</a>
-</form>
+</form></search>
 {% if filters.media %}<p>Showing the history of <a href="{{ request.script_root }}/media/{{ filters.media }}">media {{ filters.media }}</a> only.</p>{% endif %}
 {% if page.items %}
 <ul class="history">

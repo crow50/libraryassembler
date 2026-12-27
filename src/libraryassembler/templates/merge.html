@@ -6,11 +6,11 @@
 {% if not plan %}
 <p>Use this when two entries are the same {{ "audiobook" if media.kind == "audiobook" else "book" }}. Pick the one to
 keep. Nothing is deleted: “{{ media.title }}” stays, hidden, and the merge can be undone.</p>
-<form method="get" action="{{ request.script_root }}/media/{{ media.id }}/merge" class="inline-form" role="search">
+<search><form method="get" action="{{ request.script_root }}/media/{{ media.id }}/merge" class="inline-form">
   <label for="merge-q">Find the one to keep</label>
   <input id="merge-q" name="q" type="search" value="{{ query }}" maxlength="200" placeholder="Title or author" required>
   <button type="submit">Search</button>
-</form>
+</form></search>
 {% if query %}
   {% if rows %}
   <table>

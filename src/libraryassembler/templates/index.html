@@ -1,32 +1,31 @@
 {% extends "base.html" %}
 {% from "_checklist.html" import checklist_items %}
-{% from "_library_list.html" import media_table, search_form %}
-{% block title %}{{ app_name }} — Home{% endblock %}
+{% from "_library_list.html" import shelf, search_form %}
+{% block title %}Library · {{ app_name }}{% endblock %}
 {% block content %}
-<h1>Your library</h1>
-<ul id="kinds" class="kind-status">
+<div class="page-head"><h1>Your library</h1></div>
+{% for status in kinds if not status.set_up %}
+<p class="note attention" role="status">There is no folder for {{ status.kind.plural|lower }} yet, so none can be filed.{% if admin %} <a href="{{ request.script_root }}/settings/library#setting-{{ status.kind.value }}s_root">Choose the folder</a>.{% else %} Ask an admin to choose one.{% endif %}</p>
+{% endfor %}
+{% if suggestions %}<p class="note attention" role="status"><a href="{{ request.script_root }}/follows?tab=suggestions">{{ suggestions }} suggestion{{ "" if suggestions == 1 else "s" }}</a> from what you follow {{ "is" if suggestions == 1 else "are" }} waiting for an answer.</p>{% endif %}
+{% if problems %}<p class="note attention" role="status"><a href="{{ request.script_root }}/settings/health">{{ problems }} connection problem{{ "" if problems == 1 else "s" }}</a>: an indexer or a download client is not working.</p>{% endif %}
+<nav class="tabs" aria-label="What to show">
   {% for status in kinds %}
-  <li>{{ status.kind.label }}: {% if status.set_up %}set up{% else %}<strong>not set up</strong>{% if admin %}
-    (<a href="{{ request.script_root }}/settings/library#setting-{{ status.kind.value }}s_root">set the root</a>){% endif %}{% endif %}</li>
-  {% endfor %}
-</ul>
-{% if suggestions %}<p class="banner" role="status"><a href="{{ request.script_root }}/follows?tab=suggestions">{{ suggestions }} suggestion{{ "" if suggestions == 1 else "s" }}</a> from what you follow wait for an answer.</p>{% endif %}
-{% if problems %}<p class="banner" role="status"><a href="{{ request.script_root }}/settings/health">{{ problems }} connection problem{{ "" if problems == 1 else "s" }}</a>: an indexer or a download client is not well.</p>{% endif %}
-<div class="tabs" role="group" aria-label="Kind of media">
-  {% for status in kinds %}
-  <a href="?kind={{ status.kind.value }}"{% if listing.kind == status.kind %} aria-current="page"{% endif %}>{{ status.kind.label }} ({{ counts[status.kind] }})</a>
+  <a href="?kind={{ status.kind.value }}"{% if listing.kind == status.kind %} aria-current="page"{% endif %}>{{ status.kind.plural }}<span class="count">{{ counts[status.kind] }}</span></a>
   {% endfor %}
   <a href="{{ request.script_root }}/series">Series</a>
-  <a class="add-link" href="{{ request.script_root }}/add">Find and add {{ listing.kind.noun }}</a>
-</div>
+</nav>
 {{ search_form(listing, sorts) }}
 {% if listing.rows %}
-<p><small>{{ listing.total }} {{ listing.kind.label|lower if listing.total != 1 else listing.kind.noun }}{% if listing.query %} matching “{{ listing.query }}”{% endif %}.</small></p>
-{{ media_table(listing) }}
+<p class="result-count">{{ listing.total }} {{ listing.kind.plural|lower if listing.total != 1 else listing.kind.noun }}{% if listing.query %} matching “{{ listing.query }}”{% endif %}</p>
+{{ shelf(listing, states) }}
 {% elif listing.query %}
-<p>Nothing matches “{{ listing.query }}”. <a href="?kind={{ listing.kind.value }}">Show all {{ listing.kind.label|lower }}</a>.</p>
+<p class="empty">Nothing matches “{{ listing.query }}”. <a href="?kind={{ listing.kind.value }}">Show all {{ listing.kind.plural|lower }}</a>.</p>
 {% else %}
-<p>No {{ listing.kind.label|lower }} yet. <a href="{{ request.script_root }}/add">Search for one to add</a>, or <a href="{{ request.script_root }}/upload?kind={{ listing.kind.value }}">upload files</a>.</p>
+<div class="empty">
+  <p>No {{ listing.kind.plural|lower }} here yet.</p>
+  <p><a role="button" href="{{ request.script_root }}/add">Find one to add</a> <a role="button" class="secondary outline" href="{{ request.script_root }}/upload?kind={{ listing.kind.value }}">Upload files</a></p>
+</div>
 {% endif %}
 {% if checklist %}
 <details id="setup-checklist" class="setup"{% if not listing.rows and not listing.query %} open{% endif %}>

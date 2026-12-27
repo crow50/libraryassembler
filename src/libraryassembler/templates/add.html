@@ -4,13 +4,13 @@
 {% block content %}
 <h1>Add a book</h1>
 {% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
-<form class="add-search" method="get" action="{{ request.script_root }}/add" role="search">
+<search><form class="add-search" method="get" action="{{ request.script_root }}/add">
   <label for="q">Title, author, series, ISBN or ASIN</label>
   <div class="search-row">
     <input id="q" name="q" type="search" value="{{ q }}" autocomplete="off"{% if not q %} autofocus{% endif %}>
     <button type="submit">Search</button>
   </div>
-</form>
+</form></search>
 <p class="more-ways"><a href="{{ request.script_root }}/upload">Upload files</a> ·
   <a href="{{ request.script_root }}/wantlists/new">paste a want list</a> of many books at once ·
   <a href="{{ request.script_root }}/add/manual">add one by hand</a></p>

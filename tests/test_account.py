@@ -91,7 +91,7 @@ def test_the_page_works_with_no_javascript(two_browsers):
 
     html = laptop.get("/account").get_data(as_text=True)
 
-    assert html.count("<script") == 1 and "/static/vendor/htmx/htmx.min.js" in html  # enhancement only
+    assert html.count("<script") == 2 and "/static/vendor/htmx/htmx.min.js" in html  # layout script + htmx
     assert not [word for word in html.split() if word.startswith("on") and word.endswith("=")]
     # the header's sign-out, the password, everywhere, and making a key
     assert html.count("<form") == html.count('method="post"') == 4

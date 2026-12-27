@@ -85,8 +85,8 @@ def test_the_wanted_page_says_where_each_one_stands_from_searching_to_downloadin
     grabs.tick(home.session, NOW + timedelta(minutes=1), transport=home.feed)
     home.session.commit()
     page = text(sam.get("/wanted"))
-    assert "downloading 40%" in page and '<progress max="1" value="0.4"' in page
-    assert "Cancel the download" in page and "Stop wanting" in page and "Choose a release" in page
+    assert "Downloading 40%" in page and '<progress max="1" value="0.4"' in page
+    assert "Cancel the download" in page and "Stop wanting this" in page and "Choose a release" in page
 
 
 def test_a_media_waiting_on_a_setup_problem_says_so_in_the_reasons_words(home):
@@ -104,7 +104,7 @@ def test_a_media_that_needs_attention_and_one_with_nothing_set_up_say_why(home):
     home.session.add(SearchStatus(media_id=home.book.id, attention_code="attention_retry_cap_reached",
                                   attention_details={"cap": 5}, backoff_step=0, updated_at=NOW))
     home.session.commit()
-    assert "needs attention" in text(home.clients["Sam"].get("/wanted"))
+    assert "Needs attention" in text(home.clients["Sam"].get("/wanted"))
     assert "5" in wanted.state_of(home.session, home.book).detail
     home.session.get(SearchStatus, home.book.id).attention_code = None
     for client in connections.clients(home.session):
@@ -273,7 +273,7 @@ def test_a_download_can_be_cancelled_from_wanted_or_activity_and_nothing_is_bloc
     grab = home.session.scalars(select(Grab)).one()
 
     activity = text(sam.get("/activity"))
-    assert "Downloads" in activity and NAME in activity and 'hx-get="/activity/grabs"' in activity
+    assert "Downloading" in activity and NAME in activity and 'hx-get="/activity/grabs"' in activity
     assert "every 5s [document.visibilityState" in activity
     fragment = text(sam.get("/activity/grabs"))
     assert NAME in fragment and "<html" not in fragment
@@ -302,6 +302,6 @@ def test_the_results_tables_stack_into_labelled_rows_on_a_phone(home):
 
     assert 'class="releases stack"' in releases and 'data-label="The library says"' in releases
     assert 'data-label="Size"' in releases and 'class="cell-actions"' in releases
-    assert 'class="library wanted stack"' in wanted and 'data-label="State"' in wanted
+    assert 'class="shelf wanted"' in wanted and "Search now" in wanted  # the wanted list is cards at every width
     css = sam.get("/static/app.css").get_data(as_text=True)
     assert "table.stack td[data-label]::before" in css and "max-width: 40rem" in css
