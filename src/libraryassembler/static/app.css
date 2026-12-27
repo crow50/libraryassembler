@@ -301,8 +301,16 @@ form.get-all button {
     flex: 0 0 auto;
   }
 }
-ol.plain-list {
+ul.plain-list {
   columns: 2 16rem;
+  list-style: none;
+  padding-left: 0;
+}
+ul.plain-list .place {
+  display: inline-block;
+  min-width: 2.2em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted, #6a6a6a);
 }
 
 /* A results table on a phone (#227): each row is a card, the first cell is its title at full width, each other cell says

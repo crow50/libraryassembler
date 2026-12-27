@@ -9,9 +9,9 @@
   <h2>As {{ part.noun }}</h2>
   {% if part.to_get %}
   <p>{{ part.to_get|length }} will be wanted, in reading order:</p>
-  <ol class="plain-list">
-    {% for hit in part.to_get %}<li>{% if hit.position is not none %}{{ "%g"|format(hit.position) }}. {% endif %}{{ hit.title }}</li>{% endfor %}
-  </ol>
+  <ul class="plain-list">
+    {% for hit in part.to_get %}<li>{% if hit.position is not none %}<span class="place">{{ "%g"|format(hit.position) }}</span> {% endif %}{{ hit.title }}</li>{% endfor %}
+  </ul>
   {% else %}
   <p>Nothing to add: every one is already held or wanted.</p>
   {% endif %}
