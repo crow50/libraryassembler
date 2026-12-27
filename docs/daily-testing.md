@@ -94,8 +94,8 @@ to say what you found. Updated 25 December 2026.
 
 ## Not built yet
 
-- **Getting media**: connections can be saved, but nothing searches indexers or hands a download to a client yet
-  (slice 8, in progress), no want lists, no follows.
+- **Getting media** is built (indexers, download clients, want lists, follows) but has not yet been tried end to end
+  on a real indexer and client by the household; tell us what the first real grab does.
 - **Bringing in an existing library** (Calibre or folders) and the bulk preview (slice 11).
 - **The review screen** for things the library will not guess: near matches, conflicting identifiers, file names with
   nothing else to go on. It is waiting for one of you to try its prototype (branch `prototype/review-queue-59`) and
@@ -103,7 +103,7 @@ to say what you found. Updated 25 December 2026.
 - **Replacing a held copy** and upgrades (slice 7; they need the review queue). Removing a copy and restoring it works; "Take it
   back" is still the way to undo an arrival.
 - **Hardcover** (needs a token), covers from audio files, truth discovery between providers, notifications, MCP.
-- Series have no gaps and no follow switch; authors are not followable.
+- Series gaps (a missing book shown as a hole in the list) are not drawn yet.
 
 ## Saying what you found
 
