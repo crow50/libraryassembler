@@ -61,6 +61,12 @@ to say what you found. Updated 25 December 2026.
   than ten new books in one check become suggestions, and the check says so. A provider that is down says "Can't
   sync" and changes nothing; it is tried again within hours. The worker checks the follow that has waited longest, once
   its week is up.
+- **An agent through MCP.** Make a key on your account page (read-only to start with). Point an MCP client (Claude
+  Code, Claude Desktop, MCP Inspector) at `https://<the library's address>/mcp` with the header
+  `Authorization: Bearer <the key>`. Ask it to search the library, ask for a title, show what is wanted and what is stuck,
+  and read a book's History; the History line should say "through key <label>" and `mcp`. A read-only key is refused a
+  change with the reason `api_scope_too_small`. It cannot remove, merge, undo or change settings: those are not offered.
+  docs/for-agents.md lists every tool.
 - **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
   `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
   own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;
