@@ -9,7 +9,6 @@ from flask import Blueprint, render_template, request
 
 from ..database import get_session
 from ..follows import service as follows
-from ..follows.models import EntryState, State
 from ..members import web
 from ..metadata.providers import ProviderUnavailable
 from ..refusal import Refusal
@@ -50,8 +49,8 @@ def follow_page(follow_id: int):
         found = follows.get(session, follow_id)
     except Refusal as refusal:
         return _to("/follows", refusal.detail, REFUSAL)
-    by_state = {state: follows.entries(found, state.value) for state in EntryState}
-    plan = follows.backfill_plan(session, follow_id) if found.state != State.ENDED.value else []
+    by_state = {state: follows.entries(found, state.value) for state in follows.EntryState}
+    plan = follows.backfill_plan(session, follow_id) if found.state != follows.State.ENDED.value else []
     return render_template("follow.html", follow=found, by_state=by_state, plan=plan, noun=NOUN,
                            open_back=sum(len(part.to_get) for part in plan))
 
