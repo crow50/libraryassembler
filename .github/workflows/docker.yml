@@ -7,6 +7,9 @@ on:
   pull_request:
     paths:
       - 'Dockerfile'
+      - 'compose.yaml'
+      - 'docker/**'
+      - 'docker-entrypoint.sh'
       - '.dockerignore'
       - 'requirements.lock'
       - 'pyproject.toml'
@@ -72,6 +75,15 @@ jobs:
       - name: Show the container log if that failed
         if: failure()
         run: docker logs la
+
+      # compose.yaml as docs/docker.md describes it: an empty data folder, the setup code in the log, the chosen user,
+      # and a hardlink between a root and the completed downloads on one mount (#98).
+      - name: Start it with compose.yaml and check what the docs promise
+        env:
+          LA_IMAGE: libraryassembler:${{ github.sha }}
+        run: |
+          docker stop la
+          docker/compose-smoke.sh
 
       - name: Generate the SBOM with syft
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
