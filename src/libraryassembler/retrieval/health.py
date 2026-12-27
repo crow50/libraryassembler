@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from .. import reasons
+from ..notifications import service as notifications
 from ..settings import service as settings
 from . import connections
 from .models import State
@@ -41,8 +42,8 @@ def _of(kind: str, item, extra: str | None = None) -> Connection:
 
 
 def connections_of(session: Session) -> list[Connection]:
-    """Everything retrieval depends on, indexers first (lowest priority number first), then clients, Prowlarr and the
-    metadata providers."""
+    """Everything retrieval depends on, indexers first (lowest priority number first), then clients, Prowlarr, the
+    metadata providers and the notification targets."""
     found = [_of("indexer", item, f"{item.protocol}, from Prowlarr" if item.source == "prowlarr" else item.protocol)
              for item in connections.indexers(session)]
     found += [_of("client", item, "SABnzbd" if item.type == "sabnzbd" else "qBittorrent")
@@ -56,6 +57,8 @@ def connections_of(session: Session) -> list[Connection]:
         on = bool(settings.get(session, key))
         found.append(Connection("provider", name, True, "working" if on else "off", None,
                                 None if on else f"{name} is switched off (Settings, Metadata)."))
+    found += [Connection("notification", item.name, item.ok, item.state, item.reason_code, item.reason, item.detail)
+              for item in notifications.health(session)]
     return found
 
 
