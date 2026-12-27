@@ -483,7 +483,7 @@ class BlocklistPage(Page[BlockedOut]):
 
 
 class ConnectionOut(BaseModel):
-    kind: str = Field(description="indexer, client, prowlarr or provider")
+    kind: str = Field(description="indexer, client, prowlarr, provider or notification")
     name: str
     ok: bool
     state: str

@@ -19,6 +19,8 @@ from flask import Flask
 
 from .database import session_scope
 from .follows import service as follows
+from .notifications import service as notifications
+from .notifications import watch as notice
 from .ingestion import dropfolder, identify, leftovers, recovery, recycle
 from .provenance.vocabulary import Through
 from .retrieval import grabs, indexers
@@ -35,7 +37,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
     """One round of work. Returns what it did, for the log and for tests. ``wall`` is the date and time, for the
     nightly job; ``now`` is the monotonic clock the drop folder settles by."""
     done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0, "recycled_purged": 0, "truth": 0, "prowlarr": 0,
-            "grabs": 0, "wantlists": 0, "queued": 0, "follows": 0}
+            "grabs": 0, "wantlists": 0, "queued": 0, "follows": 0, "notified": 0, "sent": 0}
     clock = time.monotonic() if now is None else now
     acting = identify.library_acting(Through.BACKGROUND)
     with app.app_context():
@@ -63,6 +65,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
         done["wantlists"] = _wantlists(app, wall or datetime.now(timezone.utc))
         done["queued"] = _queued(app, wall or datetime.now(timezone.utc))
         done["follows"] = _follows(app, wall or datetime.now(timezone.utc))
+        done["notified"], done["sent"] = _notify(app, wall or datetime.now(timezone.utc))
     return done
 
 
@@ -129,6 +132,25 @@ def _follows(app: Flask, wall: datetime) -> int:
     except Exception:  # noqa: BLE001 - the worker must go on
         app.logger.exception("Syncing the follows failed")
         return 0
+
+
+def _notify(app: Flask, wall: datetime) -> tuple[int, int]:
+    """Notice what changed and queue a message for it, then send what is due, each message in its own session so the
+    database is not held while a slow service answers, and forget the old log (spec 4.13). Returns (queued, sent)."""
+    queued = sent = 0
+    try:
+        with session_scope(app) as session:
+            queued = notice.scan(session, wall)
+        with session_scope(app) as session:
+            ids = notifications.due_ids(session, wall)
+        for message_id in ids:
+            with session_scope(app) as session:
+                sent += int(notifications.deliver_one(session, message_id, wall))
+        with session_scope(app) as session:
+            notifications.purge(session, wall)
+    except Exception:  # noqa: BLE001 - the worker must go on
+        app.logger.exception("Sending notifications failed")
+    return queued, sent
 
 
 def _read_prowlarr(app: Flask, wall: datetime) -> int:

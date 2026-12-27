@@ -393,7 +393,7 @@ def test_the_settings_index_lists_each_group_that_has_settings_and_the_members(h
     for slug in ("library", "downloading", "metadata"):
         assert f'href="/settings/{slug}"' in page
     assert 'href="/settings/members"' in page
-    assert 'href="/settings/notifications"' not in page  # no page until its slice builds one
+    assert 'href="/settings/notifications"' in page
 
 
 def test_a_group_page_is_one_plain_form_with_a_token_and_a_label_for_every_field(house):
@@ -473,7 +473,7 @@ def test_a_group_that_does_not_exist_or_has_no_settings_is_not_found(house, csrf
     app, ids, browsers = house
 
     assert browsers["Ana"].get("/settings/nowhere").status_code == 404
-    assert browsers["Ana"].get("/settings/notifications").status_code == 404
+    assert browsers["Ana"].get("/settings/notifications").status_code == 200  # its own page, not a group
     assert browsers["Ana"].post("/settings/nowhere", data={
         "csrf_token": csrf_token(browsers["Ana"], "/settings")}).status_code == 404
 

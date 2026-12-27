@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Notifications{% endblock %}
+{% block content %}
+<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<h1>Notifications</h1>
+<p>A notification target is where the library sends a short message when something needs you: a phone app, a chat room,
+  an email address, a web address of your own. It sends them with <a href="https://github.com/caronc/apprise/wiki">Apprise</a>,
+  so a target's address is an Apprise address such as <code>ntfy://my-topic</code>,
+  <code>tgram://bot/chat</code> or <code>json://host/path</code> (the last posts plain JSON, which is how a script or
+  an agent can receive events). The address can hold a password, so it is kept like a key: it is never shown again,
+  and a blank leaves it as it is.</p>
+{% if not links %}
+<p class="banner" role="note">The library does not know its own address (<code>base_url</code> in config.toml), so
+  messages will carry no links.</p>
+{% endif %}
+
+<h2>Targets</h2>
+{% if targets %}
+<ul class="connections">
+  {% for item in targets %}
+  <li id="target-{{ item.id }}">
+    <strong>{{ item.name }}</strong> ·
+    <span class="state-{{ 'off' if item.state == 'off' else item.state }}">{% if item.state == "off" or not item.enabled %}off{% elif item.unhealthy %}dropping messages{% elif item.state == "active" %}working{% else %}not tried yet{% endif %}</span>
+    · {{ item.events|length }} event{{ "" if item.events|length == 1 else "s" }}
+    {% if waiting[item.id] %}· {{ waiting[item.id] }} waiting to be sent{% endif %}
+    {% if item.state == "off" and item.reason_code %}<br><small>{{ why(item) }}</small>{% endif %}
+    {% if item.unhealthy %}<br><small>A message was given up after a day. It is working again once a send succeeds.</small>{% endif %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/notifications/{{ item.id }}/test">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Send a test</button>
+    </form>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/settings/notifications/{{ item.id }}/enabled">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if item.enabled and item.state != "off" %}
+      <input type="hidden" name="enabled" value="0"><button type="submit">Switch off</button>
+      {% else %}
+      <input type="hidden" name="enabled" value="1"><button type="submit">Switch on</button>
+      {% endif %}
+    </form>
+    <details><summary>Change</summary>
+      <form method="post" action="{{ request.script_root }}/settings/notifications/{{ item.id }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p><label>Name <input name="name" value="{{ item.name }}" maxlength="100" required></label></p>
+        <p><label>Address <strong>Set.</strong>
+          <input name="address" type="password" autocomplete="off" placeholder="Type a new one to replace it"></label>
+          <small>A new address is tested when you save.</small></p>
+        <fieldset><legend>Send a message when</legend>
+          {% for key, label, default in choices %}
+          <p><label><input type="checkbox" name="events" value="{{ key }}"{% if key in item.events %} checked{% endif %}> {{ label }}</label></p>
+          {% endfor %}
+        </fieldset>
+        <p><button type="submit">Save</button></p>
+      </form>
+      <form method="post" action="{{ request.script_root }}/settings/notifications/{{ item.id }}/remove">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p><button type="submit">Remove this target</button> <small>Its log goes with it; History keeps that it existed.</small></p>
+      </form>
+    </details>
+    <details><summary>Delivery log (the last 30 days, newest first)</summary>
+      {% if log[item.id] %}
+      <table class="plain">
+        <thead><tr><th>When</th><th>What</th><th>Result</th></tr></thead>
+        <tbody>
+        {% for line in log[item.id] %}
+        <tr><td>{{ line.at.strftime("%Y-%m-%d %H:%M") }} UTC</td>
+          <td>{{ line.event or "test" }}</td>
+          <td>{{ {"sent": "sent", "failed": "failed, will try again", "dropped": "given up", "test": "test"}[line.outcome] }}{% if line.detail %}: {{ line.detail }}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p>Nothing yet.</p>{% endif %}
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No target yet, so nothing is sent.</p>
+{% endif %}
+
+<h2>Add a target</h2>
+<form method="post" action="{{ request.script_root }}/settings/notifications">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p><label>Name <input name="name" maxlength="100" required placeholder="Phone"></label></p>
+  <p><label>Apprise address <input name="address" type="password" autocomplete="off" required placeholder="ntfy://my-topic"></label>
+    <small>It is tested when you save. A target whose test fails is still saved, switched off, with the reason.</small></p>
+  <fieldset><legend>Send a message when</legend>
+    {% for key, label, default in choices %}
+    <p><label><input type="checkbox" name="events" value="{{ key }}"{% if default %} checked{% endif %}> {{ label }}</label></p>
+    {% endfor %}
+  </fieldset>
+  <p><button type="submit">Add the target</button></p>
+</form>
+<p><small>A series pack is one message, and so is a follow's catch-up. A message that cannot be sent is tried again
+  after 1 minute, 5 minutes, 15 minutes, 1 hour and 6 hours, and given up after a day.</small></p>
+{% endblock %}

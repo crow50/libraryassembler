@@ -61,6 +61,18 @@ to say what you found. Updated 25 December 2026.
   than ten new books in one check become suggestions, and the check says so. A provider that is down says "Can't
   sync" and changes nothing; it is tried again within hours. The worker checks the follow that has waited longest, once
   its week is up.
+- **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
+  `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
+  own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;
+  a blank leaves it. It is tested when saved; a target whose test fails is still saved, switched off, with the reason.
+  Choose the events: on by default are a copy organized (one message for an arrival, a series pack is one), something
+  needs a look in review, something needs attention (a search that stopped, a failed item), a connection switched off or
+  back (a short indexer pause says nothing; one that reaches the 24 hour step does), and a follow's suggestions (one
+  message for a catch-up). Off by default: a release sent to a client, and a copy moved to the recycle area. A message
+  has a short title, one sentence and, when `base_url` is set in config.toml, a link. A message that fails is tried
+  again after 1 minute, 5 minutes, 15 minutes, 1 hour and 6 hours and given up after a day; the target then shows
+  "dropping messages" on Health until a send succeeds. Each target keeps a 30 day delivery log. Nothing is sent about
+  what already happened when the first target is added.
 - **A series bundle.** After "Get all" on a series (or any time the whole series is wanted in a format), a release
   that names the series, an author of it and says it is several books ("The Expanse series", "Complete Series",
   "Books 1-9") is accepted for the books of that series and the release page says "accepted: this is the whole series
