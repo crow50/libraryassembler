@@ -37,7 +37,8 @@ from ..ingestion import service as ingestion
 from ..library import browse
 from ..members.keys import Scope
 from ..members.service import Acting
-from ..provenance import history
+from ..provenance.history import field_origin as origin_of
+from ..provenance.history import media_history
 from ..refusal import Refusal
 from .auth import CALLER
 
@@ -107,7 +108,7 @@ def register(server: MCPServer, app: Flask) -> None:
     async def get_media(media_id: int, history_limit: int = 15) -> dict[str, Any]:
         def body(session: Session, acting: Acting):
             answer = media_api.one(session, media_id).model_dump(mode="json")
-            page = history.media_history(session, media_id, PageParams(limit=max(1, min(history_limit, 50))))
+            page = media_history(session, media_id, PageParams(limit=max(1, min(history_limit, 50))))
             answer["history"] = [history_api.render(item).model_dump(mode="json") for item in page.items]
             return answer
         return await _call(app, body)
@@ -116,7 +117,7 @@ def register(server: MCPServer, app: Flask) -> None:
           "runtime_seconds, series) got its current value: who or what supplied it, and what it was derived from.")
     async def field_origin(media_id: int, field: str) -> dict[str, Any]:
         def body(session: Session, acting: Acting):
-            found = history.field_origin(session, media_id, field)
+            found = origin_of(session, media_id, field)
             if found is None:
                 raise Refusal("media_field_invalid", {"field": field})
             return _origin(found)
