@@ -1,7 +1,7 @@
 """The media endpoints' answers: a service's media rendered as the API's models (#134)."""
 from __future__ import annotations
 
-from flask import make_response
+from flask import Response, make_response
 from sqlalchemy.orm import Session
 
 from ..finding import getting
@@ -90,7 +90,4 @@ def cover(session: Session, media_id: int):
     if path is None:
         return make_response("", 404)
     # The bytes, not send_file: the API layer reads a response body to check it, which a streamed file does not allow.
-    response = make_response(path.read_bytes())
-    response.headers["Content-Type"] = "image/jpeg"
-    response.headers["Cache-Control"] = "private, max-age=604800"
-    return response
+    return Response(path.read_bytes(), mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
