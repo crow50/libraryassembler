@@ -18,6 +18,7 @@ from pathlib import Path
 from flask import Flask
 
 from .database import session_scope
+from .follows import service as follows
 from .ingestion import dropfolder, identify, leftovers, recovery, recycle
 from .provenance.vocabulary import Through
 from .retrieval import grabs, indexers
@@ -34,7 +35,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
     """One round of work. Returns what it did, for the log and for tests. ``wall`` is the date and time, for the
     nightly job; ``now`` is the monotonic clock the drop folder settles by."""
     done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0, "recycled_purged": 0, "truth": 0, "prowlarr": 0,
-            "grabs": 0, "wantlists": 0, "queued": 0}
+            "grabs": 0, "wantlists": 0, "queued": 0, "follows": 0}
     clock = time.monotonic() if now is None else now
     acting = identify.library_acting(Through.BACKGROUND)
     with app.app_context():
@@ -61,6 +62,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
         done["grabs"] = _retrieve(app, wall or datetime.now(timezone.utc))
         done["wantlists"] = _wantlists(app, wall or datetime.now(timezone.utc))
         done["queued"] = _queued(app, wall or datetime.now(timezone.utc))
+        done["follows"] = _follows(app, wall or datetime.now(timezone.utc))
     return done
 
 
@@ -116,6 +118,16 @@ def _queued(app: Flask, wall: datetime) -> int:
             return queue.tick(session, identify.library_acting(Through.BACKGROUND), now=wall)
     except Exception:  # noqa: BLE001 - the worker outlives any one failure
         app.logger.exception("Wanting the confirmed entries of a want list failed")
+        return 0
+
+
+def _follows(app: Flask, wall: datetime) -> int:
+    """Sync the follow that has waited longest, when its week is up (spec 4.11: weekly, one at a time)."""
+    try:
+        with session_scope(app) as session:
+            return follows.tick(session, identify.library_acting(Through.BACKGROUND), now=wall)
+    except Exception:  # noqa: BLE001 - the worker must go on
+        app.logger.exception("Syncing the follows failed")
         return 0
 
 

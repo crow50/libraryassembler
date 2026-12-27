@@ -45,6 +45,8 @@ class Record:
     series_key: str | None = None
     #: How many editions the provider knows of the work: a hint for which of two results is the real book.
     edition_count: int | None = None
+    #: The language codes the provider gives the work ("eng"); empty when it does not say.
+    languages: list[str] = field(default_factory=list)
     #: What a provider says of particular editions: ``{"isbns": [...], "publishers": [...], "year": 1987}``. It lets
     #: a media keep the ISBN of the edition that matches its file (#171).
     editions: list[dict[str, Any]] = field(default_factory=list)
@@ -61,6 +63,7 @@ class Record:
                    runtime_seconds=data.get("runtime_seconds"), series=data.get("series"),
                    series_position=data.get("series_position"), series_asin=data.get("series_asin"),
                    series_key=data.get("series_key"), edition_count=data.get("edition_count"),
+                   languages=list(data.get("languages", [])),
                    editions=list(data.get("editions", [])))
 
     @property
@@ -77,6 +80,17 @@ class Record:
     def isbn(self) -> str | None:
         """The first ISBN the record lists, or ``None``."""
         return next((value for scheme, value in self.identifiers if scheme == "isbn"), None)
+
+
+@dataclass(frozen=True, slots=True)
+class AuthorHit:
+    """An author a provider knows by a name: several people share one, so a follow is a pick among these."""
+
+    provider: str
+    key: str
+    name: str
+    work_count: int
+    top_work: str | None
 
 
 class Provider(Protocol):
@@ -103,6 +117,8 @@ class Provider(Protocol):
     #
     #   works(text) -> Sequence[Record]         works that match free text: a title, an author or a series
     #   series_works(series_key) -> Sequence[Record]   every work the provider lists in one series
+    #   authors(name) -> Sequence[AuthorHit]    the authors it knows by that name
+    #   author_works(author_key) -> Sequence[Record]   what it lists under one author (noisy: translations, sets)
 
 
-__all__ = ["Provider", "ProviderUnavailable", "Record"]
+__all__ = ["AuthorHit", "Provider", "ProviderUnavailable", "Record"]

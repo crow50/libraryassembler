@@ -131,6 +131,35 @@ def find_series(session: Session, acting: Acting, series_key: str, *, refresh: b
                 max_age=SERIES_MAX_AGE)
 
 
+def find_author_works(session: Session, acting: Acting, author_key: str, *, refresh: bool = False,
+                      now: datetime | None = None) -> Lookup:
+    """What the providers list under one author (Open Library's key, such as OL6982995A). Only a provider that lists
+    an author's works is asked; with none, the answer is empty. Raises ``ProviderUnavailable`` if all that were asked
+    are down."""
+    providers = [provider for provider in enabled(session) if getattr(provider, "author_works", None)]
+    if not providers:
+        return Lookup([], from_cache=True)
+    return _ask(session, acting, providers, f"author:{author_key.upper()}",
+                lambda provider: provider.author_works(author_key), refresh=refresh, now=now,
+                max_age=SERIES_MAX_AGE)
+
+
+def find_authors(session: Session, name: str) -> list:
+    """The authors the providers know by this name (a pick, never a silent match). Raises ``ProviderUnavailable`` when a
+    provider that lists authors did not answer; with none switched on, the list is empty."""
+    found = []
+    outages = []
+    providers = [provider for provider in enabled(session) if getattr(provider, "authors", None)]
+    for provider in providers:
+        try:
+            found.extend(provider.authors(name))
+        except ProviderUnavailable as outage:
+            outages.append(outage)
+    if outages and len(outages) == len(providers):
+        raise outages[0]
+    return found
+
+
 def _key(isbn: str | None, title: str, authors: str, asin: str | None = None) -> str:
     if isbn:
         return f"isbn:{isbn}"

@@ -15,7 +15,7 @@ from typing import Any
 from ..library import identifiers
 from ..refusal import Refusal
 from .http import TIMEOUT_SECONDS, Fetch, Pacer, make_fetch
-from .providers import ProviderUnavailable, Record
+from .providers import AuthorHit, ProviderUnavailable, Record
 
 BASE = "https://openlibrary.org"
 NAME = "Open Library"
@@ -25,8 +25,11 @@ SEARCH_FIELDS = ("key,title,subtitle,author_name,first_publish_year,publisher,is
 #: Candidates a search returns.
 SEARCH_LIMIT = 8
 #: What a free-text search for works asks, and how many works it returns: no edition blocks, which are heavy.
-WORK_FIELDS = ("key,title,subtitle,author_name,first_publish_year,isbn,edition_count,"
+WORK_FIELDS = ("key,title,subtitle,author_name,first_publish_year,isbn,edition_count,language,"
                "series_key,series_name,series_position")
+#: An author's works come a hundred to a request.
+AUTHOR_LIMIT = 100
+_AUTHOR_KEY = re.compile(r"OL[0-9]{1,12}A")
 WORKS_LIMIT = 20
 #: A series is listed whole; the largest ones run to a few dozen works.
 SERIES_LIMIT = 60
@@ -113,6 +116,7 @@ def _record(doc: dict[str, Any], description: str | None = None) -> Record | Non
     year = doc.get("first_publish_year")
     series, place, series_key = _series(doc)
     count = doc.get("edition_count")
+    languages = [str(code).lower() for code in doc.get("language") or [] if isinstance(code, str)]
     return Record(
         provider=NAME, title=f"{title}: {subtitle}" if subtitle else title,
         authors=[str(name).strip() for name in doc.get("author_name") or [] if str(name).strip()],
@@ -120,7 +124,7 @@ def _record(doc: dict[str, Any], description: str | None = None) -> Record | Non
         publisher=str(publishers[0]) if isinstance(publishers, list) and publishers else None,
         series=series, series_position=place if series else None, series_key=series_key if series else None,
         edition_count=count if isinstance(count, int) and not isinstance(count, bool) else None,
-        editions=_editions(doc))
+        languages=languages, editions=_editions(doc))
 
 
 class OpenLibrary:
@@ -178,6 +182,33 @@ class OpenLibrary:
         if not text:
             return []
         docs = self._search(WORK_FIELDS, WORKS_LIMIT, q=text)
+        return [record for record in (_record(doc) for doc in docs) if record is not None]
+
+    def authors(self, name: str) -> Sequence[AuthorHit]:
+        """The authors Open Library knows by this name, best known first. Several people share a name."""
+        name = " ".join(name.split())
+        if not name:
+            return []
+        answer = self._fetch(f"{BASE}/search/authors.json?{urllib.parse.urlencode({'q': name, 'limit': 10})}")
+        docs = answer.get("docs") if isinstance(answer, dict) else None
+        if not isinstance(docs, list):
+            raise ProviderUnavailable(NAME, "it sent something the library does not understand")
+        found = []
+        for doc in docs:
+            key = str(doc.get("key") or "").removeprefix("/authors/").upper() if isinstance(doc, dict) else ""
+            if _AUTHOR_KEY.fullmatch(key) and str(doc.get("name") or "").strip():
+                count = doc.get("work_count")
+                top = doc.get("top_work")
+                found.append(AuthorHit(NAME, key, str(doc["name"]).strip(), count if isinstance(count, int) else 0,
+                                       str(top).strip() if isinstance(top, str) and top.strip() else None))
+        return sorted(found, key=lambda hit: -hit.work_count)
+
+    def author_works(self, author_key: str) -> Sequence[Record]:
+        """What Open Library lists under one author, newest first, a hundred at most. It is not a bibliography."""
+        key = (author_key or "").strip().upper()
+        if not _AUTHOR_KEY.fullmatch(key):
+            return []
+        docs = self._search(WORK_FIELDS, AUTHOR_LIMIT, q=f"author_key:{key}", sort="new")
         return [record for record in (_record(doc) for doc in docs) if record is not None]
 
     def series_works(self, series_key: str) -> Sequence[Record]:
