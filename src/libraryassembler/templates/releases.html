@@ -7,18 +7,18 @@
 you may still choose it yourself, which overrides the rules. What you choose is checked again when it has downloaded.</p>
 {% for indexer, note in found.notes %}<p class="flash flash-refusal" role="note"><strong>{{ indexer.name }}</strong> {{ note }}.</p>{% endfor %}
 {% if found.rows %}
-<table class="releases">
+<table class="releases stack">
   <thead><tr><th>Release</th><th>Indexer</th><th>Size</th><th>Seeders</th><th>The library says</th><th></th></tr></thead>
   <tbody>
   {% for row in found.rows %}
   {% set release = row.release %}
   <tr id="release-{{ release.id }}" class="{{ 'accepted' if row.judged.accepted else 'rejected' }}">
     <td>{{ release.title }}</td>
-    <td>{{ row.judged.indexer.name }}</td>
-    <td>{% if release.size %}{{ release.size|file_size }}{% endif %}</td>
-    <td>{% if release.protocol == "torrent" %}{{ release.seeders if release.seeders is not none else "" }}{% endif %}</td>
-    <td>{{ row.verdict }}</td>
-    <td>
+    <td data-label="Indexer">{{ row.judged.indexer.name }}</td>
+    <td data-label="Size">{% if release.size %}{{ release.size|file_size }}{% endif %}</td>
+    <td data-label="Seeders">{% if release.protocol == "torrent" %}{{ release.seeders if release.seeders is not none else "" }}{% endif %}</td>
+    <td data-label="The library says" class="verdict">{{ row.verdict }}</td>
+    <td class="cell-actions">
       <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/releases/grab">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="release_id" value="{{ release.id }}">

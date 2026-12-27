@@ -1,15 +1,15 @@
 {#- One page of the library as a table: the same rows on the home page and the wanted list. -#}
 {% macro media_table(listing) %}
 {% if listing.rows %}
-<table class="library">
+<table class="library stack">
   <thead><tr><th>Title</th><th>Authors</th><th>Series</th><th>State</th></tr></thead>
   <tbody>
   {% for row in listing.rows %}
   <tr>
     <td><a href="{{ request.script_root }}/media/{{ row.id }}">{{ row.title }}</a></td>
-    <td>{{ row.authors }}</td>
-    <td>{% if row.series_id %}<a href="{{ request.script_root }}/series/{{ row.series_id }}">{{ row.series }}</a>{% endif %}</td>
-    <td>{% if row.held %}held{% elif row.wanted %}wanted{% else %}not held{% endif %}</td>
+    <td data-label="By">{{ row.authors }}</td>
+    <td data-label="Series">{% if row.series_id %}<a href="{{ request.script_root }}/series/{{ row.series_id }}">{{ row.series }}</a>{% endif %}</td>
+    <td data-label="State">{% if row.held %}held{% elif row.wanted %}wanted{% else %}not held{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

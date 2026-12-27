@@ -8,18 +8,18 @@ trusts to a download client, and takes the finished files in. You can also choos
 <a href="{{ request.script_root }}/blocklist">Blocklist</a> · <a href="{{ request.script_root }}/wantlists">Want lists</a> · <a href="{{ request.script_root }}/activity">Activity</a></p>
 {{ search_form(listing, sorts) }}
 {% if listing.rows %}
-<table class="library wanted">
+<table class="library wanted stack">
   <thead><tr><th>Title</th><th>Authors</th><th>State</th><th></th></tr></thead>
   <tbody>
   {% for row in listing.rows %}
   {% set state = states[row.id] %}
   <tr id="wanted-{{ row.id }}">
     <td><a href="{{ request.script_root }}/media/{{ row.id }}">{{ row.title }}</a></td>
-    <td>{{ row.authors }} <small>({{ "audiobook" if row.kind == "audiobook" else "book" }})</small></td>
-    <td class="state-{{ state.code }}"><strong>{{ state.label }}</strong>
+    <td data-label="By">{{ row.authors }} <small>({{ "audiobook" if row.kind == "audiobook" else "book" }})</small></td>
+    <td data-label="State" class="state-{{ state.code }}"><strong>{{ state.label }}</strong>
       {% if state.progress is not none %}<progress max="1" value="{{ state.progress }}">{{ (state.progress * 100)|round|int }}%</progress>{% endif %}
       {% if state.detail %}<br><small>{{ state.detail }}</small>{% endif %}</td>
-    <td>
+    <td class="cell-actions">
       <a href="{{ request.script_root }}/media/{{ row.id }}/releases">Choose a release</a>
       <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ row.id }}/search-now">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Search now</button></form>

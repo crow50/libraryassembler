@@ -41,5 +41,5 @@ Hand the folder to a reviewer in one call, for example
 
 Add a page in the `SHOTS` list in `capture.py`: one decorated function that gets the page there, and the text that
 must show before the picture is taken. The Add page (the empty search and the by-hand form) is in the set; its results need a metadata provider, which
-the run does not have (it never reaches out), so a results page is not pictured. The real library screens are in the menu but
+the run does not have (it never reaches out), so a results page is not pictured. The release results page (and the Wanted list) need an indexer and something wanted, which the run does not set up, so they are not pictured either; the phone layout of their tables is checked by rendering the page and taking it at 390 px (#227). The real library screens are in the menu but
 not built yet; add them as they are.

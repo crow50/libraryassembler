@@ -304,3 +304,55 @@ form.get-all button {
 ol.plain-list {
   columns: 2 16rem;
 }
+
+/* A results table on a phone (#227): each row is a card, the first cell is its title at full width, each other cell says
+   what it is, empty cells are not shown and the buttons are big enough to hit. Wide screens keep the table. */
+@media (max-width: 40rem) {
+  table.stack,
+  table.stack tbody,
+  table.stack tr,
+  table.stack td {
+    display: block;
+    width: 100%;
+  }
+  table.stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  table.stack tr {
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--selection, #9e9e9e);
+  }
+  table.stack td {
+    padding: 0.15rem 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  table.stack td:empty {
+    display: none;
+  }
+  table.stack td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-size: 0.85em;
+    opacity: 0.8;
+  }
+  table.stack td:first-child {
+    font-weight: bold;
+  }
+  table.stack td.cell-actions {
+    padding-top: 0.4rem;
+  }
+  table.stack td.cell-actions button,
+  table.stack td.cell-actions .inline-form label,
+  table.stack td.cell-actions a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  table.stack td.cell-actions button {
+    min-width: 44px;
+  }
+}
