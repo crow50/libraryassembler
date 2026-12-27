@@ -49,6 +49,18 @@ to say what you found. Updated 25 December 2026.
   an author's surname, nothing else beside the title; anything unclear is skipped), hands the best release to the
   client, follows it, copies the finished files into ingestion and clears "wanted" once the copy is placed. A failed
   download blocklists its release and the library searches again; a client that is down only waits.
+- **Follows.** On a series block of the Add results (or a series page) choose **Follow**: the list Open Library gives
+  now is the back catalogue (not wanted by itself), and a book that appears in a later check is wanted by itself, as
+  the formats you chose. Follows (menu) lists each follow with when it was last checked and what it found; **Check
+  now**, Pause, Unfollow; open one to see its entries by state, change its mode (wanted by themselves, or suggested) or
+  formats, and **Want these N** for the back catalogue after reading the preview. An author is followed from the
+  author's page ("Follow this author…"): you pick the person among the authors Open Library knows by that name, and the
+  follow only ever suggests, because Open Library's list for an author includes translations, boxed sets, signed
+  copies and the same book twice (those are left out, with the reason, on the follow's page). The **Suggestions** tab
+  (and a line on the home page) holds what waits: Get it as Ebook, Audiobook or Both, or Dismiss, which sticks. More
+  than ten new books in one check become suggestions, and the check says so. A provider that is down says "Can't
+  sync" and changes nothing; it is tried again within hours. The worker checks the follow that has waited longest, once
+  its week is up.
 - **A series bundle.** After "Get all" on a series (or any time the whole series is wanted in a format), a release
   that names the series, an author of it and says it is several books ("The Expanse series", "Complete Series",
   "Books 1-9") is accepted for the books of that series and the release page says "accepted: this is the whole series
@@ -82,8 +94,8 @@ to say what you found. Updated 25 December 2026.
 
 ## Not built yet
 
-- **Getting media**: connections can be saved, but nothing searches indexers or hands a download to a client yet
-  (slice 8, in progress), no want lists, no follows.
+- **Getting media** is built (indexers, download clients, want lists, follows) but has not yet been tried end to end
+  on a real indexer and client by the household; tell us what the first real grab does.
 - **Bringing in an existing library** (Calibre or folders) and the bulk preview (slice 11).
 - **The review screen** for things the library will not guess: near matches, conflicting identifiers, file names with
   nothing else to go on. It is waiting for one of you to try its prototype (branch `prototype/review-queue-59`) and
@@ -91,7 +103,7 @@ to say what you found. Updated 25 December 2026.
 - **Replacing a held copy** and upgrades (slice 7; they need the review queue). Removing a copy and restoring it works; "Take it
   back" is still the way to undo an arrival.
 - **Hardcover** (needs a token), covers from audio files, truth discovery between providers, notifications, MCP.
-- Series have no gaps and no follow switch; authors are not followable.
+- Series gaps (a missing book shown as a hole in the list) are not drawn yet.
 
 ## Saying what you found
 

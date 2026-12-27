@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Follow an author{% endblock %}
+{% block content %}
+<h1>Follow an author</h1>
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+<p>Several people share a name. Choose the one you mean; nothing is followed until you do.</p>
+{% if candidates %}
+<ul class="members">
+  {% for one in candidates %}
+  <li>
+    <strong>{{ one.name }}</strong> <small>{{ one.work_count }} works{% if one.top_work %} · best known for “{{ one.top_work }}”{% endif %}</small>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/follows/author">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="author_key" value="{{ one.key }}"><input type="hidden" name="name" value="{{ one.name }}">
+      <button type="submit" name="formats" value="book">Follow, ebooks</button>
+      <button type="submit" name="formats" value="audiobook">Follow, audiobooks</button>
+      <button type="submit" name="formats" value="book,audiobook">Follow, both</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+<p><small>An author follow suggests new works for you to accept or dismiss: Open Library's list for an author includes translations, sets and signed copies, which are filtered out and shown with the reason.</small></p>
+{% elif not error %}
+<p>Nobody by “{{ name }}” was found.</p>
+{% endif %}
+<p><a href="{{ request.script_root }}/authors?name={{ name|urlencode }}">Back to {{ name }}</a></p>
+{% endblock %}

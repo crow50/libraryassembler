@@ -10,6 +10,7 @@
     (<a href="{{ request.script_root }}/settings/library#setting-{{ status.kind.value }}s_root">set the root</a>){% endif %}{% endif %}</li>
   {% endfor %}
 </ul>
+{% if suggestions %}<p class="banner" role="status"><a href="{{ request.script_root }}/follows?tab=suggestions">{{ suggestions }} suggestion{{ "" if suggestions == 1 else "s" }}</a> from what you follow wait for an answer.</p>{% endif %}
 {% if problems %}<p class="banner" role="status"><a href="{{ request.script_root }}/settings/health">{{ problems }} connection problem{{ "" if problems == 1 else "s" }}</a>: an indexer or a download client is not well.</p>{% endif %}
 <div class="tabs" role="group" aria-label="Kind of media">
   {% for status in kinds %}

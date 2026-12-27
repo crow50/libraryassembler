@@ -23,6 +23,12 @@ def _problems(session: Session) -> int:
     return health.problems(session)
 
 
+def _suggestions(session: Session) -> int:
+    from ..follows import service as follows
+
+    return follows.suggestion_count(session)
+
+
 def overview(session: Session, member: Member) -> dict:
     admin = may(member.role, Area.HOUSEHOLD_SETTINGS)
     status = roots.status(session)
@@ -31,6 +37,7 @@ def overview(session: Session, member: Member) -> dict:
         "checklist": checklist.showing(session) if admin else [],
         "admin": admin,
         "problems": _problems(session) if admin else 0,
+        "suggestions": _suggestions(session),
     }
 
 

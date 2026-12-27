@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Follows{% endblock %}
+{% block content %}
+<h1>Follows</h1>
+<div class="tabs">
+  <a href="{{ request.script_root }}/follows"{% if tab == "follows" %} aria-current="page"{% endif %}>Following ({{ follows|length }})</a>
+  <a href="{{ request.script_root }}/follows?tab=suggestions"{% if tab == "suggestions" %} aria-current="page"{% endif %}>Suggestions ({{ suggestions|length }})</a>
+</div>
+
+{% if tab == "suggestions" %}
+  {% if suggestions %}
+  <p>New entries of what you follow, waiting for you. Nothing here is wanted until you choose.</p>
+  <ol class="works">
+    {% for entry in suggestions %}
+    <li class="work">
+      <div class="work-title">
+        <strong>{{ entry.title }}</strong>
+        <small>{{ entry.authors }}{% if entry.year %} · {{ entry.year }}{% endif %} · from <a href="{{ request.script_root }}/follows/{{ entry.follow_id }}">{{ entry.follow.name }}</a></small>
+      </div>
+      <form class="get-it" method="post" action="{{ request.script_root }}/follows/entries/{{ entry.id }}/accept">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="back" value="/follows?tab=suggestions">
+        <span class="get-label">Get “{{ entry.title }}” as</span>
+        <button type="submit" name="formats" value="book">Ebook</button>
+        <button type="submit" name="formats" value="audiobook">Audiobook</button>
+        <button type="submit" name="formats" value="book,audiobook">Both</button>
+      </form>
+      <form class="get-it" method="post" action="{{ request.script_root }}/follows/entries/{{ entry.id }}/dismiss">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="back" value="/follows?tab=suggestions">
+        <button type="submit">Dismiss</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p>No suggestions. When a follow finds something new that it should not want by itself, it shows here.</p>
+  {% endif %}
+{% else %}
+  {% if follows %}
+  <ul class="members">
+    {% for follow in follows %}
+    <li>
+      <h2><a href="{{ request.script_root }}/follows/{{ follow.id }}">{{ follow.name }}</a>
+        <small>{{ "series" if follow.target == "series" else "author" }}</small></h2>
+      <p>{{ follow.formats|map("replace", "audiobook", "audiobooks")|map("replace", "book", "ebooks")|join(" and ") }}
+        · {{ "wants new entries by itself" if follow.mode == "automatic" else "suggests new entries" }}
+        · <strong>{{ follow.state }}</strong><br>
+        <small>{% if follow.last_synced_at %}Checked {{ follow.last_synced_at.strftime("%Y-%m-%d %H:%M UTC") }}: {{ follow.last_sync_note }}{% else %}Not checked yet.{% endif %}</small></p>
+      <form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/sync">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/follows">
+        <button type="submit">Check now</button>
+      </form>
+      <form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/pause">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="on" value="{{ '0' if follow.state == 'paused' else '1' }}">
+        <button type="submit">{{ "Resume" if follow.state == "paused" else "Pause" }}</button>
+      </form>
+      <form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/unfollow">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Unfollow</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>You follow nothing yet. Search for a series on the <a href="{{ request.script_root }}/add">Add page</a> and choose Follow, or follow an author from their page.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

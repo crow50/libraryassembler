@@ -2,6 +2,8 @@
 {% block title %}{{ app_name }} — {{ page.name }}{% endblock %}
 {% block content %}
 <h1>{{ page.name or "Author" }}</h1>
+{% if page.name %}<p><a href="{{ request.script_root }}/follows/author?name={{ page.name|urlencode }}">Follow this author…</a>
+  <small>(you choose which author first; new works are suggested to you)</small></p>{% endif %}
 {% if page.works %}
 <p>{{ page.works|length }} in the library.</p>
 {% for kind, label in (("book", "Books"), ("audiobook", "Audiobooks")) %}

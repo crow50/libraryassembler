@@ -16,6 +16,17 @@
   <button type="submit" name="formats" value="book,audiobook">Both</button>
 </form>
 {% endif %}
+{% if series.openlibrary_key %}
+<form class="get-all" method="post" action="{{ request.script_root }}/follows/series">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="series_key" value="{{ series.openlibrary_key }}">
+  <input type="hidden" name="back" value="/series/{{ series.id }}">
+  <span class="get-label">Follow this series: new books are wanted by themselves, as</span>
+  <button type="submit" name="formats" value="book">Ebooks</button>
+  <button type="submit" name="formats" value="audiobook">Audiobooks</button>
+  <button type="submit" name="formats" value="book,audiobook">Both</button>
+</form>
+{% endif %}
 <ol class="series-entries">
   {% for entry in entries %}
   <li{% if entry.position is not none %} value="{{ entry.position|int }}"{% endif %}>

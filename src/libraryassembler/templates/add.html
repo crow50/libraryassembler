@@ -36,6 +36,15 @@
       <button type="submit" name="formats" value="audiobook">Audiobooks</button>
       <button type="submit" name="formats" value="book,audiobook">Both</button>
     </form>
+    <form class="get-all" method="post" action="{{ request.script_root }}/follows/series">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="series_key" value="{{ group.key }}">
+      <input type="hidden" name="back" value="/add?{{ {'q': q}|urlencode }}">
+      <span class="get-label">Follow “{{ group.name }}”: new books are wanted by themselves, as</span>
+      <button type="submit" name="formats" value="book">Ebooks</button>
+      <button type="submit" name="formats" value="audiobook">Audiobooks</button>
+      <button type="submit" name="formats" value="book,audiobook">Both</button>
+    </form>
     <ol class="works">
       {% for hit in group.hits %}{{ work_row(hit, q, group.found, numbered=True) }}{% endfor %}
     </ol>

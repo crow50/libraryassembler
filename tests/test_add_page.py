@@ -48,8 +48,8 @@ def test_results_group_a_series_in_order_with_the_state_of_each_format_and_colle
     assert "<details" in page and "boxed set" in page and "Lantern Hill, Lantern Rise, Lantern Fall" in page
     collections = page[page.index("<details"):]
     assert "Get “" not in collections  # a collection is never offered as one book
-    # three books in the series, one standalone, and the series' own Get all
-    assert page.count('name="formats" value="book,audiobook"') == 5
+    # three books in the series, one standalone, and the series' own Get all and Follow
+    assert page.count('name="formats" value="book,audiobook"') == 6
     assert 'value="9780575099036"' in page  # the one ISBN of the work
     assert page.count("isbn") >= 1 and "9780765326355" not in page  # not the other ISBN
 
