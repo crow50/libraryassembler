@@ -1,12 +1,14 @@
 """One process, one port: a small Starlette front over the Flask app.
 
 ``docs/api.md`` decided the serving: uvicorn runs one Starlette application, which mounts Flask at ``/`` through
-``a2wsgi`` and reserves ``/mcp`` for the MCP server that slice 14 mounts. The household's base URL may carry a
-sub-path (ADR 0006); it prefixes every route, so Flask sees it as its script root and builds links with it.
+``a2wsgi`` and serves the MCP server (``mcp_server/``) at ``/mcp``, where it asks for the API's keys. The household's
+base URL may carry a sub-path (ADR 0006); it prefixes every route, so Flask sees it as its script root and builds links
+with it.
 """
 from __future__ import annotations
 
 import re
+from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 from a2wsgi import WSGIMiddleware
@@ -15,6 +17,7 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
+from starlette.types import ASGIApp
 
 from .config import AppConfig
 from .provenance.vocabulary import Through
@@ -66,16 +69,32 @@ async def _mcp_not_built_yet(request: Request) -> Response:
     )
 
 
-def compose(flask_app: Flask, *, base_path: str = "") -> Starlette:
-    """Put ``flask_app`` behind the Starlette front, everything under ``base_path``."""
+def compose(flask_app: Flask, *, base_path: str = "", mcp: tuple[ASGIApp, Starlette] | None = None) -> Starlette:
+    """Put ``flask_app`` behind the Starlette front, everything under ``base_path``.
+
+    ``mcp`` is what ``mcp_server.build`` made: the app that answers ``/mcp`` behind the API's key check, and the SDK's
+    own application, whose lifespan runs with this one. Without it ``/mcp`` is reserved and answers 501, so Flask
+    never sees the path either way.
+    """
+    answer = mcp[0] if mcp else _mcp_not_built_yet
+    mcp_route = Route("/mcp", answer, methods=_ALL_METHODS)
     routes = [
-        Route("/mcp", _mcp_not_built_yet, methods=_ALL_METHODS),
+        mcp_route,
         Route("/mcp/{rest:path}", _mcp_not_built_yet, methods=_ALL_METHODS),
         Mount("/", app=WSGIMiddleware(flask_app)),
     ]
     if base_path:
         routes = [Mount(base_path, routes=routes)]
-    return Starlette(routes=routes)
+    lifespan = None
+    if mcp:
+        sdk_app = mcp[1]
+
+        @asynccontextmanager
+        async def lifespan(app: Starlette):  # noqa: F811 - the one that runs the MCP session manager
+            async with sdk_app.router.lifespan_context(sdk_app):
+                yield
+
+    return Starlette(routes=routes, lifespan=lifespan)
 
 
 def _recover(flask_app: Flask) -> None:
@@ -116,7 +135,9 @@ def create_asgi_app(config: AppConfig | None = None, *, announce_setup: bool = F
         host = "<this machine's address>" if config.host in ("0.0.0.0", "::") else config.host
         shown = config.base_url.strip().rstrip("/") or f"http://{host}:{config.port}"
         setup.announce(flask_app, address=shown)
-    return compose(flask_app, base_path=base_path(config.base_url))
+    from .mcp_server import build as build_mcp
+
+    return compose(flask_app, base_path=base_path(config.base_url), mcp=build_mcp(flask_app))
 
 
 __all__ = ["base_path", "compose", "create_asgi_app"]

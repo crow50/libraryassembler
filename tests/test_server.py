@@ -344,7 +344,7 @@ def running(config_for):
         thread.join(timeout=10)
 
 
-def test_over_a_real_socket_one_port_serves_pages_the_api_and_the_reserved_mcp_path(running):
+def test_over_a_real_socket_one_port_serves_pages_the_api_and_the_mcp_path_that_asks_for_a_key(running):
     base = running()
 
     with urllib.request.urlopen(f"{base}/") as page:
@@ -354,7 +354,8 @@ def test_over_a_real_socket_one_port_serves_pages_the_api_and_the_reserved_mcp_p
         assert json.loads(health.read())["status"] == "ok"
     with pytest.raises(urllib.error.HTTPError) as mcp:
         urllib.request.urlopen(f"{base}/mcp")
-    assert mcp.value.code == 501
+    assert mcp.value.code == 401  # the MCP server is there, and asks for the API's key like the API
+    assert json.loads(mcp.value.read())["reason"] == "api_key_missing"
 
 
 def test_over_a_real_socket_the_sub_path_applies(running):
