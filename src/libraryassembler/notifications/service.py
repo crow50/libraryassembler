@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from flask import current_app
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .. import reasons
@@ -98,8 +98,8 @@ def deliveries(session: Session, target_id: int, limit: int = 50) -> list[Delive
 
 
 def queued(session: Session, target_id: int) -> int:
-    return len(session.scalars(select(Message.id).where(Message.target_id == target_id,
-                                                        Message.state == "queued")).all())
+    return session.scalar(select(func.count()).select_from(Message)
+                          .where(Message.target_id == target_id, Message.state == "queued")) or 0
 
 
 def base_url() -> str:

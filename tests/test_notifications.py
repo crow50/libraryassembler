@@ -1,6 +1,7 @@
 """Notifications (slice 12, spec 4.13): targets that are tested on save, a queue sent by the worker with its retries and
 its give-up after a day, what the watchers tell about (one message per arrival, a change of connection, a stuck search,
 a follow's suggestions), a baseline that never replays history, and an address that is never shown or recorded."""
+# flake8: noqa: F811  (the fixtures imported from other test modules are used by name)
 from __future__ import annotations
 
 import html

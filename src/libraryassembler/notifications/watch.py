@@ -82,9 +82,8 @@ def _arrivals(run: _Round) -> None:
         failed = [item for item in arrival.items if item.state == ItemState.FAILED.value]
         if placed:
             title = "Organized 1 copy" if len(placed) == 1 else f"Organized {len(placed)} copies"
-            run.tell(Event.COPY_ORGANIZED, title,
-                     f"{_names([_title(session, item) for item in placed])} {'was' if len(placed) == 1 else 'were'} placed in "
-                     "the library.", "/activity")
+            names, verb = _names([_title(session, item) for item in placed]), "was" if len(placed) == 1 else "were"
+            run.tell(Event.COPY_ORGANIZED, title, f"{names} {verb} placed in the library.", "/activity")
         if waiting:
             first = ingestion.reason_sentence(waiting[0]) or "It needs a look."
             run.tell(Event.REVIEW_NEEDED, f"{_plural(len(waiting), 'item')} to look at",
