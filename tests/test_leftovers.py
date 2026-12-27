@@ -265,8 +265,8 @@ def test_the_activity_page_lists_leftovers_with_their_age_and_when_they_go(house
 
     page = text(clients["Sam"].get("/activity"))
 
-    assert "Leftovers (1)" in page and "Dune/metadata.opf" in page and "set aside 2026-12-24" in page
-    assert "deleted after 2027-01-07" in page
+    assert "Leftovers" in page and "Dune/metadata.opf" in page and '<time datetime="2026-12-24' in page
+    assert "deleted after" in page and '<time datetime="2027-01-07' in page
     assert "Delete them now" not in page and "Delete them now" in text(clients["Ana"].get("/activity"))
 
 

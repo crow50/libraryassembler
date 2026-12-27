@@ -110,7 +110,7 @@ def test_the_sign_in_page_is_a_plain_form_with_no_menu(app):
     assert '<form method="post" action="/sign-in">' in html
     assert 'type="password"' in html and 'autocomplete="current-password"' in html
     assert 'class="menu"' not in html
-    assert html.count("<script") == 1 and "/static/vendor/htmx/htmx.min.js" in html  # only vendored htmx, as ever
+    assert html.count("<script") == 2 and "/static/vendor/htmx/htmx.min.js" in html  # layout script + htmx
 
 
 # --- signing in ---------------------------------------------------------------------------------------------------

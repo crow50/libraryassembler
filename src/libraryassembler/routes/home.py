@@ -5,6 +5,7 @@ from flask import Blueprint, g, render_template, request
 
 from ..database import get_session
 from ..library import browse, overview
+from ..retrieval import wanted as retrieval_wanted
 
 bp = Blueprint("home", __name__)
 
@@ -12,7 +13,9 @@ bp = Blueprint("home", __name__)
 @bp.get("/")
 def index():
     """The library's front page: the Books and Audiobooks tabs, a search, and the media of the tab."""
-    listing = browse.browse(get_session(), request.args.get("kind"), sort=request.args.get("sort", "title"),
+    session = get_session()
+    listing = browse.browse(session, request.args.get("kind"), sort=request.args.get("sort", "title"),
                             query=request.args.get("q", ""), page=request.args.get("page"))
-    return render_template("index.html", listing=listing, counts=browse.counts(get_session()),
-                           sorts=list(browse.Sort), **overview.overview(get_session(), g.member))
+    return render_template("index.html", listing=listing, counts=browse.counts(session),
+                           states=retrieval_wanted.states_for(session, [row.id for row in listing.rows]),
+                           sorts=list(browse.Sort), **overview.overview(session, g.member))

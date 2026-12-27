@@ -174,6 +174,7 @@ The full document is served, without a key, at `/api/v1/openapi.json`. Its opera
 | POST | `/api/v1/media` | Add a media by hand. |
 | GET | `/api/v1/media/{media_id}` | One media with its identifiers and copies. |
 | PATCH | `/api/v1/media/{media_id}` | Change a media's title, authors, description or wanted flag (a read-write key). |
+| GET | `/api/v1/media/{media_id}/cover` | The cover picture (a JPEG) of a media. |
 | POST | `/api/v1/media/{media_id}/fields/{field}/revert` | Take one field back to the value before its current one (a read-write key). |
 | POST | `/api/v1/media/{media_id}/grabs` | Grab a release from a search (a read-write key). |
 | POST | `/api/v1/media/{media_id}/merge` | Merge this media into another of the same kind (an admin's read-write key). |

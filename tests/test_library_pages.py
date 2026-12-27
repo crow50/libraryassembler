@@ -57,7 +57,8 @@ def seed(app, *items):
 
 
 def titles(response) -> list[str]:
-    return re.findall(r'<td><a href="[^"]*/media/\d+">([^<]*)</a></td>', html.unescape(response.get_data(as_text=True)))
+    page = html.unescape(response.get_data(as_text=True))
+    return re.findall(r'class="book-title" href="[^"]*/media/\d+">([^<]*)</a>', page)
 
 
 # --- the whole path, with no script ----------------------------------------------------------------------------------
@@ -96,7 +97,7 @@ def test_every_page_works_with_no_script_and_every_form_that_changes_something_h
 
     for path in ("/", "/add", "/wanted", f"/media/{made}", f"/media/{made}/edit"):
         page = sam.get(path).get_data(as_text=True)
-        assert page.count("<script") == 1, path  # only the vendored htmx, which only enhances
+        assert page.count("<script") == 2, path  # the layout's own script and the vendored htmx, which only enhance
         assert page.count('method="post"') == page.count('name="csrf_token"'), path
         assert "http://" not in page.replace("http://www.w3.org", "") and "https://" not in page, path
 
@@ -118,8 +119,8 @@ def test_an_empty_library_says_so_and_offers_to_add(house):
 
     page = text(browsers["Sam"].get("/"))
 
-    assert "No books yet" in page and "Search for one to add" in page
-    assert "Books (0)" in page and "Audiobooks (0)" in page
+    assert "No ebooks here yet" in page and "Find one to add" in page
+    assert 'Ebooks<span class="count">0</span>' in page and 'Audiobooks<span class="count">0</span>' in page
 
 
 def test_books_and_audiobooks_are_separate_tabs_with_their_counts(house):
@@ -130,7 +131,8 @@ def test_books_and_audiobooks_are_separate_tabs_with_their_counts(house):
     books, audio = browsers["Sam"].get("/?kind=book"), browsers["Sam"].get("/?kind=audiobook")
 
     assert titles(books) == ["Dune"] and titles(audio) == ["Dune", "Emma"]
-    assert "Books (1)" in text(books) and "Audiobooks (2)" in text(books)
+    assert 'Ebooks<span class="count">1</span>' in text(books)
+    assert 'Audiobooks<span class="count">2</span>' in text(books)
     assert titles(browsers["Sam"].get("/")) == ["Dune"]  # books are the default tab
     assert titles(browsers["Sam"].get("/?kind=comic")) == ["Dune"]  # a kind that is not one falls back to the default
 
@@ -304,7 +306,7 @@ def test_wanting_is_a_toggle_and_it_is_in_history(house, csrf_token):
     assert titles(sam.get("/wanted")) == ["The Hobbit"]
     post(sam, csrf_token, path + "/wanted", form_page=path, wanted="0")
 
-    assert titles(sam.get("/wanted")) == [] and "Nothing is marked wanted" in text(sam.get("/wanted"))
+    assert titles(sam.get("/wanted")) == [] and "Nothing is wanted" in text(sam.get("/wanted"))
     assert text(sam.get(path)).count("Metadata edit — by Sam") == 2
 
 

@@ -3,36 +3,42 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/water.css/water.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/pico/pico.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-  {#- htmx only enhances: a fragment swap or a poll where a full reload would hurt. Every screen has to work
-      with this line removed (spec rule 4). -#}
+  {#- The layout's own script runs at once (it only marks the page as having script) so the menu never flashes open on
+      a phone. Every screen has to work with it removed, and with htmx removed (spec rule 4). -#}
+  <script src="{{ url_for('static', filename='layout.js') }}"></script>
   <script src="{{ url_for('static', filename='vendor/htmx/htmx.min.js') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to the page</a>
-  <header>
-    <nav aria-label="Main menu">
-      <strong class="app-name">{{ app_name }}</strong>
+  <header class="site-header">
+    <div class="container site-bar">
+      <a class="brand" href="{{ request.script_root }}/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 6l4 14M4 20h14"/></svg>
+        <span>{{ app_name }}</span>
+      </a>
       {#- The menu is for somebody signed in: to anybody else every link would lead to the sign-in page. -#}
       {% if member %}
-      <ul class="menu">
-        {% for item in menu %}
-        <li><a href="{{ request.script_root }}{{ item.path }}"{% if is_current(item) %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
-        {% endfor %}
-      </ul>
+      <button class="menu-toggle secondary outline" type="button" aria-expanded="false" aria-controls="site-menu">Menu</button>
+      <nav id="site-menu" class="site-nav" aria-label="Main menu">
+        <ul class="menu">
+          {% for item in menu %}
+          <li><a class="menu-link" href="{{ request.script_root }}{{ item.path }}"{% if is_current(item) %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+          {% endfor %}
+        </ul>
+        <form class="account" method="post" action="{{ request.script_root }}/sign-out">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <a class="who" href="{{ request.script_root }}/account">{{ member.name }}</a>
+          <button type="submit" class="secondary outline">Sign out</button>
+        </form>
+      </nav>
       {% endif %}
-    </nav>
-    {% if member %}
-    <form class="sign-out" method="post" action="{{ request.script_root }}/sign-out">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <a class="who" href="{{ request.script_root }}/account">{{ member.name }}</a>
-      <button type="submit">Sign out</button>
-    </form>
-    {% endif %}
+    </div>
   </header>
-  <main id="content">
+  <main id="content" class="container">
     {#- Messages left by the form post that redirected here. They come first, so a refusal is never below the fold,
         and the redirect's #flash anchor brings them into view. -#}
     <div id="{{ flash_anchor }}" class="flash-area">

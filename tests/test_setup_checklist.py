@@ -282,7 +282,7 @@ def test_the_checklist_works_with_no_script(house):
 
     page = browsers["Ana"].get("/").get_data(as_text=True)
 
-    assert page.count("<script") == 1  # only the vendored htmx
+    assert page.count("<script") == 2  # the layout's own script and the vendored htmx
     # Every form that changes something carries its token; the library's search is a GET and has none.
     assert page.count('method="post"') == page.count('name="csrf_token"')
 
@@ -295,14 +295,14 @@ def test_the_home_page_says_which_kinds_are_set_up(house, tmp_path):
     root = tmp_path / "audiobooks"
     root.mkdir()
     page = home(browsers["Sam"])
-    assert "Books: not set up" in text_of(page) and "Audiobooks: not set up" in text_of(page)
-    assert "set the root" not in page
+    assert "no folder for ebooks yet" in text_of(page) and "no folder for audiobooks yet" in text_of(page)
+    assert "Choose the folder" not in page and "Ask an admin" in text_of(page)
 
     save(app, {"audiobooks_root": str(root)})
     page = home(browsers["Ana"])
 
-    assert "Audiobooks: set up" in text_of(page) and "Books: not set up" in text_of(page)
-    assert 'href="/settings/library#setting-books_root">set the root' in page
+    assert "no folder for audiobooks" not in text_of(page) and "no folder for ebooks yet" in text_of(page)
+    assert 'href="/settings/library#setting-books_root">Choose the folder' in page
 
 
 @pytest.fixture

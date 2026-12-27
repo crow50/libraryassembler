@@ -1,0 +1,35 @@
+{#- Small pieces every page draws the same way: format and state badges, a cover, a book's row. -#}
+
+{% macro format_badge(kind) -%}
+<span class="badge badge-{{ 'audiobook' if kind == 'audiobook' else 'ebook' }}">{{ "Audiobook" if kind == "audiobook" else "Ebook" }}</span>
+{%- endmacro %}
+
+{#- A state as one coloured word. ``code`` is a retrieval state code (held, searching, downloading, waiting, attention,
+    ingesting, idle) and ``label`` what to say; it is never colour alone. -#}
+{% macro state_badge(code, label) -%}
+<span class="badge badge-{{ code }}">{{ label }}</span>
+{%- endmacro %}
+
+{#- The cover: the picture the library keeps, or the blank one underneath when there is none. The picture comes from
+    this application (never from another host); a 404 leaves the blank cover. -#}
+{% macro cover(media_id) -%}
+<span class="cover" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>
+  <img src="{{ request.script_root }}/media/{{ media_id }}/cover" alt="" width="64" height="96" loading="lazy" decoding="async">
+</span>
+{%- endmacro %}
+
+{#- Where an arrived item stands, as a badge. The item states are ingestion's own (queued ... failed). -#}
+{% macro item_badge(state) -%}
+{%- set shown = {"queued": ("idle", "Waiting"), "identified": ("idle", "Identified"), "in_review": ("attention", "Needs a look"),
+  "organizing": ("ingesting", "Being filed"), "organized": ("held", "In the library"), "removed": ("idle", "Taken out"),
+  "failed": ("attention", "Failed")} -%}
+{%- set pair = shown.get(state, ("idle", state|replace("_", " ")|capitalize)) -%}
+<span class="badge badge-{{ pair[0] }}">{{ pair[1] }}</span>
+{%- endmacro %}
+
+{#- How an arrival got here, in words. -#}
+{% macro source_name(source) -%}
+{{ {"upload": "Upload", "download": "Download", "grab": "Download", "dropfolder": "Drop folder", "drop_folder": "Drop folder",
+   "adoption": "Adopted from Calibre"}.get(source, source|replace("_", " ")|capitalize) }}
+{%- endmacro %}

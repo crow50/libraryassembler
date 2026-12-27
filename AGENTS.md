@@ -17,6 +17,19 @@
 
 `python e2e/screenshots/capture.py` writes a fixed set of phone and desktop pictures to `screenshots/latest/`, for a UI review. See `docs/screenshots.md`.
 
+## The look
+
+Pages are server-rendered templates on **Pico CSS** (vendored, `static/vendor/pico`), with the app's own `static/app.css` on top. Rules:
+
+- **Colours are tokens.** `app.css` has two token blocks, light and dark (the dark one follows the device). A rule uses `var(--la-...)`, never a colour of its own. A new text-on-background pair goes in `TEXT_PAIRS` in `tests/test_theme_contrast.py`, which keeps text at 4.53:1 and field edges and focus rings at 3:1 in both themes.
+- **One corner radius** (`--la-radius`) for every button, field, tab, badge and box. Do not give a Pico search form `role="search"` (Pico draws it as a pill): wrap it in `<search>`. Do not put `role="group"` on a row of links (Pico joins them into one button).
+- **Phone first.** A tap target is 44 px high. A list of books is the shelf (`templates/_library_list.html`), not a table. A format is the Ebook or Audiobook badge and a state is a state badge (`templates/_ui.html`); never colour alone.
+- **Times are `|local_time`**, which draws a `<time>` the browser rewrites in the viewer's time zone (UTC without script). Never format a time with `strftime` in a template.
+- **Words are the ones a person would say.** No ids ("media 2"), no state names from the code, no em dashes.
+- Pages work with no script: `static/layout.js` only collapses the menu, rewrites times and hides a cover that did not load.
+- A menu entry for a page that is not built has `built=False` in `ui.MENU`, so no link leads nowhere.
+- A cover is fetched by the server from Open Library once (by ISBN) and served from `/media/<id>/cover`; the browser never contacts another host.
+
 ## Agent skills
 
 ### Issue tracker

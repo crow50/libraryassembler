@@ -1,18 +1,24 @@
-{#- The grabs in flight, as one fragment: the Activity page polls it every 5 seconds while the tab is visible. -#}
+{#- The downloads in flight, as one fragment: the Activity page polls it every 5 seconds while the tab is visible. -#}
+{% from "_ui.html" import format_badge, state_badge %}
 {% if grabs %}
-<ul class="grabs">
+<ul class="rows grabs">
   {% for grab in grabs %}
-  <li id="grab-{{ grab.id }}"><strong>{{ grab.release.title }}</strong>
-    <small>for <a href="{{ request.script_root }}/media/{{ grab.media_id }}">media {{ grab.media_id }}</a>,
-    {{ grab.release.protocol }}{% if grab.client %} via {{ grab.client.name }}{% endif %}</small> —
-    {% if grab.held and grab.reason_code %}<em>waiting</em>: {{ held_why(grab) }}
-    {% elif grab.state == "downloading" %}downloading {{ (grab.last_progress * 100)|round|int }}%
-    {% elif grab.state == "downloaded" %}downloaded, being filed
-    {% else %}{{ grab.state }}{% endif %}
+  <li id="grab-{{ grab.id }}">
+    <div class="row-main">
+      <a href="{{ request.script_root }}/media/{{ grab.media_id }}"><strong>{{ grab.media.title }}</strong></a>
+      <span class="badges">{{ format_badge(grab.media.kind) }}
+      {% if grab.held and grab.reason_code %}{{ state_badge("waiting", "Waiting") }}
+      {% elif grab.state == "downloading" %}{{ state_badge("downloading", "Downloading " ~ ((grab.last_progress * 100)|round|int) ~ "%") }}
+      {% elif grab.state == "downloaded" %}{{ state_badge("ingesting", "Being filed") }}
+      {% else %}{{ state_badge("idle", grab.state|replace("_", " ")|capitalize) }}{% endif %}</span>
+      <span class="row-sub">{{ grab.release.title }}, {{ grab.release.protocol }}{% if grab.client %}, through {{ grab.client.name }}{% endif %}</span>
+      {% if grab.held and grab.reason_code %}<span class="row-sub">{{ held_why(grab) }}</span>
+      {% elif grab.state == "downloading" %}<progress max="1" value="{{ grab.last_progress }}">{{ (grab.last_progress * 100)|round|int }}%</progress>{% endif %}
+    </div>
     <form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ grab.id }}/cancel">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/activity">
-      <button type="submit">Cancel</button></form>
+      <button type="submit" class="secondary outline">Cancel</button></form>
   </li>
   {% endfor %}
 </ul>
-{% else %}<p>Nothing is downloading.</p>{% endif %}
+{% else %}<p class="empty">Nothing is downloading.</p>{% endif %}

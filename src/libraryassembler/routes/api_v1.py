@@ -71,6 +71,14 @@ def get_media(media_id: int):
     return media_api.one(get_session(), media_id)
 
 
+@bp.get("/media/<int:media_id>/cover")
+@spec.validate(resp=Response(HTTP_401=ProblemDetails, HTTP_404=ProblemDetails), tags=["media"],
+               operation_id="getMediaCover")
+def get_media_cover(media_id: int):
+    """The cover picture (a JPEG) of a media. 404 when it has none; the library fetches it from Open Library once."""
+    return media_api.cover(get_session(), media_id)
+
+
 @bp.post("/media")
 @spec.validate(json=MediaIn, resp=Response(HTTP_201=MediaOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
                                            HTTP_403=ProblemDetails, HTTP_409=ProblemDetails), tags=["media"],

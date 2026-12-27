@@ -1,71 +1,88 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Activity{% endblock %}
+{% from "_ui.html" import format_badge, state_badge, item_badge, source_name %}
+{% block title %}Activity · {{ app_name }}{% endblock %}
 {% block content %}
-<h1>Activity</h1>
-<p><a href="{{ request.script_root }}/upload">Upload files</a> · <a href="{{ request.script_root }}/recycle">Recycle area</a></p>
+<div class="page-head">
+  <h1>Activity</h1>
+  <div class="page-actions">
+    <a role="button" href="{{ request.script_root }}/upload">Upload files</a>
+    <a role="button" class="secondary outline" href="{{ request.script_root }}/recycle">Recycle area</a>
+  </div>
+</div>
 
 {% if waiting %}
 <section id="waiting">
-  <h2>Needs a look ({{ waiting|length }})</h2>
-  <ul class="items">
+  <h2>Needs a look <small>({{ waiting|length }})</small></h2>
+  <ul class="rows items">
     {% for item in waiting %}
     <li>
-      <strong>{{ item.label }}</strong> <small>({{ item.kind }}, {{ item.format }}, arrival {{ item.arrival_id }})</small>
-      — <em>{{ "in review" if item.state == "in_review" else "failed" }}</em><br>
-      {{ sentence(item) }}
+      <div class="row-main">
+        <strong>{{ item.label }}</strong>
+        <span class="row-sub">{{ sentence(item) }}</span>
+      </div>
+      <span class="badges">{{ format_badge(item.kind) }} {{ item_badge(item.state) }}</span>
     </li>
     {% endfor %}
   </ul>
-  <p><small>The review screen is not built yet: these stay where they arrived until it is.</small></p>
+  <p><small>These stay where they arrived. Reviewing them is not built yet.</small></p>
 </section>
 {% endif %}
 
 {% if leftover_files %}
 <section id="leftovers">
-  <h2>Leftovers ({{ leftover_files|length }})</h2>
+  <h2>Leftovers <small>({{ leftover_files|length }})</small></h2>
   <p>Files an arrival left behind that nothing needs. They wait here and are deleted when the retention period is
   over (Settings, Library).</p>
-  <ul>
+  <ul class="rows">
     {% for one in leftover_files %}
-    <li>{{ one.relative }} <small>{{ one.size|file_size }}, arrival {{ one.arrival_id }}, set aside {{ one.moved_at.strftime("%Y-%m-%d") }}{% set due = goes_at(one) %}{% if due %}, deleted after {{ due.strftime("%Y-%m-%d") }}{% else %}, kept{% endif %}</small></li>
+    <li>
+      <div class="row-main">{{ one.relative }}
+        <span class="row-sub">{{ one.size|file_size }}, set aside {{ one.moved_at|local_time("date") }}{% set due = goes_at(one) %}{% if due %}, deleted after {{ due|local_time("date") }}{% else %}, kept{% endif %}</span></div>
+    </li>
     {% endfor %}
   </ul>
   {% if admin %}
   <form class="inline-form" method="post" action="{{ request.script_root }}/leftovers/purge">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit">Delete them now</button>
+    <button type="submit" class="secondary outline">Delete them now</button>
   </form>
   {% endif %}
 </section>
 {% endif %}
 
-<h2>Downloads</h2>
+<h2>Downloading</h2>
 <div id="downloads" hx-get="{{ request.script_root }}/activity/grabs" hx-trigger="every 5s [document.visibilityState === 'visible']" hx-swap="innerHTML">
   {% include "_grabs.html" %}
 </div>
 
-<h2>Arrivals</h2>
+<h2>Arrived</h2>
 {% if arrivals %}
-<ul class="arrivals">
+<ul class="rows arrivals">
   {% for arrival in arrivals %}
   <li id="arrival-{{ arrival.id }}">
-    <strong>Arrival {{ arrival.id }}</strong>: {{ arrival.source }}, {{ arrival.kind }}, {{ arrival.created_at.strftime("%Y-%m-%d %H:%M UTC") }}
-    {% if complete(arrival) %}<small>(every item is placed or waiting)</small>{% endif %}
+    <div class="row-main">
+      <strong>{{ source_name(arrival.source) }}</strong>
+      <span class="row-sub">{{ arrival.created_at|local_time }}{% if complete(arrival) %}, every item is filed or waiting for a look{% endif %}</span>
+    </div>
     {% if may_undo(arrival) %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/arrivals/{{ arrival.id }}/undo">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Take this arrival back out of the library</button>
+      <button type="submit" class="secondary outline">Take this back out of the library</button>
     </form>
     {% endif %}
-    <ul>
+    <ul class="arrival-items">
       {% for item in arrival.items %}
-      <li>{{ item.label }} <small>{{ item.format }}, {{ item.files|length }} file{{ "" if item.files|length == 1 else "s" }}</small> — {{ item.state|replace("_", " ") }}{% if item.media_id %}, <a href="{{ request.script_root }}/media/{{ item.media_id }}">media {{ item.media_id }}</a>{% endif %}</li>
+      <li>
+        {% if item.media_id %}<a href="{{ request.script_root }}/media/{{ item.media_id }}">{{ item.media.title if item.media else item.label }}</a>{% else %}{{ item.label }}{% endif %}
+        <span class="badges">{{ format_badge(item.kind) }} {{ item_badge(item.state) }}</span>
+        <small>{{ item.format|upper }}, {{ item.files|length }} file{{ "" if item.files|length == 1 else "s" }}</small>
+      </li>
       {% endfor %}
     </ul>
   </li>
   {% endfor %}
 </ul>
 {% else %}
-<p>Nothing has arrived yet.</p>
+<p class="empty">Nothing has arrived yet.</p>
 {% endif %}
 {% endblock %}

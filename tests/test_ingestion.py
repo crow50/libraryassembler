@@ -383,7 +383,7 @@ def test_the_upload_page_asks_for_the_kind_first_and_says_which_have_no_root(mak
     text = page(browser.get("/upload?kind=audiobook"))
 
     assert 'value="audiobook" checked' in text and text.count("no root folder yet") == 2
-    assert 'enctype="multipart/form-data"' in text and 'name="csrf_token"' in text and text.count("<script") == 1
+    assert 'enctype="multipart/form-data"' in text and 'name="csrf_token"' in text and text.count("<script") == 2
 
 
 def test_a_member_uploads_files_and_sees_them_on_the_activity_page(house, csrf_token):
@@ -394,7 +394,7 @@ def test_a_member_uploads_files_and_sees_them_on_the_activity_page(house, csrf_t
     assert done.status_code == 303 and done.headers["Location"].split("#")[0].endswith("/activity")
     shown = page(browser.get(done.headers["Location"]))
     assert "Received 2 files as 2 items. 2 need a look." in shown  # these are not real epubs: nothing to go on
-    assert "Arrival 1" in shown and "Dune" in shown and "Emma" in shown and "in review" in shown
+    assert "Upload" in shown and "Dune" in shown and "Emma" in shown and "Needs a look" in shown
     assert (tmp / "books" / ".libraryassembler" / "uploads" / "1" / "Dune.epub").read_bytes() == b"dune"
 
 
@@ -428,9 +428,9 @@ def test_the_activity_page_puts_what_needs_a_look_first_and_says_why(house, csrf
 
     text = page(browser.get("/activity"))
 
-    assert text.index("Needs a look (1)") < text.index("Arrivals")
-    assert "in review" in text and "mixes a whole-book file with loose parts" in text
-    assert "review screen is not built yet" in text
+    assert text.index("Needs a look") < text.index("Arrived")
+    assert "Needs a look" in text and "mixes a whole-book file with loose parts" in text
+    assert "Reviewing them is not built yet" in text
 
 
 def test_the_activity_page_and_upload_need_a_signed_in_member(house):

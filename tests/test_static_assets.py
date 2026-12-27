@@ -25,7 +25,7 @@ TEMPLATE_SUFFIXES = {".html", ".htm", ".jinja", ".j2"}
 STATIC_CODE_SUFFIXES = {".css", ".js", ".mjs", ".svg", ".xml", ".html", ".htm", ".json"}
 
 # Identifiers that look like URLs but are never fetched: XML namespace names
-# that vendored code (htmx, water.css) writes as plain strings.
+# that vendored code (htmx, Pico) writes as plain strings.
 NAMESPACE_IDENTIFIERS = ("http://www.w3.org/",)
 
 # Tag attributes that make the browser load something.
@@ -145,8 +145,8 @@ def test_a_template_that_loads_from_another_host_is_caught(markup):
 @pytest.mark.parametrize(
     "markup",
     [
-        '<link rel="stylesheet" href="/static/vendor/water.css/water.css">',
-        '<link rel="stylesheet" href="{{ url_for(\'static\', filename=\'vendor/water.css/water.css\') }}">',
+        '<link rel="stylesheet" href="/static/vendor/pico/pico.min.css">',
+        '<link rel="stylesheet" href="{{ url_for(\'static\', filename=\'vendor/pico/pico.min.css\') }}">',
         '<script src="{{ url_for(\'static\', filename=\'vendor/htmx/htmx.min.js\') }}" defer></script>',
         '<img src="data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\'></svg>">',
         # Following a link is navigation, not loading an asset.
@@ -233,16 +233,16 @@ def test_no_static_file_loads_anything_from_another_host():
 def test_the_landing_page_takes_its_stylesheet_from_the_package(signed_in_client):
     html = signed_in_client.get("/").get_data(as_text=True)
 
-    assert 'href="/static/vendor/water.css/water.css"' in html
+    assert 'href="/static/vendor/pico/pico.min.css"' in html
     assert "jsdelivr" not in html
 
 
 def test_the_stylesheet_the_landing_page_names_is_served_as_css(client):
-    response = client.get("/static/vendor/water.css/water.css")
+    response = client.get("/static/vendor/pico/pico.min.css")
 
     assert response.status_code == 200
     assert response.mimetype == "text/css"
-    assert "--background-body" in response.get_data(as_text=True)
+    assert "--pico-background-color" in response.get_data(as_text=True)
 
 
 def test_htmx_is_served_from_the_package(client):
@@ -253,7 +253,7 @@ def test_htmx_is_served_from_the_package(client):
     assert b"htmx" in response.get_data()
 
 
-@pytest.mark.parametrize("library, licence_phrase", [("htmx", "Zero-Clause BSD"), ("water.css", "The MIT License")])
+@pytest.mark.parametrize("library, licence_phrase", [("htmx", "Zero-Clause BSD"), ("pico", "MIT License")])
 def test_each_vendored_library_has_its_licence_beside_it(client, library, licence_phrase):
     response = client.get(f"/static/vendor/{library}/LICENSE")
 
