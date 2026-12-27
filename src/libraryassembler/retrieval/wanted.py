@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from .. import reasons
 from ..library import fields, media as media_service, merge, roots
+from ..library import series as series_service
 from ..library.kinds import MediaKind
 from ..library.models import Media
 from ..library.names import main_title
@@ -132,6 +133,8 @@ class Row:
 
     @property
     def verdict(self) -> str:
+        if self.judged.accepted and self.judged.bundle_of:
+            return f"accepted: this is the whole series “{self.judged.bundle_of}” you want"
         return "accepted" if self.judged.accepted else self.judged.rejection.sentence
 
 
@@ -161,7 +164,8 @@ def interactive(session: Session, acting: Acting, media_id: int, *, now: datetim
     answers = indexers.search_all(session, kind, main_title(media.title), (media.author_names or [None])[0],
                                   now=now, interactive=True, **({"transport": transport} if transport else {}))
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
-                            title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind))
+                            title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind),
+                            series=series_service.whole_series_wanted(session, media))
     rows = [Row(item, judge.remember(session, item.indexer, item.candidate, now=now)) for item in judged]
     notes = [(item, said) for item, found in answers if (said := _note(found.skipped, found.error))]
     return Interactive(media, rows, notes)
@@ -186,12 +190,18 @@ def pick(session: Session, acting: Acting, media_id: int, release_id: int, *, fo
         raise Refusal("grab_already_in_progress", {"title": media.title})
     kind = MediaKind(media.kind)
     block = judge.blocked(session, release.indexer_id, _candidate(release))
-    rejection = judge.judge(_candidate(release), kind=kind, title=media.title, authors=media.author_names,
-                            formats=roots.formats_for(session, kind), block=block)
+    candidate = _candidate(release)
+    series = series_service.whole_series_wanted(session, media)
+    bundle = None
+    if series and judge.match_name(candidate.title, media.title, media.author_names).verdict != "confident":
+        bundle = judge.match_series_bundle(candidate.title, series, media.author_names)
+    rejection = judge.judge(candidate, kind=kind, title=media.title, authors=media.author_names,
+                            formats=roots.formats_for(session, kind), block=block, bundle_of=bundle)
     if rejection is not None and not force:
         raise Refusal(rejection.code, rejection.details)
     intent = Intent.ADD.value if media.copies else Intent.FILL.value
-    return grabs.grab(session, acting, media, release, forced=rejection is not None, intent=intent, now=now)
+    return grabs.grab(session, acting, media, release, forced=rejection is not None, intent=intent, now=now,
+                      bundle_of=bundle if rejection is None else None)
 
 
 def block_release(session: Session, acting: Acting, release_id: int, note: str | None = None):

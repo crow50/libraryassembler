@@ -109,6 +109,15 @@ def entries(series: Series) -> list[SeriesMembership]:
                                                      entry.media.title.casefold(), entry.id))
 
 
+def whole_series_wanted(session: Session, media: Media) -> list[str]:
+    """The names of the series this media is in whose whole is wanted in this media's format (#226): a release that is
+    a bundle of such a series fills the media."""
+    from .models import SeriesWant
+
+    wanted = set(session.scalars(select(SeriesWant.series_id).where(SeriesWant.kind == media.kind)))
+    return [entry.series.name for entry in media.series_memberships if entry.series_id in wanted]
+
+
 def ensure(session: Session, name: str, openlibrary_key: str) -> Series:
     """The series Open Library calls ``openlibrary_key``, made (with no media in it yet) if the library has none. A
     series the library already knows by name but not yet by this key learns the key only through ``link``."""
@@ -238,4 +247,4 @@ def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcove
 
 
 __all__ = ["Linked", "Match", "SeriesPage", "clean_name", "ensure", "entries", "get", "key_of", "link", "list_series",
-           "parse_place"]
+           "parse_place", "whole_series_wanted"]

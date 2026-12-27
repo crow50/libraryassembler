@@ -41,9 +41,10 @@ from sqlalchemy.orm import Session
 
 from .. import reasons
 from ..ingestion import identify, service as ingestion
-from ..ingestion.models import Source
+from ..ingestion.models import Arrival, Source
 from ..ingestion.split import EVIDENCE_FORMATS, EXTRA_FORMATS
 from ..library import fields, roots
+from ..library import series as series_service
 from ..library import media as media_service
 from ..library.kinds import MediaKind
 from ..library.models import Media
@@ -184,7 +185,8 @@ def _adapter(client: DownloadClient) -> Adapter:
 
 
 def grab(session: Session, acting: Acting, media: Media, release: Release, *, forced: bool = False,
-         intent: str = Intent.FILL.value, target_copy_id: int | None = None, now: datetime | None = None) -> Grab:
+         intent: str = Intent.FILL.value, target_copy_id: int | None = None, now: datetime | None = None,
+         bundle_of: str | None = None) -> Grab:
     """Hand a release to the best client for its protocol and record the attempt.
 
     A client that cannot be reached, or none being set up for the protocol, leaves the grab ``held`` (waiting): a setup
@@ -193,7 +195,7 @@ def grab(session: Session, acting: Acting, media: Media, release: Release, *, fo
     """
     when = now or _now()
     attempt = Grab(media_id=media.id, release_id=release.id, intent=intent, target_copy_id=target_copy_id,
-                   state=GrabState.GRABBED.value, held=False, forced=forced, counted=False,
+                   state=GrabState.GRABBED.value, held=False, forced=forced, counted=False, bundle_of=bundle_of,
                    requested_by=acting.actor.responsible.name, last_progress=0.0, created_at=when, updated_at=when)
     session.add(attempt)
     session.flush()
@@ -330,7 +332,7 @@ def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetim
     finally:
         for _, stream in opened:
             stream.close()
-    identify.identify_arrival(session, GRABBER, arrival)
+    identify.identify_arrival(session, GRABBER, arrival, bundle_of=attempt.bundle_of)
     attempt.arrival_id, attempt.state, attempt.updated_at = arrival.id, GrabState.DOWNLOADED.value, when
     _release_hold(attempt, when)
     _set_attention(session, attempt.media_id, None, None, when)
@@ -373,6 +375,13 @@ def _imported(session: Session, attempt: Grab, when: datetime) -> None:
     media = attempt.media
     if media.wanted:
         fields.edit(session, identify.library_acting(Through.BACKGROUND), media.id, {"wanted": False})
+    arrival = session.get(Arrival, attempt.arrival_id) if attempt.bundle_of and attempt.arrival_id else None
+    for item in arrival.items if arrival is not None else ():  # the other books the bundle held are not wanted now
+        other = item.media
+        if other is not None:
+            session.refresh(other)
+        if other is not None and other.id != media.id and other.copies and other.wanted:
+            fields.edit(session, identify.library_acting(Through.BACKGROUND), other.id, {"wanted": False})
     status = status_of(session, media.id)
     status.attention_code, status.attention_details, status.next_search_at = None, None, None
     status.backoff_step, status.updated_at = 0, when
@@ -516,10 +525,13 @@ def cancel(session: Session, acting: Acting, grab_id: int, *, now: datetime | No
 
 
 def _tried(session: Session, media_id: int) -> set[int]:
-    """The releases already given a chance for this media: a grab of them ended in failure, refusal or a cancel."""
+    """The releases already given a chance for this media: a grab of them ended in failure, refusal or a cancel; and
+    any release some grab is fetching now (a bundle is not fetched twice for the books it holds, #226)."""
     session.flush()
+    live = [state.value for state in GrabState if state.live]
     return set(session.scalars(select(Grab.release_id).where(
-        Grab.media_id == media_id, Grab.state.in_([GrabState.FAILED.value, GrabState.CANCELLED.value]))))
+        ((Grab.media_id == media_id) & Grab.state.in_([GrabState.FAILED.value, GrabState.CANCELLED.value]))
+        | Grab.state.in_(live))))
 
 
 def due(session: Session, now: datetime) -> list[Media]:
@@ -546,15 +558,19 @@ def search(session: Session, media: Media, *, now: datetime | None = None, trans
     answers = indexers.search_all(session, kind, main_title(media.title), (media.author_names or [None])[0],
                                   now=when, **({"transport": transport} if transport else {}))
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
-                            title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind))
+                            title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind),
+                            series=series_service.whole_series_wanted(session, media))
     skip = _tried(session, media.id)
     status.last_searched_at, status.updated_at = when, when
     fresh = []
+    bundles: dict[int, str] = {}
     for item in judged:
         if item.accepted:
             release = judge.remember(session, item.indexer, item.candidate, now=when)
             if release.id not in skip:
                 fresh.append(release)
+                if item.bundle_of:
+                    bundles[release.id] = item.bundle_of
     # A release a working client can take comes before one that waits, held, for a client that is off or down. A
     # release whose protocol has no client at all is not grabbed: the media says what is missing instead.
     ordered = [r for r in fresh if usable_client(session, r.protocol)]
@@ -568,7 +584,7 @@ def search(session: Session, media: Media, *, now: datetime | None = None, trans
         status.updated_at = when
         return None
     for release in ordered:
-        attempt = grab(session, GRABBER, media, release, now=when)
+        attempt = grab(session, GRABBER, media, release, now=when, bundle_of=bundles.get(release.id))
         status.next_search_at, status.backoff_step = None, 0
         if GrabState(attempt.state) is GrabState.FAILED:
             continue  # the client would not take this one: the next best
