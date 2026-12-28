@@ -1,7 +1,7 @@
 # Trying LibraryAssembler day to day
 
 For the household's own copy (blue, `https://blue.tailefbcd2.ts.net:8800`). What to try, what is not built yet, and how
-to say what you found. Updated 25 December 2026.
+to say what you found. Updated 27 December 2026.
 
 ## Before anything else
 
@@ -25,7 +25,7 @@ to say what you found. Updated 25 December 2026.
   putting a different file at the old place first: restoring refuses, says why and moves nothing. Only an admin and
   the member who brought the copy in may remove or restore it.
 - **Merge two media (admins).** Add the same book twice by hand (or upload a file that made a second entry), open
-  the one you want gone and choose "Merge into another media...", search for the one to keep. The confirmation lists
+  the one you want gone and choose "Merge into another book...", search for the one to keep. The confirmation lists
   what moves (copies, identifiers, series places, the wanted flag) and where the two disagree; what you set on the one
   you keep stays. Afterwards the loser is out of the library and its page says where it went; the kept one lists
   "Merged into this one". "Undo the merge" on the loser's page splits them with every copy, identifier and series
@@ -109,6 +109,28 @@ to say what you found. Updated 25 December 2026.
 - **History (admins).** Everything that happened, filtered by member, event and date. Remove a member and see them
   marked (removed); restore them from Settings, Members.
 - **Your phone.** All of the above at phone width.
+
+## The new look (27 Dec)
+
+On your phone, signed in, with the phone set to light and then to dark:
+
+- **Menu.** At the top there is a Menu button. It opens the list (Library, Wanted, Add, Activity, Follows, and Settings
+  for an admin) with your name and Sign out at the bottom. There is no Review link: that screen is not built.
+- **Library.** Each book is a row with its cover, title, author and series, an Ebook or Audiobook badge and a state badge
+  (Held, Wanted, Searching, Downloading). The tabs are Ebooks, Audiobooks and Series. There is no "Find and add" link: use Add.
+  A cover shows when Open Library has one for the book's ISBN (the first visit fetches it, so give a new page a moment); a
+  book without one shows a blank cover.
+- **Wanted.** The ebook and the audiobook of one book are two rows and say which is which. "Search now" is on the row;
+  "More" holds Choose a release, Cancel the download and Stop wanting this.
+- **Activity.** Downloads and arrivals name the book, not "media 2". Times read in your own time zone.
+- **A book's page.** Cover and badges at the top, then Want this, Edit and Merge as buttons; the fields, identifiers,
+  series, Getting it, copies and History below.
+- **History** (admin): the filters are labelled fields; each line says what happened in words ("Added to the library",
+  "Details edited"), by whom and when.
+- **Anything off.** Squeezed text, a button that does not line up, a word that sounds like code, something hard to read in
+  dark or light: file it on #172 with the page and a screenshot.
+
+The same set of pictures can be taken again with `python e2e/screenshots/capture.py` (docs/screenshots.md).
 
 ## Not built yet
 
