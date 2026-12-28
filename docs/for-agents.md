@@ -58,6 +58,13 @@ One book or audiobook with its identifiers, copies, what truth discovery chose f
 - read-only
 - arguments: `media_id` (integer), `history_limit`? (integer)
 
+#### `get_review_item`
+
+One item waiting in review with what its files say and up to three candidate records, each field judged against the file (agrees, differs, or the file says nothing). No candidate is preselected. Give `query` to search the services for other text.
+
+- read-only
+- arguments: `item_id` (integer), `query`? (string)
+
 #### `list_activity`
 
 Recent arrivals, newest first, each with its items, their state and the reason one waits or failed.
@@ -74,7 +81,7 @@ Every suggestion waiting for an answer, of every follow.
 
 #### `list_review`
 
-Items that need a person: in review (with the reason each waits) or failed, newest first. Answering one is done in the library's pages for now.
+Items that need a person: in review (with the reason each waits) or failed, newest first. Use get_review_item to see one with its evidence and candidates, and resolve_review_item to decide it.
 
 - read-only
 - arguments: none
@@ -99,6 +106,13 @@ Ask for a work as `book`, `audiobook` or both (formats). Search first with searc
 
 - changes the library (read-write key)
 - arguments: `title` (string), `formats` (list of string), `authors`? (array), `work`? (string), `isbn`? (string), `asin`? (string), `series`? (string), `series_position`? (number), `series_key`? (string)
+
+#### `resolve_review_item`
+
+Decide one item in review. `action` is confirm (give the `candidate` token from get_review_item), pick (give `media_id` of a book the library has), enter (give `title` and `authors`) or leave (leave it unidentified; with `block_release` a download that was the wrong book is blocked). A stale item is refused and nothing changes. It cannot be bulk-confirmed.
+
+- changes the library (read-write key)
+- arguments: `item_id` (integer), `action` (string), `candidate`? (string), `media_id`? (integer), `title`? (string), `authors`? (array), `block_release`? (boolean)
 
 #### `search_library`
 
@@ -193,6 +207,13 @@ The full document is served, without a key, at `/api/v1/openapi.json`. Its opera
 | POST | `/api/v1/media/{media_id}/want` | Mark a media wanted (a read-write key). |
 | GET | `/api/v1/recycle` | The recycle area: every removed copy, newest first, with its files and what became of it. |
 | POST | `/api/v1/requests` | Ask for a book or audiobook (a read-write key): the media an ISBN or ASIN already names, or a new one, marked wanted so the library searches for it. |
+| GET | `/api/v1/review` | The items waiting for a decision, oldest first, each with why it waits and what its files say. |
+| GET | `/api/v1/review/{item_id}` | One item with its evidence and up to three candidates, each cell judged against the file. |
+| POST | `/api/v1/review/{item_id}/confirm` | Confirm one candidate by its `token` (a read-write key). |
+| POST | `/api/v1/review/{item_id}/enter` | File the item as a book entered by hand (a read-write key): found in the library if it is there, else made. |
+| POST | `/api/v1/review/{item_id}/leave` | Leave the item unidentified (a read-write key): it stays in staging and leaves the queue. |
+| POST | `/api/v1/review/{item_id}/pick` | File the item under a book the library already has (a read-write key); `review_wrong_kind` if it is the other kind. |
+| POST | `/api/v1/review/{item_id}/undo` | Take a decision back (a read-write key): a placed copy leaves the library as any placement is taken back, and an item left unidentified returns to review. |
 | GET | `/api/v1/series` | List the series in the order they were made, one page at a time, each with its entries in reading order. |
 | GET | `/api/v1/series/{series_id}` | One series with its entries in reading order. |
 | POST | `/api/v1/series/{series_key}/get` | Want every book of a series (Open Library's key, such as OL334747L) as ebooks, audiobooks or both (a read-write key). |

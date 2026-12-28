@@ -31,7 +31,8 @@ from ..api import follows as follows_api
 from ..api import history as history_api
 from ..api import media as media_api
 from ..api import retrieval as retrieval_api
-from ..api.schemas import GrabIn, PageParams, RequestIn
+from ..api import review as review_api
+from ..api.schemas import GrabIn, PageParams, RequestIn, ReviewEnterIn, ReviewLeaveIn
 from ..database import session_scope
 from ..ingestion import service as ingestion
 from ..library import browse
@@ -44,9 +45,9 @@ from .auth import CALLER
 
 #: Names of the tools that only read, and of those that change something (and so need a read-write key).
 READ_TOOLS = ("search_library", "get_media", "field_origin", "search_works", "list_wanted", "list_review",
-              "list_activity", "list_follow_suggestions", "get_health")
+              "list_activity", "list_follow_suggestions", "get_health", "get_review_item")
 WRITE_TOOLS = ("request_title", "search_releases", "pick_release", "accept_follow_suggestion",
-               "dismiss_follow_suggestion")
+               "dismiss_follow_suggestion", "resolve_review_item")
 RESOURCES = ("library://summary", "library://health")
 #: What an agent must never be offered. A tool whose name holds one of these words is a bug.
 LEFT_OUT = ("replace", "remove", "delete", "merge", "undo", "restore", "adopt", "adoption", "setting", "connection",
@@ -136,10 +137,16 @@ def register(server: MCPServer, app: Flask) -> None:
             session, PageParams(limit=max(1, min(limit, 200)), cursor=cursor)))
 
     @read("list_review", "Items that need a person: in review (with the reason each waits) or failed, newest first. "
-          "Answering one is done in the library's pages for now.")
+          "Use get_review_item to see one with its evidence and candidates, and resolve_review_item to decide it.")
     async def list_review() -> dict[str, Any]:
         return await _call(app, lambda session, acting: {"items": [
             arrivals_api.render_item(item).model_dump(mode="json") for item in ingestion.waiting(session)]})
+
+    @read("get_review_item", "One item waiting in review with what its files say and up to three candidate records, "
+          "each field judged against the file (agrees, differs, or the file says nothing). No candidate is "
+          "preselected. Give `query` to search the services for other text.")
+    async def get_review_item(item_id: int, query: str | None = None) -> dict[str, Any]:
+        return await _call(app, lambda session, acting: review_api.one(session, acting, item_id, query))
 
     @read("list_activity", "Recent arrivals, newest first, each with its items, their state and the reason one waits "
           "or failed.")
@@ -189,6 +196,26 @@ def register(server: MCPServer, app: Flask) -> None:
     @write("dismiss_follow_suggestion", "Dismiss a suggestion: that follow does not suggest it again.")
     async def dismiss_follow_suggestion(entry_id: int) -> dict[str, Any]:
         return await _call(app, lambda session, acting: follows_api.dismiss(session, acting, entry_id), change=True)
+
+    @write("resolve_review_item", "Decide one item in review. `action` is confirm (give the `candidate` token from "
+           "get_review_item), pick (give `media_id` of a book the library has), enter (give `title` and `authors`) "
+           "or leave (leave it unidentified; with `block_release` a download that was the wrong book is blocked). "
+           "A stale item is refused and nothing changes. It cannot be bulk-confirmed.")
+    async def resolve_review_item(item_id: int, action: str, candidate: str | None = None, media_id: int | None = None,
+                                  title: str | None = None, authors: list[str] | None = None,
+                                  block_release: bool = False) -> dict[str, Any]:
+        def body(session: Session, acting: Acting):
+            if action == "confirm":
+                return review_api.confirm(session, acting, item_id, candidate or "")
+            if action == "pick":
+                return review_api.pick(session, acting, item_id, media_id or 0)
+            if action == "enter":
+                return review_api.enter(session, acting, item_id,
+                                        ReviewEnterIn(title=title or "", authors=authors or []))
+            if action == "leave":
+                return review_api.leave(session, acting, item_id, ReviewLeaveIn(block_release=block_release))
+            raise Refusal("review_candidate_invalid", {})
+        return await _call(app, body, change=True)
 
     # --- resources ---------------------------------------------------------------------------------------------
 

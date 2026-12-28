@@ -1237,3 +1237,25 @@ table.stack td,
 table.plain td {
   overflow-wrap: anywhere;
 }
+
+/* The Review page (#262): a rail of the copies waiting beside one copy's evidence; one column on a phone. */
+.review-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 52rem) {
+  .review-layout { grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); align-items: start; }
+}
+.review-layout .rail ul { margin: 0; padding: 0; list-style: none; }
+.review-layout .rail li { padding: 0.4rem 0; border-bottom: 1px solid var(--pico-muted-border-color); overflow-wrap: anywhere; }
+.review-layout .rail li[aria-current="true"] { border-left: 4px solid var(--pico-primary); padding-left: 0.5rem; }
+.review-layout .pane { min-width: 0; }
+.candidate { border: 1px solid var(--pico-muted-border-color); border-radius: 0.4rem; padding: 0.75rem; margin: 0.75rem 0; }
+.candidate .matches { margin: 0.25rem 0; }
+.candidate .warning { color: var(--la-danger); font-weight: 600; }
+table.evidence { width: 100%; font-size: 0.9rem; }
+table.evidence th, table.evidence td { overflow-wrap: anywhere; vertical-align: top; }
+table.evidence tr.judged-agrees td:last-child { color: var(--pico-ins-color); }
+table.evidence tr.judged-differs td:last-child { color: var(--la-danger); font-weight: 600; }
+.undo-line { padding: 0.5rem 0.75rem; border-left: 4px solid var(--pico-primary); }
+@media (max-width: 40rem) {
+  table.evidence { font-size: 0.85rem; }
+  table.evidence th:nth-child(4), table.evidence td:nth-child(4) { display: none; }
+}

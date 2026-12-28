@@ -139,6 +139,75 @@ class CoverChoicesOut(BaseModel):
     upload: bool = Field(description="A picture of a member's own is kept")
 
 
+class ReviewItemOut(BaseModel):
+    id: int
+    arrival_id: int
+    label: str = Field(description="What the file or folder is called")
+    kind: str
+    format: str
+    state: str = Field(description="in_review while it waits; identified, organized, unidentified... after a decision")
+    reason_code: str | None
+    reason: str | None = Field(description="Why it waits, in a sentence")
+    media_id: int | None
+    files: list[str]
+    evidence: dict | None = Field(description="What the files say about themselves")
+
+
+class ReviewPage(Page[ReviewItemOut]):
+    """One page of the items waiting in review, oldest first."""
+
+
+class ReviewCellOut(BaseModel):
+    field: str
+    label: str
+    file: str | None = Field(description="What the file says; null when it says nothing")
+    candidate: str | None = Field(description="What this record says; null when it says nothing")
+    judged: str = Field(description="agrees, differs, or silent (the file says nothing to judge against)")
+
+
+class ReviewCandidateOut(BaseModel):
+    token: str = Field(description="Pass to confirm to choose this record")
+    provider: str
+    title: str
+    authors: list[str]
+    matches: int = Field(description="How many of the fields the file speaks to this record agrees with")
+    total: int = Field(description="How many fields the file speaks to")
+    warning: str | None = Field(description="Set when the record looks like the wrong kind")
+    cells: list[ReviewCellOut]
+
+
+class ReviewDetailOut(BaseModel):
+    item: ReviewItemOut
+    open: bool = Field(description="Still waiting for a decision")
+    note: str | None = Field(description="Why there are no candidates, or fewer: a service is down or has none")
+    grab_id: int | None = Field(description="The download it came from; leaving it unidentified may block its release")
+    file: list[dict] = Field(description="The file's claims, as field and value")
+    candidates: list[ReviewCandidateOut] = Field(description="Up to three; none is preselected")
+
+
+class ReviewConfirmIn(BaseModel):
+    token: str
+
+
+class ReviewPickIn(BaseModel):
+    media_id: int = Field(description="A book the library has, of the same kind as the item")
+
+
+class ReviewEnterIn(BaseModel):
+    title: str
+    authors: list[str] = Field(default_factory=list)
+
+
+class ReviewLeaveIn(BaseModel):
+    block_release: bool = Field(default=False, description="For a download that was the wrong book: block its "
+                                "release and search for the next one")
+
+
+class ReviewQuery(BaseModel):
+    q: str | None = Field(default=None, description="Search the services for this text instead of asking about "
+                          "what the file says")
+
+
 class MediaPatch(BaseModel):
     """The fields to change; a field left out is left alone, and a description of null clears it."""
 
@@ -297,7 +366,8 @@ class ItemFileOut(BaseModel):
 
 class ItemOut(BaseModel):
     id: int
-    state: str = Field(description="queued, identified, in_review, organizing, organized, removed or failed")
+    state: str = Field(description="queued, identified, in_review, unidentified, organizing, organized, removed "
+                       "or failed")
     label: str
     kind: str
     format: str

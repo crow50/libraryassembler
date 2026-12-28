@@ -126,13 +126,13 @@ def form_app(make_app, monkeypatch):
 def test_the_menu_lists_every_page_of_the_spec_in_order(client):
     page = page_of(client.get("/"))
 
-    assert [label for label, _, _ in page.menu] == ["Library", "Wanted", "Add", "Activity", "Follows"]
+    assert [label for label, _, _ in page.menu] == ["Library", "Wanted", "Add", "Activity", "Review", "Follows"]
 
 
 def test_the_menu_links_each_page_from_the_application_root(client):
     page = page_of(client.get("/"))
 
-    assert [href for _, href, _ in page.menu] == ["/", "/wanted", "/add", "/activity", "/follows"]
+    assert [href for _, href, _ in page.menu] == ["/", "/wanted", "/add", "/activity", "/review", "/follows"]
 
 
 def test_the_page_you_are_on_is_marked_in_the_menu(client):
@@ -206,7 +206,7 @@ def test_a_page_rendered_with_no_javascript_has_the_menu_and_the_content(client)
     # The server sends the whole page; a browser that runs no script gets exactly this.
     page = page_of(client.get("/"))
 
-    assert len(page.menu) == 5
+    assert len(page.menu) == 6
     assert "Your library" in page.main_text
 
 
@@ -221,10 +221,9 @@ def test_the_only_scripts_are_the_layouts_own_and_the_vendored_htmx_loaded_defer
 
 
 def test_the_menu_hides_a_page_that_is_not_built_and_shows_it_once_it_is():
-    """Review is in the menu's list so its path is settled, but its link waits for its screen (#172)."""
-    hidden = [item.label for item in ui.MENU if not item.built]
-    assert hidden == ["Review"]
-    assert "Review" not in [item.label for item in ui.MENU if item.built]
+    """A page in the menu's list that is not built is left out of the menu until it is. Review was the last (#262)."""
+    assert [item.label for item in ui.MENU if not item.built] == []
+    assert "Review" in [item.label for item in ui.MENU if item.built]
 
 
 def test_a_page_that_is_built_is_not_hidden(make_app):

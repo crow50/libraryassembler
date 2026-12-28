@@ -430,7 +430,7 @@ def test_the_activity_page_puts_what_needs_a_look_first_and_says_why(house, csrf
 
     assert text.index("Needs a look") < text.index("Arrived")
     assert "Needs a look" in text and "mixes a whole-book file with loose parts" in text
-    assert "Reviewing them is not built yet" in text
+    assert "Review them" in text
 
 
 def test_the_activity_page_and_upload_need_a_signed_in_member(house):

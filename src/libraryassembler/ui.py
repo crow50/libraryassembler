@@ -49,7 +49,7 @@ MENU = (
     MenuItem("Wanted", "/wanted"),
     MenuItem("Add", "/add"),
     MenuItem("Activity", "/activity"),
-    MenuItem("Review", "/review", built=False),
+    MenuItem("Review", "/review"),
     MenuItem("Follows", "/follows"),
     MenuItem("Settings", "/settings", admin_only=True),
 )

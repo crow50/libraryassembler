@@ -23,7 +23,7 @@
 {% macro item_badge(state) -%}
 {%- set shown = {"queued": ("idle", "Waiting"), "identified": ("idle", "Identified"), "in_review": ("attention", "Needs a look"),
   "organizing": ("ingesting", "Being filed"), "organized": ("held", "In the library"), "removed": ("idle", "Taken out"),
-  "failed": ("attention", "Failed")} -%}
+  "failed": ("attention", "Failed"), "unidentified": ("idle", "Left unidentified")} -%}
 {%- set pair = shown.get(state, ("idle", state|replace("_", " ")|capitalize)) -%}
 <span class="badge badge-{{ pair[0] }}">{{ pair[1] }}</span>
 {%- endmacro %}

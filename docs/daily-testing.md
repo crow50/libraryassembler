@@ -88,6 +88,15 @@ to say what you found. Updated 27 December 2026.
   service that is switched on, by the ISBN and (for an audiobook) the ASIN, and keeps what you set. A change of title, author or series that
   would rename filed copies still leaves the files where they are: renaming them goes through the preview of the next item
   (#265).
+- **Review.** Review (menu) holds copies the library would not guess: a near match, conflicting identifiers, weak
+  evidence, an unknown book in a bundle, a name that is taken. Each stays where it arrived. Pick one in the rail and the page
+  shows **what the file says**, then up to three records from the metadata services, each field judged **against the
+  file** (agrees, differs, or the file says nothing) with "k of n fields match the file" and a warning for a record of the
+  wrong kind. Nothing is preselected and there is no bulk confirm. You can **confirm** one record, **search** the services,
+  pick **a book the library already has**, **enter it by hand**, or **leave it unidentified** (it stays in staging; for a
+  download that was the wrong book a box, ticked, blocks its release and searches for the next). After each decision the
+  page moves to the next item and an **Undo** line follows; undoing takes the copy out of the library as any placement is
+  taken back. An item someone else already decided says so and changes nothing. It works at 360 px wide as one column.
 - **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
   `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
   own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;
@@ -158,9 +167,6 @@ The same set of pictures can be taken again with `python e2e/screenshots/capture
 - **Getting media** is built (indexers, download clients, want lists, follows) but has not yet been tried end to end
   on a real indexer and client by the household; tell us what the first real grab does.
 - **Bringing in an existing library** (Calibre or folders) and the bulk preview (slice 11).
-- **The review screen** for things the library will not guess: near matches, conflicting identifiers, file names with
-  nothing else to go on. It is waiting for one of you to try its prototype (branch `prototype/review-queue-59`) and
-  say how it felt on issue #69.
 - **Replacing a held copy** and upgrades (slice 7; they need the review queue). Removing a copy and restoring it works; "Take it
   back" is still the way to undo an arrival.
 - **Hardcover** (needs a token), covers from audio files, truth discovery between providers, notifications, MCP.

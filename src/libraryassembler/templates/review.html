@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_ui.html" import format_badge %}
+{% block title %}Review · {{ app_name }}{% endblock %}
+{% block content %}
+{% set rail = page.rail if page else rail %}
+<h1>Review</h1>
+<p>Copies the library would not guess. Each stays where it arrived until you decide; nothing is chosen for you and
+nothing is confirmed in bulk.</p>
+{% if decided %}
+<p class="undo-line" role="status">{% if undoable %}Decided. <form class="inline-form" method="post" action="{{ request.script_root }}/review/{{ decided }}/undo"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reason" value="{{ reason or '' }}"><button type="submit" class="secondary outline">Undo</button></form>{% else %}Decided.{% endif %}</p>
+{% endif %}
+{% if rail.reasons %}
+<p class="reason-filter"><strong>{{ rail.total }} waiting.</strong> Show:
+  <a href="{{ request.script_root }}/review">all</a>
+  {% for code, count in rail.reasons %}· <a href="{{ request.script_root }}/review?reason={{ code }}"{% if reason == code %} aria-current="true"{% endif %}>{{ code|replace("review_", "")|replace("_", " ") }} ({{ count }})</a>{% endfor %}
+</p>
+{% endif %}
+{% if not rail.items and not page %}
+<p class="empty">Nothing is waiting for a decision.</p>
+{% else %}
+<div class="review-layout">
+  <nav class="rail" aria-label="Copies waiting">
+    <ul class="rows">
+      {% for item in rail.items %}
+      <li{% if page and page.shown.item.id == item.id %} aria-current="true"{% endif %}>
+        <a href="{{ request.script_root }}/review/{{ item.id }}{% if reason %}?reason={{ reason }}{% endif %}"><strong>{{ item.label }}</strong></a>
+        <span class="row-sub">{{ format_badge(item.kind) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if rail.total > rail.items|length %}<p><small>Showing {{ rail.items|length }} of {{ rail.total }}. Decide these and the next ones follow.</small></p>{% endif %}
+  </nav>
+  {% if page %}
+  {% set shown = page.shown %}
+  {% set item = shown.item %}
+  <section class="pane" aria-live="polite">
+    <h2>{{ item.label }} {{ format_badge(item.kind) }}</h2>
+    {% if not shown.open %}
+    <p class="note" role="note">This is not waiting for a decision any more: it is {{ item.state|replace("_", " ") }}. Nothing here can change it.</p>
+    {% else %}
+    <p>{{ shown.reason }}</p>
+    <h3>What the file says</h3>
+    {% if shown.file %}
+    <dl class="fields">{% for label, value in shown.file %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+    {% else %}<p>Nothing but its name.</p>{% endif %}
+    {% if shown.parts %}<details><summary>{{ shown.parts|length }} file{{ "" if shown.parts|length == 1 else "s" }}</summary><ul>{% for name in shown.parts %}<li>{{ name }}</li>{% endfor %}</ul></details>{% endif %}
+
+    <h3>What the services say</h3>
+    {% if shown.note %}<p class="note" role="note">{{ shown.note }}</p>{% endif %}
+    {% for candidate in shown.candidates %}
+    <article class="candidate">
+      <header><strong>{{ candidate.title }}</strong>{% if candidate.authors %} by {{ candidate.authors|join(", ") }}{% endif %}
+        <small>({{ candidate.provider }})</small></header>
+      <p class="matches">{{ candidate.matches }} of {{ candidate.total }} fields match the file.</p>
+      {% if candidate.warning %}<p class="warning" role="alert">{{ candidate.warning }}</p>{% endif %}
+      <table class="evidence">
+        <thead><tr><th scope="col">Field</th><th scope="col">The file</th><th scope="col">This record</th><th scope="col"><span class="visually-hidden">Judged</span></th></tr></thead>
+        <tbody>
+        {% for cell in candidate.cells %}
+        {% if cell.file or cell.candidate %}
+        <tr class="judged-{{ cell.judged }}"><th scope="row">{{ cell.label }}</th><td>{{ cell.file or "says nothing" }}</td><td>{{ cell.candidate or "says nothing" }}</td>
+          <td>{{ {"agrees": "agrees", "differs": "differs", "silent": ""}[cell.judged] }}</td></tr>
+        {% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+      <form method="post" action="{{ request.script_root }}/review/{{ item.id }}/confirm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="token" value="{{ candidate.token }}"><input type="hidden" name="reason" value="{{ reason or '' }}">
+        <button type="submit">This is it: confirm this record</button>
+      </form>
+    </article>
+    {% endfor %}
+
+    <h3>Search the services</h3>
+    <form method="get" action="{{ request.script_root }}/review/{{ item.id }}" class="line-form">
+      <input type="hidden" name="reason" value="{{ reason or '' }}">
+      <label for="review-q">Title, author or series</label>
+      <input id="review-q" name="q" type="search" value="{{ q }}" maxlength="200">
+      <button type="submit">Search</button>
+    </form>
+
+    <h3>A book the library already has</h3>
+    <form method="get" action="{{ request.script_root }}/review/{{ item.id }}" class="line-form">
+      <input type="hidden" name="reason" value="{{ reason or '' }}">
+      <label for="review-lib">Search the library</label>
+      <input id="review-lib" name="lib" type="search" value="{{ lib }}" maxlength="200">
+      <button type="submit">Search</button>
+    </form>
+    {% for row in page.library %}
+    <form method="post" action="{{ request.script_root }}/review/{{ item.id }}/pick" class="line-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="media_id" value="{{ row.id }}"><input type="hidden" name="reason" value="{{ reason or '' }}">
+      <span>{{ row.title }}{% if row.authors %} by {{ row.authors }}{% endif %}</span> <button type="submit" class="secondary outline">It is this one</button>
+    </form>
+    {% endfor %}
+
+    <h3>Enter it by hand</h3>
+    <form method="post" action="{{ request.script_root }}/review/{{ item.id }}/enter" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reason" value="{{ reason or '' }}">
+      <label for="review-title">Title</label><input id="review-title" name="title" type="text" maxlength="500" required>
+      <label for="review-authors">Authors</label><input id="review-authors" name="authors" type="text" placeholder="one or more, separated by semicolons">
+      <div class="actions"><button type="submit">File it as this book</button></div>
+    </form>
+
+    <h3>Not now</h3>
+    <form method="post" action="{{ request.script_root }}/review/{{ item.id }}/leave" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reason" value="{{ reason or '' }}">
+      {% if shown.grab_id %}<label><input type="checkbox" name="block_release" checked> It is the wrong book: block the release it came from and look for another</label>{% endif %}
+      <div class="actions"><button type="submit" class="secondary outline">Leave it unidentified</button></div>
+      <small>It stays where it arrived and leaves this list. You can take that back.</small>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

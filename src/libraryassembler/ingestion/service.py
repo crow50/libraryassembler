@@ -226,7 +226,8 @@ def reason_sentence(item: Item) -> str | None:
 
 def is_complete(arrival: Arrival) -> bool:
     """Every item is organized (or was, and its copy has been removed), in review or failed (spec 4.8)."""
-    done = {ItemState.ORGANIZED.value, ItemState.REMOVED.value, ItemState.IN_REVIEW.value, ItemState.FAILED.value}
+    done = {ItemState.ORGANIZED.value, ItemState.REMOVED.value, ItemState.IN_REVIEW.value, ItemState.FAILED.value,
+            ItemState.UNIDENTIFIED.value}
     return bool(arrival.items) and all(item.state in done for item in arrival.items)
 
 
