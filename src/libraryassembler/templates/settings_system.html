@@ -42,7 +42,8 @@ here, in the API or to an agent. A folder on another disk is safer than one besi
 </form>
 <p>{% if last_ok %}The last good backup was made {{ last_ok|local_time }}.{% else %}No backup has been made yet.{% endif %}
   {% if last_error %}<strong class="flash flash-refusal">The last attempt failed: {{ last_error }}</strong>{% endif %}
-  They go to <code>{{ backup_folder }}</code>. Set the folder, a schedule (off, daily or weekly) and how many to keep below;
+  {% if backup_folder %}They go to <code>{{ backup_folder }}</code>.{% else %}There is no data directory to put them in: set a folder below.{% endif %}
+  Set the folder, a schedule (off, daily or weekly) and how many to keep below;
   the schedule and the button run the same routine as <code>{{ info.backup_command }}</code>.</p>
 {% if backups %}
 <table class="stack">

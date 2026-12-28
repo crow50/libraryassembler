@@ -53,6 +53,14 @@ def folder_for(session: Session, config: AppConfig) -> Path:
     return config.home / "backups"
 
 
+def folder_if_any(session: Session, config: AppConfig) -> Path | None:
+    """The same folder, or ``None`` for a configuration that has no data directory (built in code, as in tests)."""
+    try:
+        return folder_for(session, config)
+    except BackupError:
+        return None
+
+
 @dataclass(frozen=True, slots=True)
 class Info:
     name: str
@@ -62,9 +70,9 @@ class Info:
 
 def listing(session: Session, config: AppConfig) -> list[Info]:
     """The backups this library made, newest first: name, when and how big. Never their contents."""
-    folder = folder_for(session, config)
+    folder = folder_if_any(session, config)
     found = []
-    if folder.is_dir():
+    if folder is not None and folder.is_dir():
         for entry in folder.iterdir():
             if entry.is_dir() and _NAME.match(entry.name):
                 files = [path for path in entry.iterdir() if path.is_file()]

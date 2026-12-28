@@ -47,7 +47,7 @@ def system_page():
     ok, error = backups.last(session)
     return render_template("settings_system.html", info=system.describe(config), group=GROUPS["system"],
                            views=service.group_views(session, "system"), backups=backups.listing(session, config),
-                           backup_folder=backups.folder_for(session, config),
+                           backup_folder=backups.folder_if_any(session, config),
                            last_ok=datetime.fromisoformat(ok) if ok else None, last_error=error)
 
 
