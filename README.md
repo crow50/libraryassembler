@@ -7,19 +7,25 @@ A household's digital media library that both **organizes the files it holds** a
 ## What it does today
 
 - **Keeps a library of ebooks and audiobooks**, each audiobook as its own media. Metadata comes from Open Library (ebooks) and Audnexus (audiobooks), and covers are fetched by the server once and served from the library, so the browser never contacts another host.
-- **Takes files in.** Upload them in the browser or through a drop folder. Each file is identified, placed in a canonical folder layout, and every move is written to a journal, so a move, a whole arrival or a metadata edit can be undone. A deleted copy goes to a recycle area and can be restored.
-- **Finds what is missing.** Mark a book wanted, or add it from the Add page. The library searches your indexers through Prowlarr (or Newznab and Torznab indexers added by hand), hands the release to SABnzbd or qBittorrent, and files the finished download. [docs/retrieval-setup.md](docs/retrieval-setup.md) lists what to run.
+- **Takes files in.** Upload them in the browser or through a drop folder. Each file is identified, placed in a canonical folder layout, and every move is written to a journal, so a move, a whole arrival or a metadata edit can be undone. A removed copy goes to a recycle area and can be restored. An admin can also delete a book for good, with a box to delete its files from disk too (off by default).
+- **Asks you when it is not sure.** The Review page shows what the library could not place with the evidence side by side: confirm, search again, pick, enter by hand, replace a held copy, or leave it. Every decision has an undo line.
+- **Lets you correct it.** Titles, authors, narrators, publisher, year, language, series and covers can be set by hand (a value you set is kept against a later refresh and can be taken back); Refresh asks Open Library by ISBN and Audnexus by ASIN.
+- **Finds what is missing.** Mark a book wanted, or add it from the Add page. The library searches your indexers through Prowlarr (or Newznab and Torznab indexers added by hand), hands the release to SABnzbd or qBittorrent, and files the finished download. A download that went wrong can be marked failed, which blocks that release and searches again. A better release can replace a held copy, and an optional setting (off to begin with) upgrades automatically until a format you choose. [docs/retrieval-setup.md](docs/retrieval-setup.md) lists what to run.
 - **Asks for many at once.** Paste or upload a want list; nothing is wanted until you confirm the matches.
-- **Follows authors and series.** New entries become wanted automatically or are offered as suggestions, and the back catalogue is taken only when you confirm a backfill.
+- **Follows authors and series.** New entries become wanted automatically or are offered as suggestions, and the back catalogue is taken only when you confirm a backfill. A series pack is matched to a wanted series and split on import.
+- **Previews bulk changes.** Renaming held copies to a new folder layout goes through a bulk preview: it lists what would move, lets you leave groups out, moves with a journal and can be undone as a whole.
+- **Serves your ebooks to reader apps** over OPDS 1.2 at `/opds/`, signed in with your member name and a read-only API key ([docs/opds.md](docs/opds.md)).
+- **Backs itself up.** Settings > System has Back up now, a schedule (off, daily or weekly) and how many to keep; a failed scheduled backup is shown and sent to your notification targets.
 - **Sends notifications** to the places an admin sets up, through Apprise.
 - **Records who did what.** Every consequential event, from a metadata edit to a placed file, is shown in History with the member or API key behind it.
 - **Has a JSON API and an MCP server** at `/api/v1` and `/mcp`, with API keys scoped read-only or read-write ([docs/for-agents.md](docs/for-agents.md)).
-- **Runs in a container at home.** See [docs/docker.md](docs/docker.md) and `compose.yaml`; CI builds the image, starts it and checks it answers.
+- **Runs in a container at home.** The image is published to `ghcr.io/crow50/libraryassembler` on every change to its inputs. See [docs/docker.md](docs/docker.md) and `compose.yaml`; CI builds the image, starts it and checks it answers.
 
 ## Not built yet
 
-- The Review page. Its menu entry is hidden until the page exists.
-- Adopting an existing library, such as a Calibre library, in bulk. The decision is in [ADR 0002](docs/adr/0002-adoption-moves-files-by-default.md).
+- Adopting an existing library, such as a Calibre library, in bulk, and relocating a library to a new root. The bulk preview exists but only renames. The decision is in [ADR 0002](docs/adr/0002-adoption-moves-files-by-default.md).
+- Hardcover as a metadata source (it needs a token).
+- Proof against real use. Retrieval has not been run end to end against a real indexer by the household, OPDS has not been tried in a reader app and notifications have not been tried against a real phone or chat service.
 - Comics and magazines, which are outside v1.
 - PostgreSQL as a supported target. The test suite runs on both engines in CI, but SQLite is the only one advertised.
 
@@ -27,7 +33,7 @@ A household's digital media library that both **organizes the files it holds** a
 
 - Passwords are hashed with Argon2, forms are CSRF protected, and there is no default login: the first admin is created with a one-time setup code printed to the console.
 - The data directory is created owner-only, and every start warns if the database, `config.toml` or the key file can be read by others.
-- API keys are shown once and stored only as a hash. A wrong, revoked or expired key slows the client address that sent it, and a key is limited to 120 calls a minute ([docs/api.md](docs/api.md)).
+- API keys are shown once and stored only as a hash. The OPDS catalogue takes a read-only key only: a read-write key or a member password is refused. A wrong, revoked or expired key slows the client address that sent it, and a key is limited to 120 calls a minute ([docs/api.md](docs/api.md)).
 - An agent cannot replace or remove a copy, merge, undo, adopt a library or change settings through the API or MCP server; those stay in the pages.
 - CI runs the tests on SQLite and PostgreSQL, Semgrep, Gitleaks (with a rule for the `la_` key prefix) and a Dockerfile lint, image build and SBOM ([docs/ci.md](docs/ci.md)).
 
@@ -39,6 +45,8 @@ Read these before changing anything. They are the source of truth, and where ano
 - **[CONTEXT.md](CONTEXT.md):** the glossary. Words such as *media*, *copy*, *source*, *provider*, *review* and *needs attention* mean one thing each.
 - **[docs/adr/](docs/adr):** the architecture decisions, numbered 0001 to 0009.
 - **[docs/api.md](docs/api.md):** the decided values for the JSON API, API keys and the MCP server.
+- **[docs/opds.md](docs/opds.md):** reading ebooks in an app over OPDS.
+- **[docs/daily-testing.md](docs/daily-testing.md):** what to try day to day and how to report it.
 - **[docs/opds.md](docs/opds.md):** reading ebooks in a reader app over OPDS 1.2, signing in with a read-only key.
 - **[docs/research/](docs/research):** the research behind the decisions (indexers and clients, metadata sources, layout conventions, other apps).
 - **[AGENTS.md](AGENTS.md):** how agents work in this repository, including the provenance (W3C PROV-DM) and truth discovery rules.
@@ -74,7 +82,7 @@ libraryassembler serve
 
 The first time, the library has no admin, and each start prints a one-time **setup code** to the console (standard output, never the log file; under Docker it is in the container's logs). Open `/setup`, enter the code and choose a name and password for the first admin. The page is gone once an admin exists. Restoring from a backup instead? Read [docs/restore.md](docs/restore.md) first.
 
-Then check it: `curl http://127.0.0.1:8000/api/v1/health` answers `{"status":"ok"}`; every page asks for a sign-in. `serve` runs the whole app, the web pages, the API and the reserved MCP path, as one process on one port, with a single worker ([ADR 0004](docs/adr/0004-sqlite-default-portable-by-construction.md)); it refuses to start with more. The host, port and base URL are in `config.toml` (see below). The Flask development server (`flask --app libraryassembler.app run`) is for development and tests only.
+Then check it: `curl http://127.0.0.1:8000/api/v1/health` answers `{"status":"ok"}`; every page asks for a sign-in. `serve` runs the whole app, the web pages, the API and the MCP server, as one process on one port, with a single worker ([ADR 0004](docs/adr/0004-sqlite-default-portable-by-construction.md)); it refuses to start with more. The host, port and base URL are in `config.toml` (see below). The Flask development server (`flask --app libraryassembler.app run`) is for development and tests only.
 
 ### The data directory and configuration
 
@@ -84,7 +92,7 @@ Startup configuration is `config.toml` in that directory ([ADR 0006](docs/adr/00
 
 ### Backup and restore
 
-`libraryassembler backup /path/to/backups` makes a consistent copy of the database (while the library runs), `config.toml` and the session key in a new owner-only folder. A backup holds every secret in plain text. Restoring is a command-line step before the first start; the steps are in [docs/restore.md](docs/restore.md).
+`libraryassembler backup /path/to/backups`, the Back up now button on Settings > System and the schedule there all make a consistent copy of the database (while the library runs), `config.toml` and the session key in a new owner-only folder. A backup is never offered for download, and it holds every secret in plain text. Restoring is a command-line step before the first start; the steps are in [docs/restore.md](docs/restore.md).
 
 ### Signing in through a proxy (optional)
 
