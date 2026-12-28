@@ -200,7 +200,9 @@ See docs/opds.md. On Account make a **read-only** key. In KOReader, Thorium or M
 On a series on the Add page, choose Get all as Ebooks, Audiobooks or Both. The confirmation lists the books with their place
 in the series in a column of their own, and has a box, off to begin with: **Also follow the series, so a book added to it
 later is wanted by itself**. Ticking it wants the back catalogue and follows in one step. If everything is already held or
-wanted, the page offers Follow on its own. Search boxes no longer show the browser's own clear (x) button.
+wanted, the page offers Follow on its own. On a series page and in the Add results, Get and Follow are two separate
+cards, each with a title and a line saying what it does (Follow wants nothing now). Search boxes no longer show the
+browser's own clear (x) button.
 
 ## Not built yet
 

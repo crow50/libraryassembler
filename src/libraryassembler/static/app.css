@@ -863,6 +863,34 @@ form.get-all .get-label {
     margin-right: 0.25rem;
   }
 }
+/* Get and Follow on a series: two cards, each with its own title and a line saying what it does, so they are not taken
+   for a filter. Get is a filled button, Follow an outlined one. */
+.series-actions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 1rem;
+}
+@media (min-width: 40rem) {
+  .series-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+form.get-card {
+  border: 1px solid var(--la-line);
+  border-radius: var(--la-radius);
+  background: var(--la-card);
+  padding: 0.75rem 0.85rem;
+  margin: 0;
+}
+form.get-card .get-title {
+  flex: 1 1 100%;
+}
+form.get-card .get-help {
+  flex: 1 1 100%;
+  font-size: 0.85em;
+  color: var(--la-muted);
+  margin-bottom: 0.25rem;
+}
 ul.plain-list {
   columns: 2 16rem;
   list-style: none;

@@ -141,7 +141,7 @@ def test_the_results_offer_get_all_and_the_confirmation_lists_what_will_be_wante
     results = text(sam.get("/add?q=lantern"))
     page = text(sam.get(f"/add/series/{KEY}?formats=book,audiobook&back=/add%3Fq%3Dlantern"))
 
-    assert "Get all 3 as" in results and f"/add/series/{KEY}" in results
+    assert "Get all 3" in results and f"/add/series/{KEY}" in results
     assert "Get all of The Lantern Wars" in page and "As ebooks" in page and "As audiobooks" in page
     assert "3 will be wanted, in reading order" in page and "Want these 6 books" in page
     raw = sam.get(f"/add/series/{KEY}?formats=book").get_data(as_text=True)
@@ -179,7 +179,7 @@ def test_the_series_page_says_what_is_wanted_and_offers_the_rest(web, csrf_token
 
     page = text(sam.get(f"/series/{series_id}"))
 
-    assert "The whole series is wanted as ebooks." in page and "Get the rest as" in page
+    assert "The whole series is wanted as ebooks." in page and "Get the rest" in page
     assert f"/add/series/{KEY}" in page and "Lantern Hill" in page
 
 
