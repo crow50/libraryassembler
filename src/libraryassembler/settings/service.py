@@ -195,6 +195,21 @@ def _store(session: Session, acting: Acting, setting: Setting, old: Any, new: An
                                      new=new, secret=setting.secret, now=when)
 
 
+def remember(session: Session, key: str, value: Any, now: datetime | None = None) -> None:
+    """Keep one of the library's own notes (a hidden setting, such as when the last backup was made). It is not a
+    household's choice, so it is not recorded in History."""
+    setting = definition(key)
+    if not setting.hidden:
+        raise ValueError(f"{key} is a setting a household changes, not a note the library keeps")
+    row = session.get(SettingRow, key)
+    when = now or _now()
+    if row is None:
+        session.add(SettingRow(key=key, value=json.dumps(value), updated_at=when))
+    else:
+        row.value, row.updated_at = json.dumps(value), when
+    session.flush()
+
+
 def change(session: Session, acting: Acting, changes: Mapping[str, Any], now: datetime | None = None) -> list[str]:
     """Change settings to typed values. Admins only. All are checked first; none is written if one will not do.
 

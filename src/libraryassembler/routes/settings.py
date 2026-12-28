@@ -1,6 +1,7 @@
 """The Settings pages: an index, and one page for each group of household settings. Admins only (spec section 5)."""
 from __future__ import annotations
 
+from datetime import datetime
 from urllib.parse import quote
 
 from flask import Blueprint, abort, current_app, render_template, request
@@ -12,7 +13,7 @@ from ..members import web
 from ..members.roles import Area, require
 from ..refusal import Refusal
 from ..retrieval import connections, health
-from .. import system
+from .. import backups, system
 from ..settings import GROUPS, registry, service
 from ..ui import CONFIRMATION, REFUSAL, redirect_with_flash
 
@@ -42,8 +43,24 @@ def health_page():
 def system_page():
     """Settings > System: the configuration as it was read (read-only), the running version, the data directory's
     warnings, how to back up, and the settings of the System group."""
-    return render_template("settings_system.html", info=system.describe(current_app.config["APP_CONFIG"]),
-                           group=GROUPS["system"], views=service.group_views(get_session(), "system"))
+    config, session = current_app.config["APP_CONFIG"], get_session()
+    ok, error = backups.last(session)
+    return render_template("settings_system.html", info=system.describe(config), group=GROUPS["system"],
+                           views=service.group_views(session, "system"), backups=backups.listing(session, config),
+                           backup_folder=backups.folder_for(session, config),
+                           last_ok=datetime.fromisoformat(ok) if ok else None, last_error=error)
+
+
+@bp.post("/settings/system/backup")
+def back_up_now():
+    """Back up now: the same routine as the command and the schedule. The backup is never offered for download."""
+    try:
+        done = backups.run(get_session(), web.acting(), current_app.config["APP_CONFIG"])
+    except Refusal as refusal:
+        return redirect_with_flash(f"{request.script_root}/settings/system#backup", refusal.detail, REFUSAL)
+    note = f" {done.database_note}" if done.database_note else ""
+    return redirect_with_flash(f"{request.script_root}/settings/system#backup",
+                               f"Backed up to {done.folder.name}.{note}", CONFIRMATION)
 
 
 def _kind() -> MediaKind:

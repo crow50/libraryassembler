@@ -112,6 +112,12 @@ to say what you found. Updated 27 December 2026.
   copies** confirms; the files move journaled, an ebook's file is renamed for its title, empty folders are tidied. **Take the
   whole batch back** returns every copy to where it was. The same preview is behind **Rename and organize** on a book, a
   series and an author (admins). A copy that moved since the preview, or whose new folder is taken, is left alone and says so.
+- **Backups from Settings.** Settings > System has **Back up now**, a **Backup folder** (empty means `backups` in the data
+  directory; a folder on another disk is safer), **Back up automatically** (off to begin with, daily or weekly) and **Backups
+  to keep** (7). The page lists the backups by name, date and size and says when the last good one was made. A scheduled
+  backup that fails shows the reason there and sends a "needs attention" message to your notification targets, and is not
+  tried again for six hours. A backup is never offered for download (it holds every secret). Restoring is still the command
+  line step in docs/restore.md before the first start.
 - **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
   `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
   own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;

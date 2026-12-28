@@ -134,6 +134,7 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "bulk_job_not_found": 404,
     "bulk_job_not_ready": 409,
     "bulk_nothing_to_undo": 409,
+    "backup_failed": 500,
     "merge_not_merged": 409,
     "merge_undo_blocked": 409,
     "recycle_admin_only": 403,

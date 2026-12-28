@@ -6,6 +6,8 @@ A backup is a folder holding three files: the database, `config.toml` and the se
 
 ## Make a backup
 
+Three ways, one routine: **Back up now** and a **schedule** (off, daily or weekly, keeping the newest 7 by default) on Settings > System, and the command below. They all write the same folder, `libraryassembler-backup-YYYYMMDD-HHMMSS`, into the backup folder (Settings > System; `backups` inside the data directory unless you chose another, ideally on another disk). A scheduled backup that fails sends a notification and shows on that page. A backup is never offered for download there, in the API or to an agent, because it holds every secret; restoring stays the command-line step below.
+
 ```bash
 libraryassembler backup /path/to/backups
 ```

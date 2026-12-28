@@ -82,6 +82,16 @@ Validator = Callable[[Any, dict[str, Any]], None]
 VALIDATORS: list[Validator] = []
 
 
+def _absolute(value: str, label: str) -> None:
+    """A folder named in a setting must be a full path."""
+    from pathlib import Path
+
+    if not Path(value).expanduser().is_absolute():
+        from ..refusal import Refusal
+
+        raise Refusal("setting_invalid", {"setting": label, "problem": "must be a full path, starting with /"})
+
+
 def register_validator(validator: Validator) -> None:
     if validator not in VALIDATORS:
         VALIDATORS.append(validator)
@@ -177,6 +187,22 @@ register(
     Setting("api_enabled", Type.BOOL, True, "system", "The API is on",
             "When off, every call to /api/v1 that needs a key is refused with the reason \"API switched off\", "
             "whatever the key. The health check and the API document still answer. The pages are not affected."),
+    # Backups (#267, ADR 0006): one routine, run by the command, the button and the schedule.
+    Setting("backup_folder", Type.TEXT, None, "system", "Backup folder",
+            "Where backups go, as a full path. Empty means a folder called backups inside the data directory. A folder "
+            "on another disk is safer: a backup next to the data it copies does not survive that disk. A backup holds "
+            "every secret in plain text, so the folder must be private.", nullable=True, check=lambda value: _absolute(
+                value, "Backup folder")),
+    Setting("backup_schedule", Type.CHOICE, "off", "system", "Back up automatically",
+            "Off, daily or weekly, at a quiet time. The same routine as the button.",
+            choices=("off", "daily", "weekly")),
+    Setting("backup_keep", Type.INT, 7, "system", "Backups to keep",
+            "Once there are more than this, the oldest are removed after a new one is made. Only folders this library "
+            "made are ever removed.", minimum=1, maximum=365),
+    Setting("backup_last_ok", Type.TEXT, None, "system", "Last good backup", hidden=True, nullable=True),
+    Setting("backup_last_try", Type.TEXT, None, "system", "Last backup attempt", hidden=True, nullable=True),
+    Setting("backup_last_error", Type.TEXT, None, "system", "Why the last backup failed", hidden=True,
+            nullable=True),
     # The library's own memory
     Setting("checklist_dismissed", Type.LIST, [], "system", "Dismissed checklist items", hidden=True, nullable=True),
     # Metadata
