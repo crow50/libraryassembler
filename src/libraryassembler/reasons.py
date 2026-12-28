@@ -593,6 +593,11 @@ _REASONS = [
             "Job {job_id} has not finished moving anything, so there is nothing to take back."),
     _reason("backup_failed", {OUT.ACCOUNT}, [Detail("problem")],
             "The backup could not be made ({problem})."),
+    _reason("opds_key_not_read_only", {OUT.API}, [Detail("key_id")],
+            "Key {key_id} can change the library, so it is not accepted by a reader app. Make a read-only key on "
+            "your account page and use that as the password."),
+    _reason("opds_name_differs", {OUT.API}, [],
+            "The user name is not the member the key belongs to."),
     _reason("merge_not_merged", {OUT.MEDIA}, [Detail("media_id", N), Detail("title")],
             "“{title}” (media {media_id}) has not been merged into another media, so there is nothing to undo."),
     _reason("merge_undo_blocked", {OUT.MEDIA}, [Detail("title"), Detail("problem")],

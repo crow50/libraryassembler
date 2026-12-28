@@ -39,6 +39,7 @@ Read these before changing anything. They are the source of truth, and where ano
 - **[CONTEXT.md](CONTEXT.md):** the glossary. Words such as *media*, *copy*, *source*, *provider*, *review* and *needs attention* mean one thing each.
 - **[docs/adr/](docs/adr):** the architecture decisions, numbered 0001 to 0009.
 - **[docs/api.md](docs/api.md):** the decided values for the JSON API, API keys and the MCP server.
+- **[docs/opds.md](docs/opds.md):** reading ebooks in a reader app over OPDS 1.2, signing in with a read-only key.
 - **[docs/research/](docs/research):** the research behind the decisions (indexers and clients, metadata sources, layout conventions, other apps).
 - **[AGENTS.md](AGENTS.md):** how agents work in this repository, including the provenance (W3C PROV-DM) and truth discovery rules.
 

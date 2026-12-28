@@ -135,6 +135,8 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "bulk_job_not_ready": 409,
     "bulk_nothing_to_undo": 409,
     "backup_failed": 500,
+    "opds_key_not_read_only": 401,
+    "opds_name_differs": 401,
     "merge_not_merged": 409,
     "merge_undo_blocked": 409,
     "recycle_admin_only": 403,

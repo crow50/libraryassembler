@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>LibraryAssembler</ShortName>
+  <Description>Search the ebooks in this library by title or author.</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Url type="application/atom+xml;profile=opds-catalog;kind=acquisition" template="{{ base }}/opds/search?q={searchTerms}"/>
+</OpenSearchDescription>

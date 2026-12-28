@@ -123,7 +123,7 @@ EXPECTED = {
     Outcome.REFUSED_UNDO: ["undo_file_changed", "undo_place_taken", "undo_admin_only", "undo_not_placed"],
     Outcome.API: [
         "api_key_revoked", "api_key_expired", "api_scope_too_small", "api_switched_off", "api_rate_limited",
-        "api_key_missing", "api_key_invalid", "attempts_slowed",
+        "api_key_missing", "api_key_invalid", "attempts_slowed", "opds_key_not_read_only", "opds_name_differs",
     ],
     Outcome.ACCOUNT: [
         "backup_failed", "role_admin_only", "member_last_admin", "member_not_removed", "member_name_taken",
