@@ -980,6 +980,7 @@ input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])[type
 }
 nav.tabs {
   display: flex;
+  justify-content: flex-start;
   padding: 0;
   margin: 1rem 0;
 }
