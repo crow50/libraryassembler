@@ -102,6 +102,8 @@ class View:
     open: bool = True
     #: The download this came from, if it came from one: a wrong book may block its release.
     grab_id: int | None = None
+    #: For an item that matched a book the library already holds: that book, so the page can propose replacing it.
+    held_media: Media | None = None
 
 
 def _words(value: Any) -> str | None:
@@ -258,6 +260,8 @@ def view(session: Session, acting: Acting, item_id: int, *, text: str | None = N
     shown.parts = [file.path for file in item.files if file.role == "part"]
     grab = source_grab(session, item)
     shown.grab_id = grab.id if grab is not None else None
+    if item.reason_code == "review_held_media":
+        shown.held_media = session.get(Media, (item.reason_details or {}).get("media_id") or 0)
     if not shown.open:
         return shown
     records: list[Record] = []
@@ -359,6 +363,32 @@ def pick(session: Session, acting: Acting, item_id: int, media_id: int) -> Item:
     if media.kind != item.kind or media.merged_into_id is not None:
         raise Refusal("review_wrong_kind", {"label": item.label, "title": media.title, "kind": item.kind})
     return _resolve(session, acting, item, media, "picked")
+
+
+def replace(session: Session, acting: Acting, item_id: int, media_id: int | None = None) -> Item:
+    """The item replaces the copies the library holds of the book it matched (#264): it is filed as that book, and when
+    the new copy is organized the held copies go to the recycle area, where they can be restored. Refused, changing
+    nothing, when this member may not remove a held copy (``recycle_admin_only``)."""
+    from . import recycle
+
+    item = _open(session, item_id)
+    wanted = media_id or (item.reason_details or {}).get("media_id")
+    media = media_service.get(session, wanted or 0)
+    if media.kind != item.kind or media.merged_into_id is not None:
+        raise Refusal("review_wrong_kind", {"label": item.label, "title": media.title, "kind": item.kind})
+    held = [copy for copy in media.copies if copy.state == "organized"]
+    for copy in held:
+        if not recycle.may_remove(session, acting, copy):
+            raise Refusal("recycle_admin_only", {"action": "Replacing this copy"})
+    older = [copy.id for copy in held]
+    done = _resolve(session, acting, item, media, "replaced")
+    if done.state == ItemState.ORGANIZED.value and done.copy_id not in older:
+        for copy_id in older:
+            try:
+                recycle.remove_copy(session, acting, copy_id)
+            except Refusal:
+                continue  # taken out already
+    return done
 
 
 def enter(session: Session, acting: Acting, item_id: int, title: str, authors: Any) -> Item:

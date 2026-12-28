@@ -48,6 +48,10 @@ def pick(session: Session, acting: Acting, item_id: int, media_id: int) -> Revie
     return _out(review.pick(session, acting, item_id, media_id))
 
 
+def replace(session: Session, acting: Acting, item_id: int) -> ReviewItemOut:
+    return _out(review.replace(session, acting, item_id))
+
+
 def enter(session: Session, acting: Acting, item_id: int, body: ReviewEnterIn) -> ReviewItemOut:
     return _out(review.enter(session, acting, item_id, body.title, body.authors))
 
@@ -60,4 +64,4 @@ def undo(session: Session, acting: Acting, item_id: int) -> ReviewItemOut:
     return _out(review.undo_decision(session, acting, item_id))
 
 
-__all__ = ["confirm", "enter", "leave", "listing", "one", "pick", "undo"]
+__all__ = ["confirm", "enter", "leave", "listing", "one", "pick", "replace", "undo"]

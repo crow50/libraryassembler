@@ -501,20 +501,34 @@ def _settle(session: Session, attempt: Grab, when: datetime) -> None:
 
 def _replace_old_copy(session: Session, attempt: Grab, when: datetime) -> None:
     """A replacing grab is imported only once the new copy is organized; then the copy it replaces goes to the recycle
-    area (journaled, restorable, #23). While the new copy is still being filed, or waits in review, nothing moves."""
+    area (journaled, restorable, #23). While the new copy is still being filed, or waits in review, nothing moves.
+
+    Moving the old copy commits (its journal is written first), which cannot happen inside the savepoint a round gives
+    each grab, so it is queued here and done by ``finish_replacements`` when the round has followed every grab."""
     arrival = session.get(Arrival, attempt.arrival_id) if attempt.arrival_id else None
     new = [item.copy_id for item in (arrival.items if arrival is not None else [])
            if item.state == "organized" and item.copy_id and item.copy_id != attempt.target_copy_id]
-    if not new:
-        return
+    if new and attempt.id not in session.info.setdefault("replacing", []):
+        session.info["replacing"].append(attempt.id)
+
+
+def finish_replacements(session: Session, when: datetime) -> int:
+    """Recycle the old copy of every replacing grab whose new copy is organized, and finish those grabs."""
     from ..ingestion import recycle
 
-    try:
-        recycle.remove_copy(session, GRABBER, attempt.target_copy_id, as_library=True)
-    except Refusal:
-        pass  # the old copy was removed or restored already: the new one stands
-    session.refresh(attempt.media)
-    _imported(session, attempt, when)
+    done = 0
+    for grab_id in list(session.info.pop("replacing", [])):
+        attempt = session.get(Grab, grab_id)
+        if attempt is None or attempt.intent != Intent.REPLACE.value or attempt.state != GrabState.DOWNLOADED.value:
+            continue
+        try:
+            recycle.remove_copy(session, GRABBER, attempt.target_copy_id, as_library=True)
+        except Refusal:
+            pass  # the old copy was removed or restored already: the new one stands
+        session.refresh(attempt.media)
+        _imported(session, attempt, when)
+        done += 1
+    return done
 
 
 def _retry_placement(session: Session, attempt: Grab, when: datetime) -> None:
@@ -684,6 +698,7 @@ def tick(session: Session, now: datetime | None = None, *, transport: Transport 
             log.exception("Following grab %s failed", attempt.id)
             continue
         done["polled"] += 1
+    finish_replacements(session, when)
     _clear_missing_clients(session, when)
     room = int(settings.get(session, "max_concurrent_grabs")) - active_count(session)
     if room <= 0 or not connections.ready(session):
@@ -698,6 +713,6 @@ def tick(session: Session, now: datetime | None = None, *, transport: Transport 
     return done
 
 
-__all__ = ["GRABBER", "SEARCHES_PER_TICK", "SEARCH_BACKOFF", "active_count", "cancel", "counted_failures", "due",
-           "get", "grab", "grabs_of", "in_progress", "poll", "search", "search_again", "seed_goal_met",
-           "set_adapter_factory", "status_of", "tick", "usable_client"]
+__all__ = ["GRABBER", "SEARCHES_PER_TICK", "SEARCH_BACKOFF", "active_count", "best_copy", "cancel",
+           "counted_failures", "due", "finish_replacements", "get", "grab", "grabs_of", "in_progress", "poll", "search",
+           "search_again", "seed_goal_met", "set_adapter_factory", "status_of", "tick", "upgradable", "usable_client"]

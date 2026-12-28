@@ -418,6 +418,15 @@ def pick_review_item(item_id: int, json: ReviewPickIn):
     return review_api.pick(get_session(), web.acting(), item_id, json.media_id)
 
 
+@bp.post("/review/<int:item_id>/replace")
+@spec.validate(resp=Response(HTTP_200=ReviewItemOut, **_REVIEW), tags=["review"], force_resp_serialize=True,
+               operation_id="replaceHeldCopy")
+def replace_held_copy(item_id: int):
+    """For an item that matched a book the library already holds (`review_held_media`): file it as that book and, once
+    it is organized, move the held copies to the recycle area (a read-write key; only a member who may remove them)."""
+    return review_api.replace(get_session(), web.acting(), item_id)
+
+
 @bp.post("/review/<int:item_id>/enter")
 @spec.validate(json=ReviewEnterIn, resp=Response(HTTP_200=ReviewItemOut, HTTP_400=ProblemDetails, **_REVIEW),
                tags=["review"], force_resp_serialize=True, operation_id="enterReviewItem")

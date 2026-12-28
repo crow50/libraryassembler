@@ -198,7 +198,8 @@ def register(server: MCPServer, app: Flask) -> None:
         return await _call(app, lambda session, acting: follows_api.dismiss(session, acting, entry_id), change=True)
 
     @write("resolve_review_item", "Decide one item in review. `action` is confirm (give the `candidate` token from "
-           "get_review_item), pick (give `media_id` of a book the library has), enter (give `title` and `authors`) "
+           "get_review_item), pick (give `media_id` of a book the library has), replace (for an item that matched "
+           "a book the library holds: the held copy goes to the recycle area), enter (give `title` and `authors`) "
            "or leave (leave it unidentified; with `block_release` a download that was the wrong book is blocked). "
            "A stale item is refused and nothing changes. It cannot be bulk-confirmed.")
     async def resolve_review_item(item_id: int, action: str, candidate: str | None = None, media_id: int | None = None,
@@ -209,6 +210,8 @@ def register(server: MCPServer, app: Flask) -> None:
                 return review_api.confirm(session, acting, item_id, candidate or "")
             if action == "pick":
                 return review_api.pick(session, acting, item_id, media_id or 0)
+            if action == "replace":
+                return review_api.replace(session, acting, item_id)
             if action == "enter":
                 return review_api.enter(session, acting, item_id,
                                         ReviewEnterIn(title=title or "", authors=authors or []))

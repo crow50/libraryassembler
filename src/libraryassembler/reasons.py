@@ -241,8 +241,6 @@ _REASONS = [
     _reason("release_format_not_listed", {OUT.RELEASE_REJECTED},
             [Detail("value"), Detail("kind"), Detail("expected", L)],
             "The release is {value}, which is not on the {kind} format list ({expected})."),
-    _reason("release_not_an_upgrade", {OUT.RELEASE_REJECTED}, [Detail("value"), Detail("held")],
-            "The release is {value}, which is no better than the {held} copy that is held."),
     _reason("release_edition_not_met", {OUT.RELEASE_REJECTED},
             [Detail("field"), Detail("value"), Detail("expected")],
             "The release says {field} “{value}”, but this media was asked for with {field} “{expected}”."),

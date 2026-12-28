@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from libraryassembler.database import get_session_factory
-from libraryassembler.ingestion import identify, organize, recovery, service
+from libraryassembler.ingestion import identify, organize, recovery, review, service
 from libraryassembler.ingestion.models import Item
 from libraryassembler.library import files as library_files
 from libraryassembler.library import media as media_service
@@ -193,8 +193,13 @@ def test_a_second_copy_of_a_media_is_a_sibling_folder_told_apart_and_a_third_tha
     second_data = epub(KINGS, (SANDERSON,), isbn="9780765326355", extra="<dc:description>another file</dc:description>")
     third_data = epub(KINGS, (SANDERSON,), isbn="9780765326355", extra="<dc:description>a third file</dc:description>")
 
+    # Nobody asked for these, and the library holds the book: each waits in review (replace, keep both or leave out)
+    # and "keep both" files it as a second copy (#264).
     second = arrive(session, "book", {"two.epub": second_data}).items[0]
+    assert (second.state, second.reason_code) == ("in_review", "review_held_media")
+    second = review.pick(session, SAM, second.id, first.media_id)
     third = arrive(session, "book", {"three.epub": third_data}).items[0]
+    third = review.pick(session, SAM, third.id, first.media_id)
 
     assert sorted(path.name for path in (tmp / "books" / SANDERSON).iterdir()) == [KINGS, f"{KINGS} (epub)"]
     assert second.media_id == first.media_id and second.copy_id != first.copy_id
