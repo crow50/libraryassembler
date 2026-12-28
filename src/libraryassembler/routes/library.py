@@ -13,6 +13,7 @@ from ..api.schemas import PageParams
 from ..database import get_session
 from ..ingestion import recycle, undo
 from ..finding import getting, wholeseries
+from ..follows import service as follows
 from ..finding import search as finding
 from ..library import authors, browse, covers, delete, detail, fields, files, media, merge, series
 from ..library.kinds import MediaKind
@@ -155,18 +156,26 @@ def add_series_page(series_key: str):
 
 @bp.post("/add/series/<series_key>/get")
 def add_series_get(series_key: str):
-    """Want every book of the series not yet held or wanted, in the formats chosen (#232)."""
+    """Want every book of the series not yet held or wanted, in the formats chosen (#232), and follow it as well when
+    the box is ticked."""
     back = _safe_back(request.form.get("back", ""))
+    follow = request.form.get("follow") is not None
     try:
-        made = wholeseries.confirm(get_session(), web.acting(), series_key, _formats(request.form.get("formats", "")))
+        done = follows.get_and_follow(get_session(), web.acting(), series_key,
+                                      _formats(request.form.get("formats", "")), follow=follow)
     except Refusal as refusal:
         return _refused(refusal, back)
     except ProviderUnavailable as outage:
         return _to(back, str(outage), REFUSAL)
-    said = "; ".join(f"{len(part.to_get)} {part.noun} to get ({len(part.held)} held, {len(part.wanted)} already wanted)"
-                     for part, _ in made)
-    return _to(back, f"Getting all of the series: {said}. The library wants five at a time, in reading order; "
-                     "Wanted shows how far it has got.")
+    return _to(back, done.say())
+
+
+@bp.post("/add/series/<series_key>/follow")
+def add_series_follow(series_key: str):
+    """Follow a series with nothing left to get, from the Get all page."""
+    back = _safe_back(request.form.get("back", ""))
+    done = follows.follow_only(get_session(), web.acting(), series_key, _formats(request.form.get("formats", "")))
+    return _to(back, done.say(), REFUSAL if done.follow_note and done.followed is None else CONFIRMATION)
 
 
 @bp.get("/find")

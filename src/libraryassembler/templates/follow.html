@@ -30,7 +30,7 @@
 <p>{{ open_back }} entr{{ "y" if open_back == 1 else "ies" }} on the list when you followed {{ "is" if open_back == 1 else "are" }} neither held nor wanted. Getting them is a choice of its own:</p>
 {% for part in plan %}
 <p><strong>As {{ noun[part.kind] }}:</strong> {{ part.to_get|length }} would be wanted ({{ part.held|length }} held, {{ part.wanted|length }} already wanted).</p>
-<ol class="plain-list">{% for entry in part.to_get %}<li>{% if entry.position is not none %}{{ "%g"|format(entry.position) }}. {% endif %}{{ entry.title }}</li>{% endfor %}</ol>
+<ul class="plain-list">{% for entry in part.to_get %}<li><span class="place">{% if entry.position is not none %}{{ "%g"|format(entry.position) }}{% endif %}</span><span class="what">{{ entry.title }}</span></li>{% endfor %}</ul>
 {% endfor %}
 <form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/backfill">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

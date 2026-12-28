@@ -268,3 +268,10 @@ def test_every_vendored_folder_has_a_licence_file():
     for folder in folders:
         has_licence = any(path.name.upper().startswith("LICENSE") for path in folder.iterdir())
         assert has_licence, f"{folder.name} has no licence"
+
+
+def test_the_browsers_own_clear_button_in_a_search_box_is_hidden():
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parents[1] / "src" / "libraryassembler" / "static" / "app.css").read_text()
+    assert 'input[type="search"]::-webkit-search-cancel-button' in css
