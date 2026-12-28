@@ -557,6 +557,14 @@ _REASONS = [
                                           Detail("into_title")],
             "“{title}” (media {media_id}) was merged into “{into_title}” (media {into_id}), so it can no longer be "
             "changed or merged. Use “{into_title}”, or undo the merge."),
+    # Deleting a book for good (EJ, 28 Dec).
+    _reason("delete_admin_only", {OUT.MEDIA}, [Detail("action")],
+            "{action} is for an admin."),
+    _reason("delete_has_merged", {OUT.MEDIA}, [Detail("media_id", N), Detail("title")],
+            "“{title}” (media {media_id}) has another media merged into it, and deleting it would take that one's "
+            "copies and identifiers with it. Undo the merge first."),
+    _reason("delete_not_settled", {OUT.MEDIA}, [Detail("media_id", N), Detail("title")],
+            "“{title}” (media {media_id}) has a copy that is being moved right now. Try again in a moment."),
     _reason("merge_not_merged", {OUT.MEDIA}, [Detail("media_id", N), Detail("title")],
             "“{title}” (media {media_id}) has not been merged into another media, so there is nothing to undo."),
     _reason("merge_undo_blocked", {OUT.MEDIA}, [Detail("title"), Detail("problem")],

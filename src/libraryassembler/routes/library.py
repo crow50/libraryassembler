@@ -14,7 +14,7 @@ from ..database import get_session
 from ..ingestion import recycle, undo
 from ..finding import getting, wholeseries
 from ..finding import search as finding
-from ..library import authors, browse, covers, detail, fields, files, media, merge, series
+from ..library import authors, browse, covers, delete, detail, fields, files, media, merge, series
 from ..library.kinds import MediaKind
 from ..members import web
 from ..retrieval import wanted as retrieval_wanted
@@ -211,11 +211,33 @@ def media_page(media_id: int):
                            getting=retrieval_wanted.state_of(session, view.media),
                            grab_history=retrieval_wanted.for_media(session, media_id),
                            held_why=retrieval_wanted.held_sentence,
-                           may_merge=merge.may_undo(acting),
+                           may_merge=merge.may_undo(acting), may_delete=delete.may_delete(acting),
                            may_undo=lambda copy: undo.may_undo_copy(session, acting, copy),
                            may_remove=lambda copy: recycle.may_remove(session, acting, copy),
                            may_restore=lambda one: recycle.may_restore(acting, one),
                            note=lambda one: recycle.retention_note(session, one))
+
+
+@bp.get("/media/<int:media_id>/delete")
+def delete_page(media_id: int):
+    """Say what deleting this book would take, with a tick box (off) that also deletes its files from disk."""
+    try:
+        plan = delete.preview(get_session(), web.acting(), media_id)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return render_template("media_delete.html", plan=plan)
+
+
+@bp.post("/media/<int:media_id>/delete")
+def delete_post(media_id: int):
+    """Delete the book. Its files are deleted only when the box was ticked."""
+    try:
+        done = delete.delete_media(get_session(), web.acting(), media_id,
+                                   delete_files=bool(request.form.get("delete_files")),
+                                   also_other_format=bool(request.form.get("also_other_format")))
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to("/", delete.sentence(done))
 
 
 @bp.get("/media/<int:media_id>/merge")

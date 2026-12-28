@@ -28,7 +28,8 @@ from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntr
                            RefreshIn, RefreshOut, RemoveQuery, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage,
                            SeriesGetIn, SeriesGetOut, TrustList, TruthRunOut, WorksSearch, WorksSearchOut,
                            AcceptIn, AcceptOut, AuthorCandidatePage, AuthorCandidateQuery, SuggestionPage, BackfillDone,
-                           BackfillOut, FollowEntryOut, FollowIn, FollowOut, FollowPage, FollowPatch, SyncOut)
+                           BackfillOut, FollowEntryOut, FollowIn, FollowOut, FollowPage, FollowPatch, SyncOut,
+                           DeleteOut, DeleteQuery)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -104,6 +105,20 @@ def edit_media(media_id: int, json: MediaPatch):
 def revert_media_field(media_id: int, field: str):
     """Take one field back to the value before its current one (a read-write key). The value stays in History."""
     return media_api.revert(get_session(), web.acting(), media_id, field)
+
+
+@bp.delete("/media/<int:media_id>")
+@spec.validate(query=DeleteQuery, resp=Response(HTTP_200=DeleteOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                                                HTTP_403=ProblemDetails, HTTP_404=ProblemDetails,
+                                                HTTP_409=ProblemDetails),
+               tags=["media"], force_resp_serialize=True, operation_id="deleteMedia")
+def delete_media(media_id: int, query: DeleteQuery):
+    """Delete a book or audiobook for good (an admin's read-write key): it leaves the library and the Wanted list, with
+    its identifiers, series places, copies, recycled copies and grabs; History keeps that it happened. `delete_files`
+    (off by default) also deletes the files the library holds for it from disk; `also_other_format` deletes the same
+    work's other format in the same step. Refused, changing nothing: not an admin (`delete_admin_only`), merged
+    (`media_merged`), another media merged into it (`delete_has_merged`), a copy moving (`delete_not_settled`)."""
+    return media_api.delete(get_session(), web.acting(), media_id, query)
 
 
 @bp.post("/media/<int:media_id>/merge")

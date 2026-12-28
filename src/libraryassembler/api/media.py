@@ -7,12 +7,13 @@ from sqlalchemy.orm import Session
 from ..finding import getting
 from ..library import authors, covers, fields
 from ..library import media as service
+from ..library import delete as delete_service
 from ..library import merge as merge_service
 from ..library.models import Media
 from ..members.service import Acting
 from ..truth import chosen as chosen_values
-from .schemas import (AlternativeOut, AuthorOut, ChosenOut, CopyOut, IdentifierOut, MediaIn, MediaListQuery, MediaOut,
-                      MediaPage, MediaPatch, MediaSeriesOut)
+from .schemas import (AlternativeOut, AuthorOut, ChosenOut, CopyOut, DeletedOut, DeleteOut, DeleteQuery, IdentifierOut,
+                      MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch, MediaSeriesOut)
 
 
 def render(media: Media, session: Session | None = None) -> MediaOut:
@@ -59,6 +60,14 @@ def create(session: Session, acting: Acting, body: MediaIn) -> MediaOut:
 def merge(session: Session, acting: Acting, media_id: int, into: int) -> MediaOut:
     """Merge a media into another; the answer is the survivor."""
     return render(merge_service.merge(session, acting, media_id, into), session)
+
+
+def delete(session: Session, acting: Acting, media_id: int, query: DeleteQuery) -> DeleteOut:
+    """Delete a media for good, and its files only when asked."""
+    done = delete_service.delete_media(session, acting, media_id, delete_files=query.delete_files,
+                                       also_other_format=query.also_other_format)
+    return DeleteOut(deleted=[DeletedOut(id=one.media_id, title=one.title, kind=one.kind, copies=one.copies,
+                                         files_deleted=one.files_deleted, files_kept=one.files_kept) for one in done])
 
 
 def undo_merge(session: Session, acting: Acting, media_id: int) -> MediaOut:

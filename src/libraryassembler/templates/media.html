@@ -22,6 +22,7 @@
   </form>
   <a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/edit">Edit</a>
   {% if may_merge %}<a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/merge">Merge into another book…</a>{% endif %}
+  {% if may_delete %}<a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/delete">Delete…</a>{% endif %}
 </div>
 {% if same_work %}
 <p class="note" role="note">The same work, as {% for other in same_work %}<a href="{{ request.script_root }}/media/{{ other.id }}">{{ "an audiobook" if other.kind == "audiobook" else "an ebook" }}</a>{% if not loop.last %}, {% endif %}{% endfor %}:

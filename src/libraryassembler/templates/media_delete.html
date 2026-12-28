@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ plan.media.title }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% set media = plan.media %}
+<p class="crumb"><a href="{{ request.script_root }}/media/{{ media.id }}">{{ media.title }}</a></p>
+<h1>Delete “{{ media.title }}”?</h1>
+<p>This takes the {{ "audiobook" if media.kind == "audiobook" else "book" }} out of the library and the Wanted list for
+good. History keeps that it happened and who did it, but there is no undo. If you only want to stop looking for it, use
+<strong>Stop wanting this</strong> on its page instead.</p>
+<h2>What goes</h2>
+<ul>
+  <li>{{ plan.copies|length }} cop{{ "y" if plan.copies|length == 1 else "ies" }} the library holds, forgotten{% if plan.recycled %}, and {{ plan.recycled|length }} in the recycle area{% endif %}</li>
+  <li>{{ plan.identifiers|length }} identifier{{ "" if plan.identifiers|length == 1 else "s" }} (the same ISBN can be added again), and its place in {{ plan.memberships|length }} series (the series stay)</li>
+  <li>Its search for a download{% if plan.live_grabs %}, and {{ plan.live_grabs }} download{{ "" if plan.live_grabs == 1 else "s" }} still running, which {{ "is" if plan.live_grabs == 1 else "are" }} stopped and removed from the client{% endif %}</li>
+</ul>
+<form method="post" action="{{ request.script_root }}/media/{{ media.id }}/delete">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>The files</h2>
+  {% if plan.files %}
+  <p>The library knows of <strong>{{ plan.files }} file{{ "" if plan.files == 1 else "s" }}</strong> ({{ plan.size|file_size }}) for it: the book's own files, what came in beside them and the sidecars the library wrote. A file you put in the folder yourself is not the library's and is never deleted.</p>
+  {% else %}
+  <p>The library knows of no files for it on disk.</p>
+  {% endif %}
+  <label><input type="checkbox" name="delete_files" value="1"> Also delete its files from disk{% if plan.files %} ({{ plan.files }} file{{ "" if plan.files == 1 else "s" }}){% endif %}</label>
+  <p><small>Left unticked, the files stay exactly where they are; the library just stops knowing about them. Ticked, they are deleted and cannot be brought back.</small></p>
+  {% if plan.other_format %}
+  <h2>The other format</h2>
+  {% for other in plan.other_format %}
+  <label><input type="checkbox" name="also_other_format" value="1"> Also delete the {{ "audiobook" if other.kind == "audiobook" else "ebook" }} of this work, “{{ other.title }}” ({{ "held" if other.copies else "wanted" if other.wanted else "not wanted" }})</label>
+  {% endfor %}
+  <p><small>It is deleted the same way, and its files too if you ticked the box above.</small></p>
+  {% endif %}
+  <p><button type="submit" class="danger">Delete “{{ media.title|truncate(40) }}”</button>
+    <a href="{{ request.script_root }}/media/{{ media.id }}">Cancel</a></p>
+</form>
+{% endblock %}
