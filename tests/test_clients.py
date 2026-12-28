@@ -501,3 +501,21 @@ def test_saving_a_client_runs_its_test_and_a_failing_one_is_saved_off_with_the_r
     assert added.state == "off" and added.reason_code == "connection_client_unreachable"
     assert "API Key Incorrect" in connections.page(session)["why"](added)
     assert KEY not in connections.page(session)["why"](added)
+
+
+def test_a_finished_torrent_with_no_content_path_is_its_own_files_never_the_whole_download_folder(session):
+    """qBittorrent's save_path is the folder every download goes into. Falling back to it would take in whatever else is
+    there (#259): the torrent's own place is its save path and its name."""
+    adapter = Qbittorrent(qbit(session), QbitServer(torrents="qbit_torrents_no_content_path.json"))
+
+    named = adapter.status("la-n1")
+
+    assert named.state == "downloaded" and named.path == "/downloads/Dune INVENTED"
+
+
+def test_a_finished_torrent_that_gives_neither_a_content_path_nor_a_name_has_no_path_at_all(session):
+    adapter = Qbittorrent(qbit(session), QbitServer(torrents="qbit_torrents_no_content_path.json"))
+
+    unnamed = adapter.status("la-n2")
+
+    assert unnamed.state == "downloaded" and unnamed.path is None

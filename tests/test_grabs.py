@@ -373,6 +373,21 @@ def test_a_client_that_cannot_be_reached_holds_the_grab_without_counting_and_it_
     assert (grab.state, grab.held, grab.reason_code) == ("downloading", False, None)
 
 
+def test_a_finished_download_that_says_no_path_takes_in_nothing_and_waits_whatever_else_is_in_the_folder(world):
+    """A client that does not say where a finished download is must never be taken to mean the whole folder (#259)."""
+    tick(world)
+    grab = the_grab(world)
+    put_download(world, "Somebody.Elses.Download")  # a neighbour in the folder every download goes to
+    world.usenet_fake.finish(grab.handle, None)
+
+    tick(world, 1)
+
+    assert (grab.state, grab.held, grab.reason_code, grab.counted) == (
+        "grabbed", True, "attention_path_mapping_missing", False)
+    assert grab.arrival_id is None
+    assert world.session.get(SearchStatus, world.media.id).attention_details["path"] == "(the client did not say)"
+
+
 def test_a_finished_download_with_no_path_mapping_needs_attention_never_fails_and_resumes_when_mapped(world):
     from libraryassembler.retrieval.models import PathMapping
 
