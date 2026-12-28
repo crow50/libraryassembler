@@ -109,10 +109,11 @@ def test_an_admin_sees_everything_newest_first_with_who_how_and_why(house):
 
     page = text(clients["Ana"].get("/history"))
 
-    assert "Media added" in page and "by Sam" in page and "by Ana" in page
-    assert "by scheduler, through background" in page
-    assert "<strong>Release rejected</strong> — by scheduler, through background" in page and "(rejected)" in page
-    assert page.index("Release rejected") < page.index("Media added")  # newest first
+    assert "Added to the library" in page and "by Sam" in page and "by Ana" in page
+    assert "by scheduler, through a background job" in page
+    assert "<strong>Release turned down</strong> by scheduler, through a background job" in page
+    assert "(rejected)" in page
+    assert page.index("<strong>Release turned down") < page.index("<strong>Added to the library")  # newest first
     assert 'value="{}"'.format(ids["Sam"]) in page and ">Sam</option>" in page
 
 
@@ -125,7 +126,7 @@ def test_the_page_filters_by_member_event_and_date_and_says_when_nothing_matches
     none = text(ana.get("/history?until=2020-01-01"))
 
     assert "by Sam" in by_sam and "by Ana" not in by_sam.split("<ul")[-1] if "<ul" in by_sam else True
-    assert adds.count("<strong>Media added</strong>") == 2 and "Release rejected" not in adds
+    assert adds.count("<strong>Added to the library</strong>") == 2 and "Release rejected" not in adds
     assert "Nothing matches." in none
     assert f'<option value="{ids["Sam"]}" selected>' in by_sam and '<option value="media_added" selected>' in adds
 
@@ -153,7 +154,7 @@ def test_one_medias_history_is_reachable_from_its_page_for_an_admin_only(house):
 
     assert 'href="/history?media=1"' in admin_page and "/history?media=1" not in member_page
     assert "Older history is on the admin History page." in member_page
-    assert "history of <a" in one and one.count("Metadata edit") == 21
+    assert "history of <a" in one and one.count("<strong>Details edited") == 21
 
 
 def test_a_plain_member_is_refused_and_a_signed_out_visitor_is_sent_to_sign_in(house):
@@ -178,7 +179,7 @@ def test_the_older_link_keeps_the_filters(house):
     older = re.search(r'rel="next" href="([^"]+)"', page).group(1)
 
     assert "member=" in older and "kind=metadata_edit" in older and "cursor=" in older
-    assert "Metadata edit" in text(clients["Ana"].get("/history" + older))
+    assert "Details edited" in text(clients["Ana"].get("/history" + older))
 
 
 # --- the API ---------------------------------------------------------------------------------------------------------

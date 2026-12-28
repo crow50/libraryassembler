@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_work.html" import work_row %}
-{% block title %}{{ app_name }} — Add{% endblock %}
+{% block title %}Add · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Add a book</h1>
 {% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}

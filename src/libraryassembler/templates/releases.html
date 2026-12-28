@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Releases for {{ media.title }}{% endblock %}
+{% block title %}Releases for {{ media.title }} · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/media/{{ media.id }}">← {{ media.title }}</a></p>
+<p class="crumb"><a href="{{ request.script_root }}/media/{{ media.id }}">{{ media.title }}</a></p>
 <h1>Choose a release for “{{ media.title }}”</h1>
 <p>Every release the indexers offered, the ones the library would take first. A release the library turned down says why;
 you may still choose it yourself, which overrides the rules. What you choose is checked again when it has downloaded.</p>

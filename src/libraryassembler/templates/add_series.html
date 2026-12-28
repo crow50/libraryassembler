@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Get all of {{ plan.group.name }}{% endblock %}
+{% block title %}Get all of {{ plan.group.name }} · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Get all of {{ plan.group.name }}</h1>
 <p>{% if plan.group.authors %}{{ plan.group.authors|join(", ") }} · {% endif %}{{ plan.group.hits|length }} books as far as Open Library lists them.

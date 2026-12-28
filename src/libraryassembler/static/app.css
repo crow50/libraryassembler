@@ -711,7 +711,7 @@ ul.rows button {
   gap: 0.5rem;
 }
 .inline-form label,
-.inline-form input,
+.inline-form input:not([type="checkbox"], [type="radio"]),
 .inline-form select,
 .inline-form button {
   margin: 0.25rem 0;
@@ -980,6 +980,7 @@ input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])[type
 }
 nav.tabs {
   display: flex;
+  justify-content: flex-start;
   padding: 0;
   margin: 1rem 0;
 }
@@ -987,4 +988,252 @@ nav.tabs {
 /* Pico draws anything with role="search" as one joined pill, so a search form sits in the <search> element instead. */
 search {
   display: block;
+}
+
+/* ---- Lists that are not books, forms inside them, wide tables --------------------------------------------------------- */
+
+ul.members,
+ul.rows,
+ul.shelf,
+ul.copies,
+.shelf li,
+ul.members li,
+ul.rows li {
+  list-style: none;
+}
+ul.members {
+  padding: 0;
+}
+ul.members li {
+  padding: 0.9rem 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+.actions > *,
+.actions form {
+  margin: 0;
+}
+.actions a[role="button"],
+.actions button {
+  margin: 0;
+  min-height: 44px;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+}
+.crumb {
+  margin: 0 0 0.5rem;
+}
+.media-head {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 1rem;
+  align-items: start;
+  padding: 0;
+  margin: 0 0 0.5rem;
+  background: none;
+}
+.media-head .cover {
+  width: 6rem;
+}
+.media-title h1 {
+  margin: 0 0 0.25rem;
+}
+.media-title p {
+  margin: 0 0 0.35rem;
+}
+.book-title .place {
+  display: inline-block;
+  min-width: 2rem;
+  color: var(--la-muted);
+  font-variant-numeric: tabular-nums;
+}
+.add-search .search-row button,
+.search-row button {
+  width: auto;
+  flex: 0 0 auto;
+}
+/* Pico makes a submit button as wide as its form. A button beside a field, or in a row of actions, is as wide as its words. */
+.toolbar button,
+.get-it button,
+.get-all button,
+.book-actions button,
+.more-list button {
+  width: auto;
+}
+/* A wide table scrolls in its own box instead of making the page wider than the phone. */
+@media (max-width: 40rem) {
+  main table:not(.stack) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+a .badge {
+  text-decoration: none;
+}
+.format-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+li.work .work-states {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* A back link is a small chevron and the name of the page it goes back to. */
+.crumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  text-decoration: none;
+}
+.crumb a::before {
+  content: "";
+  width: 1.1rem;
+  height: 1.1rem;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.crumb a:hover {
+  text-decoration: underline;
+}
+
+/* Forms that sit on a page between its sections: every control the same height, on one line where it fits. */
+.line-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+}
+.line-form > label {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.line-form > select {
+  flex: 0 0 auto;
+  width: auto;
+}
+.line-form > input {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.line-form > select,
+.line-form > input,
+.line-form > button {
+  margin: 0;
+  min-height: 48px;
+}
+.line-form > button {
+  width: auto;
+}
+.stack-form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 34rem;
+  margin: 0.5rem 0 1rem;
+}
+.stack-form > *,
+.stack-form .field > * {
+  margin: 0;
+}
+.stack-form input:not([type="checkbox"], [type="radio"]),
+.stack-form select {
+  min-height: 48px;
+}
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1.25rem;
+}
+.form-row .field {
+  flex: 0 0 9rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  margin: 0;
+}
+.check input {
+  margin: 0;
+}
+.stack-form .actions {
+  margin: 0;
+}
+/* The arrow on a folded section is the same chevron as the back link, pointing down when it is open. */
+details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+/* A filter form: a labelled field above each control, two to a row on a phone, and the buttons last. */
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 1rem 0 1.25rem;
+}
+.filters .field {
+  min-width: 0;
+}
+.filters .field:nth-child(-n+2) {
+  grid-column: 1 / -1;
+}
+.filters label {
+  margin-bottom: 0.2rem;
+  font-size: 0.9rem;
+  color: var(--la-muted);
+}
+.filters select,
+.filters input {
+  margin: 0;
+  min-height: 48px;
+}
+.filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+}
+.filter-actions button,
+.filter-actions a[role="button"] {
+  margin: 0;
+  width: auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (min-width: 48rem) {
+  .filters {
+    grid-template-columns: repeat(4, 1fr) auto;
+    align-items: end;
+  }
+  .filters .field:nth-child(-n+2) {
+    grid-column: auto;
+  }
+  .filter-actions {
+    grid-column: auto;
+  }
+}
+
+/* In a stacked row the name of a thing is its title, and long values (a path, a URL) wrap instead of widening the page. */
+table.stack td,
+table.plain td {
+  overflow-wrap: anywhere;
 }

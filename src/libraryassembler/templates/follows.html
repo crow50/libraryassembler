@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Follows{% endblock %}
+{% block title %}Follows · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Follows</h1>
 <div class="tabs">
@@ -28,7 +28,7 @@
       <form class="get-it" method="post" action="{{ request.script_root }}/follows/entries/{{ entry.id }}/dismiss">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="back" value="/follows?tab=suggestions">
-        <button type="submit">Dismiss</button>
+        <button type="submit" class="secondary outline">Dismiss</button>
       </form>
     </li>
     {% endfor %}
@@ -46,7 +46,7 @@
       <p>{{ follow.formats|map("replace", "audiobook", "audiobooks")|map("replace", "book", "ebooks")|join(" and ") }}
         · {{ "wants new entries by itself" if follow.mode == "automatic" else "suggests new entries" }}
         · <strong>{{ follow.state }}</strong><br>
-        <small>{% if follow.last_synced_at %}Checked {{ follow.last_synced_at.strftime("%Y-%m-%d %H:%M UTC") }}: {{ follow.last_sync_note }}{% else %}Not checked yet.{% endif %}</small></p>
+        <small>{% if follow.last_synced_at %}Checked {{ follow.last_synced_at|local_time }}: {{ follow.last_sync_note }}{% else %}Not checked yet.{% endif %}</small></p>
       <form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/sync">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/follows">
         <button type="submit">Check now</button>
@@ -54,11 +54,11 @@
       <form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/pause">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="on" value="{{ '0' if follow.state == 'paused' else '1' }}">
-        <button type="submit">{{ "Resume" if follow.state == "paused" else "Pause" }}</button>
+        <button type="submit" class="secondary outline">{{ "Resume" if follow.state == "paused" else "Pause" }}</button>
       </form>
       <form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/unfollow">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Unfollow</button>
+        <button type="submit" class="secondary outline">Unfollow</button>
       </form>
     </li>
     {% endfor %}

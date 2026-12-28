@@ -33,3 +33,24 @@
 {{ {"upload": "Upload", "download": "Download", "grab": "Download", "dropfolder": "Drop folder", "drop_folder": "Drop folder",
    "adoption": "Adopted from Calibre"}.get(source, source|replace("_", " ")|capitalize) }}
 {%- endmacro %}
+
+{#- One media of the library as a row, from the model (a series or an author page): cover, title, who wrote it, its
+    place in a series, its format and whether it is held or wanted. ``place`` is text such as "#2"; ``authors`` and
+    ``series`` say whether to repeat those. -#}
+{% macro media_row(media, place=none, authors=true, series_link=none) %}
+<li class="book">
+  <a class="cover-link" href="{{ request.script_root }}/media/{{ media.id }}" tabindex="-1" aria-hidden="true">{{ cover(media.id) }}</a>
+  <div class="book-main">
+    <a class="book-title" href="{{ request.script_root }}/media/{{ media.id }}">{% if place %}<span class="place">{{ place }}</span> {% endif %}{{ media.title }}</a>
+    {% if authors and media.author_names %}<span class="book-by"><a href="{{ request.script_root }}/authors?name={{ media.author_names[0]|urlencode }}">{{ media.author_names|join(", ") }}</a></span>{% endif %}
+    {% if series_link %}<span class="book-series">In <a href="{{ request.script_root }}/series/{{ series_link.series_id }}">{{ series_link.series.name }}{% if series_link.position is not none %} #{{ "%g"|format(series_link.position) }}{% endif %}</a></span>{% endif %}
+    <span class="badges book-state">{{ format_badge(media.kind) }}
+      {% if media.copies %}{{ state_badge("held", "Held") }}{% elif media.wanted %}{{ state_badge("wanted", "Wanted") }}{% else %}{{ state_badge("idle", "Not held") }}{% endif %}</span>
+  </div>
+</li>
+{% endmacro %}
+
+{#- How a change was made, in words: the history says "through cli". -#}
+{% macro through_name(through) -%}
+{{ {"web": "the web", "cli": "the command line", "api": "the API", "mcp": "an agent", "background": "a background job"}.get(through, through) }}
+{%- endmacro %}

@@ -29,6 +29,7 @@ from pathlib import Path
 from playwright.sync_api import Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 NOW = datetime(2026, 6, 15, 14, 0, tzinfo=timezone.utc)
 
 VIEWPORTS = {
@@ -37,6 +38,13 @@ VIEWPORTS = {
         "device_scale_factor": 2,
         "is_mobile": True,
         "has_touch": True,
+    },
+    "phone-dark": {
+        "viewport": {"width": 390, "height": 844},
+        "device_scale_factor": 2,
+        "is_mobile": True,
+        "has_touch": True,
+        "color_scheme": "dark",
     },
     "desktop": {"viewport": {"width": 1280, "height": 800}, "device_scale_factor": 1},
 }
@@ -89,9 +97,105 @@ def _members(page, base):
     page.get_by_role("button", name="Add", exact=True).click()
 
 
-@shot("home", "Home for a signed-in admin.", "LibraryAssembler")
+@shot("home", "Library: the shelf of ebooks, with covers, format and state badges.", "Your library")
 def _home(page, base):
     page.goto(f"{base}/")
+    expect(page.get_by_text("The Lantern Road").first).to_be_visible()
+
+
+@shot("menu", "The menu opened (phone only: on a wide screen it is always open).", "Your library")
+def _menu(page, base):
+    page.goto(f"{base}/")
+    button = page.get_by_role("button", name="Menu")
+    if button.is_visible():
+        button.click()
+
+
+@shot("library-audiobooks", "Library, the Audiobooks tab.", "Your library")
+def _audiobooks(page, base):
+    page.goto(f"{base}/?kind=audiobook")
+
+
+@shot("wanted", "Wanted: an ebook downloading, one searching, and an audiobook, each with its format.", "Wanted")
+def _wanted(page, base):
+    page.goto(f"{base}/wanted")
+
+
+@shot("activity", "Activity: the download in flight, and an upload that arrived with one item that needs a look.",
+      "Downloading")
+def _activity(page, base):
+    page.goto(f"{base}/activity")
+
+
+@shot("media", "One book: cover, badges, the fields and where each came from, the copies, the history.",
+      "Where each field came from")
+def _media(page, base):
+    page.goto(f"{base}/media/1")
+
+
+@shot("media-wanted", "A wanted book while it downloads.", "Getting it")
+def _media_wanted(page, base):
+    page.goto(f"{base}/media/3")
+
+
+@shot("series", "A series page.", "The Salt Coast")
+def _series(page, base):
+    page.goto(f"{base}/series/1")
+
+
+@shot("series-list", "Every series.", "Series")
+def _series_list(page, base):
+    page.goto(f"{base}/series")
+
+
+@shot("author", "One author's books.", "Ines Calderón")
+def _author(page, base):
+    page.goto(f"{base}/authors?name=Ines+Calder%C3%B3n")
+
+
+@shot("follows", "Follows, none yet.", "Follows")
+def _follows(page, base):
+    page.goto(f"{base}/follows")
+
+
+@shot("upload", "Upload files.", "Upload")
+def _upload(page, base):
+    page.goto(f"{base}/upload")
+
+
+@shot("wantlists", "Want lists.", "Want lists")
+def _wantlists(page, base):
+    page.goto(f"{base}/wantlists")
+
+
+@shot("blocklist", "The blocklist.", "Blocklist")
+def _blocklist(page, base):
+    page.goto(f"{base}/blocklist")
+
+
+@shot("history", "The admin History page.", "History")
+def _history(page, base):
+    page.goto(f"{base}/history")
+
+
+@shot("settings-library", "Settings, Library.", "Library")
+def _settings_library(page, base):
+    page.goto(f"{base}/settings/library")
+
+
+@shot("settings-downloading", "Settings, Downloading (an indexer and a download client).", "Downloading")
+def _settings_downloading(page, base):
+    page.goto(f"{base}/settings/downloading")
+
+
+@shot("settings-health", "Settings, Health.", "Health")
+def _settings_health(page, base):
+    page.goto(f"{base}/settings/health")
+
+
+@shot("settings-system", "Settings, System.", "System")
+def _settings_system(page, base):
+    page.goto(f"{base}/settings/system")
 
 
 @shot("settings", "The Settings page.", "Settings")
@@ -124,6 +228,9 @@ def _remove(page, base):
 @shot("sign-in", "The sign-in page, signed out.", "Sign in")
 def _sign_in(page, base):
     page.goto(f"{base}/settings/members")  # a signed-in page, so this also covers the redirect
+    menu = page.get_by_role("button", name="Menu")
+    if menu.is_visible():  # on a phone the menu, and Sign out in it, is folded away
+        menu.click()
     page.get_by_role("button", name="Sign out").click()
 
 
@@ -153,12 +260,37 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+def draw_covers(browser, home: Path) -> None:
+    """One plain cover for each seeded ISBN, in the covers folder where the server keeps the ones it fetched.
+
+    Drawn by the browser from a made-up title card, so the run needs no network and no picture from anywhere else.
+    """
+    from seed import BOOKS, COVER_ISBNS
+
+    folder = home / "covers"
+    folder.mkdir(exist_ok=True)
+    titles = {row[3]: row[1] for row in BOOKS}
+    hues = [28, 160, 210, 330, 95, 265]
+    page = browser.new_page(viewport={"width": 128, "height": 192})
+    for number, isbn in enumerate(COVER_ISBNS):
+        hue = hues[number % len(hues)]
+        page.set_content(f"<body style='margin:0;width:128px;height:192px;display:flex;align-items:center;"
+                         f"justify-content:center;text-align:center;font:700 17px Georgia,serif;color:#fff;"
+                         f"padding:10px;box-sizing:border-box;"
+                         f"background:linear-gradient(160deg,hsl({hue} 45% 32%),hsl({hue} 50% 18%))'>"
+                         f"{titles[isbn]}</body>")
+        (folder / f"{isbn}.jpg").write_bytes(page.screenshot(type="jpeg", quality=90))
+    page.close()
+
+
 def start_server(home: Path, port: int) -> subprocess.Popen:
     """The real server, on its own port and data directory; returns once it has printed the setup code."""
     env = {**os.environ, "LIBRARYASSEMBLER_HOME": str(home), "PYTHONUNBUFFERED": "1"}
     env.pop("DATABASE_URL", None)
     subprocess.run([sys.executable, "-m", "libraryassembler.cli", "init-db"], env=env, check=True,
                    stdout=subprocess.DEVNULL, cwd=ROOT)
+    subprocess.run([sys.executable, str(Path(__file__).with_name("seed.py")), str(home), NOW.isoformat()], env=env,
+                   check=True, stdout=subprocess.DEVNULL, cwd=ROOT)
     code = (
         "from libraryassembler.config import AppConfig; from libraryassembler.server import serve; "
         f"serve(AppConfig(port={port}))"
@@ -189,7 +321,8 @@ def main() -> None:
         "app": "LibraryAssembler",
         "label": out.name,
         "clock": NOW.isoformat(),
-        "viewports": {"phone": "390x844 at 2x, touch, full page", "desktop": "1280x800 at 1x, full page"},
+        "viewports": {"phone": "390x844 at 2x, touch, full page, light", "phone-dark": "the same, dark",
+                      "desktop": "1280x800 at 1x, full page"},
         "shots": [{"file": n, "what": s.what} for n, s in zip(names, SHOTS)],
     }, indent=2) + "\n")
 
@@ -198,18 +331,20 @@ def main() -> None:
         for size, options in VIEWPORTS.items():
             (out / size).mkdir()
             home = Path(tempfile.mkdtemp(prefix="libraryassembler-shots-"))
+            draw_covers(browser, home)
             port = free_port()
             server = start_server(home, port)
             base = f"http://127.0.0.1:{port}"
-            context = browser.new_context(locale="en-US", timezone_id="America/New_York", color_scheme="light",
-                                          reduced_motion="reduce", service_workers="block", **options)
+            context = browser.new_context(**{"locale": "en-US", "timezone_id": "America/New_York",
+                                             "color_scheme": "light", "reduced_motion": "reduce",
+                                             "service_workers": "block", **options})
             try:
                 page = context.new_page()
                 page.clock.set_fixed_time(NOW)
                 for name, step in zip(names, SHOTS):
                     step.run(page, base)
                     if step.ready:
-                        expect(page.get_by_text(step.ready).first, step.id).to_be_visible()
+                        expect(page.locator("main").get_by_text(step.ready).first, step.id).to_be_visible()
                     page.evaluate("document.fonts.ready")
                     page.screenshot(path=out / size / name, full_page=True, animations="disabled", caret="hide",
                                     mask=[page.locator(".build-info")])

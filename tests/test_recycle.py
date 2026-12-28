@@ -712,7 +712,7 @@ def test_the_media_page_offers_the_button_to_the_one_who_brought_it_and_the_recy
     said = text(clients["Sam"].get(done.headers["Location"]))
     assert "to the recycle area" in said and "kept until" in said
     page = text(clients["Sam"].get("/media/1"))
-    assert "No copy is held" in page and "not held" in page and "In the recycle area" in page
+    assert "No copy is held" in page and "Not held" in page and "In the recycle area" in page
     assert "Remove this copy" not in page
     assert not library_file(tmp).exists() and held(tmp / "books") == {}
 

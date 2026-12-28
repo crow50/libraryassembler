@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Which column is which{% endblock %}
+{% block title %}Which column is which · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/wantlists/new">← Start again</a></p>
+<p class="crumb"><a href="{{ request.script_root }}/wantlists/new">Start again</a></p>
 <h1>Which column is which?</h1>
 <p>{{ table.rows|length }} row{{ "" if table.rows|length == 1 else "s" }} found. The library guessed from the headers; change any it got wrong. At least one column must be the title, ISBN, ASIN or URL.</p>
 <form method="post" action="{{ request.script_root }}/wantlists/new/csv">

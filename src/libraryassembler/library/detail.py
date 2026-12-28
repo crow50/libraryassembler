@@ -8,10 +8,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from markupsafe import Markup
 from sqlalchemy.orm import Session
 
 from ..api.schemas import PageParams
+from ..provenance.wording import describe as describe_activity
 from ..provenance.history import HistoryItem, ValueStep, field_origin, media_history
+from ..timefmt import time_element
 from ..truth import chosen as chosen_values
 from . import media as media_service
 from .models import Media, SeriesMembership
@@ -22,21 +25,21 @@ HISTORY_LIMIT = 20
 LABELS = {"title": "Title", "authors": "Authors", "description": "Description", "wanted": "Wanted"}
 
 
-def _moment(moment: datetime) -> str:
-    return moment.strftime("%Y-%m-%d %H:%M UTC")
+def _moment(moment: datetime) -> Markup:
+    return time_element(moment)
 
 
-def origin_text(step: ValueStep) -> str:
+def origin_text(step: ValueStep) -> Markup:
     """"Typed by Sam, through key agent-laptop, 2026-12-24 09:30 UTC": where a value came from, in words."""
     when = _moment(step.recorded_at)
     if step.origin == "person" and step.source is not None:
         via = f", through key {step.key.name}" if step.key else ""
-        return f"by {step.source.label}{via}, {when}"
+        return Markup("by {}{}, {}").format(step.source.label, via, when)
     if step.origin == "provider" and step.source is not None:
-        return f"from {step.source.name}, {when}"
+        return Markup("from {}, {}").format(step.source.name, when)
     if step.origin == "file":
-        return f"read from the file, {when}"
-    return f"chosen by the library, {when}"
+        return Markup("read from the file, {}").format(when)
+    return Markup("chosen by the library, {}").format(when)
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,7 +58,7 @@ class FieldView:
 class HistoryLine:
     kind: str
     by: str
-    when: str
+    when: Markup
     through: str
     outcome: str
     reason: str | None
@@ -122,7 +125,7 @@ def _field(session: Session, media: Media, name: str) -> FieldView:
 
 
 def _line(item: HistoryItem) -> HistoryLine:
-    return HistoryLine(item.kind.replace("_", " ").capitalize(), item.by, _moment(item.started_at), item.through,
+    return HistoryLine(describe_activity(item.kind), item.by, _moment(item.started_at), item.through,
                        item.outcome, item.reason)
 
 

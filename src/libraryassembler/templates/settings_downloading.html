@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_settings_fields.html" import field %}
-{% block title %}{{ app_name }} — Downloading settings{% endblock %}
+{% block title %}Downloading settings · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<p class="crumb"><a href="{{ request.script_root }}/settings">Settings</a></p>
 <h1>{{ group.title }}</h1>
 <p>{{ group.about }}</p>
 <p class="banner" role="status">Searching these indexers and handing a download to these clients arrives with the next
@@ -20,7 +20,7 @@
   day, or now); one you add here is a generic endpoint of your own.</p>
 <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/prowlarr/read">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <button type="submit">Read Prowlarr's indexers now</button>
+  <button type="submit" class="secondary outline">Read Prowlarr's indexers now</button>
   <small>Uses the address and key above, once they are saved.</small>
 </form>
 {% if indexers %}
@@ -56,16 +56,16 @@
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/indexers/{{ item.id }}/switch">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="enabled" value="{{ '1' if item.state == 'off' else '0' }}">
-      <button type="submit">{{ "Switch on" if item.state == "off" else "Switch off" }}</button>
+      <button type="submit" class="secondary outline">{{ "Switch on" if item.state == "off" else "Switch off" }}</button>
     </form>
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/indexers/{{ item.id }}/test">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Test it</button>
+      <button type="submit" class="secondary outline">Test it</button>
     </form>
     {% if item.source == "hand" %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/indexers/{{ item.id }}/remove">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Remove</button>
+      <button type="submit" class="secondary outline">Remove</button>
     </form>
     {% endif %}
   </li>
@@ -125,7 +125,7 @@
     <ul>{% for mapping in item.mappings %}
       <li><code>{{ mapping.client_path }}</code> → <code>{{ mapping.library_path }}</code>
         <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/mappings/{{ mapping.id }}/remove">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Remove</button></form></li>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary outline">Remove</button></form></li>
     {% endfor %}</ul>
     {% else %}<p>No mapping.</p>{% endif %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}/mappings">
@@ -137,15 +137,15 @@
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}/switch">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="enabled" value="{{ '0' if item.enabled else '1' }}">
-      <button type="submit">{{ "Switch off" if item.enabled else "Switch on" }}</button>
+      <button type="submit" class="secondary outline">{{ "Switch off" if item.enabled else "Switch on" }}</button>
     </form>
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}/test">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Test it</button>
+      <button type="submit" class="secondary outline">Test it</button>
     </form>
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}/remove">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Remove</button>
+      <button type="submit" class="secondary outline">Remove</button>
     </form>
   </li>
   {% endfor %}

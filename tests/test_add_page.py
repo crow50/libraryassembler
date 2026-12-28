@@ -44,7 +44,7 @@ def test_results_group_a_series_in_order_with_the_state_of_each_format_and_colle
     assert page.index("The Lantern Wars") < page.index("Lantern Standalone")
     order = [page.index(f"{n}. Lantern") for n in ("1", "2", "3")]
     assert order == sorted(order)
-    assert "3 books" in page and "Ebook: not in the library" in page and "Audiobook: not in the library" in page
+    assert "3 books" in page and page.count("Not in the library") >= 6  # each of three works, in both formats
     assert "<details" in page and "boxed set" in page and "Lantern Hill, Lantern Rise, Lantern Fall" in page
     collections = page[page.index("<details"):]
     assert "Get “" not in collections  # a collection is never offered as one book
@@ -68,7 +68,7 @@ def test_getting_both_formats_makes_two_wanted_media_and_returns_to_the_results_
     assert location.startswith("/add?q=lantern") and "#w-openlibrary-OL1W" in location
     after = text(sam.get(location.split("#")[0]))
     assert "“Lantern Hill”: ebook added and wanted" in after and "audiobook added and wanted" in after
-    assert re.search(r"Ebook: <a [^>]*>(waiting|searching)", after)
+    assert re.search(r'badge-ebook">Ebook</span>\s*<a [^>]*><span class="badge badge-(waiting|searching)"', after)
     session.expire_all()
     media = session.scalars(select(Media).where(Media.title == "Lantern Hill").order_by(Media.kind)).all()
     assert [(m.kind, m.wanted, m.work) for m in media] == [
@@ -87,7 +87,7 @@ def test_one_format_leaves_the_other_to_get_and_both_is_not_offered(desk, csrf_t
     row = row[row.index('id="w-openlibrary-OL2W"'):row.index('id="w-openlibrary-OL3W"')]
 
     assert 'value="book"' in row and 'value="audiobook"' not in row and 'value="book,audiobook"' not in row
-    assert "Audiobook: " in row and "Ebook: not in the library" in row
+    assert 'badge-audiobook">Audiobook</span>' in row and "Not in the library" in row
 
 
 def test_a_bad_get_is_refused_with_its_reason_and_a_back_address_outside_the_page_is_ignored(desk, csrf_token):

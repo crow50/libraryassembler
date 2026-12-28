@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — {{ follow.name }}{% endblock %}
+{% block title %}{{ follow.name }} · {{ app_name }}{% endblock %}
 {% block content %}
 <p><a href="{{ request.script_root }}/follows">Follows</a></p>
 <h1>{{ follow.name }} <small>{{ "series" if follow.target == "series" else "author" }}</small></h1>
 <p>{{ follow.formats|map("replace", "audiobook", "audiobooks")|map("replace", "book", "ebooks")|join(" and ") }} ·
   {{ "wants new entries by itself" if follow.mode == "automatic" else "suggests new entries" }} · <strong>{{ follow.state }}</strong><br>
-  <small>{% if follow.last_synced_at %}Checked {{ follow.last_synced_at.strftime("%Y-%m-%d %H:%M UTC") }}: {{ follow.last_sync_note }}{% else %}Not checked yet.{% endif %}</small></p>
+  <small>{% if follow.last_synced_at %}Checked {{ follow.last_synced_at|local_time }}: {{ follow.last_sync_note }}{% else %}Not checked yet.{% endif %}</small></p>
 
 {% if follow.state != "ended" %}
 <form class="inline-form" method="post" action="{{ request.script_root }}/follows/{{ follow.id }}/update">
@@ -46,7 +46,7 @@
 <h2>{{ {"suggested": "Suggested", "wanted": "Wanted", "listed": "Listed, not wanted", "dismissed": "Dismissed", "excluded": "Left out"}[state.value] }} ({{ by_state[state]|length }})</h2>
 <ul>
   {% for entry in by_state[state] %}
-  <li>{% if entry.position is not none %}{{ "%g"|format(entry.position) }}. {% endif %}{{ entry.title }}{% if entry.reason %} <small>— {{ entry.reason }}</small>{% endif %}</li>
+  <li>{% if entry.position is not none %}{{ "%g"|format(entry.position) }}. {% endif %}{{ entry.title }}{% if entry.reason %} <small>({{ entry.reason }})</small>{% endif %}</li>
   {% endfor %}
 </ul>
 {% endif %}

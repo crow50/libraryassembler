@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Edit {{ media.title }}{% endblock %}
+{% block title %}Edit {{ media.title }} · {{ app_name }}{% endblock %}
 {% block content %}
 <p><a href="{{ request.script_root }}/media/{{ media.id }}">{{ media.title }}</a></p>
 <h1>Edit</h1>

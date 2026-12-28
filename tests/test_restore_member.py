@@ -58,7 +58,8 @@ def test_history_names_a_removed_member_as_removed_wherever_it_names_them(house)
     remove(app, ids)
     page = text(browsers["Ana"].get("/media/1"))
 
-    assert "Media added — by Sam (removed)" in page and "Metadata edit — by Sam (removed)" in page
+    assert "Added to the library</strong> by Sam (removed)" in page
+    assert "Details edited</strong> by Sam (removed)" in page
     assert "by Sam (removed), " in page  # the field's source too
     admin = text(browsers["Ana"].get("/history"))
     assert "by Sam (removed)" in admin and "by Ana" in admin and "Ana (removed)" not in admin

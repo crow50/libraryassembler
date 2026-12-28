@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_settings_fields.html" import field %}
-{% block title %}{{ app_name }} — System{% endblock %}
+{% block title %}System · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<p class="crumb"><a href="{{ request.script_root }}/settings">Settings</a></p>
 <h1>System</h1>
 
 <h2>Running version</h2>
@@ -26,9 +26,9 @@ library is restarted; this page cannot change it. A database password is never s
 {% else %}
 <p>This library was started with a configuration built in code, not read from <code>config.toml</code>.</p>
 {% endif %}
-<table id="config">
+<table id="config" class="stack">
   <tbody>
-    {% for entry in info.entries %}<tr><th scope="row"><code>{{ entry.key }}</code></th><td>{{ entry.value }}</td></tr>{% endfor %}
+    {% for entry in info.entries %}<tr><td><code>{{ entry.key }}</code></td><td>{{ entry.value }}</td></tr>{% endfor %}
   </tbody>
 </table>
 

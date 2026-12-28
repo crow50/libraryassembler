@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Your account{% endblock %}
+{% block title %}Your account · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Your account</h1>
 <p>You are <strong>{{ member.name }}</strong>, {% if member.is_admin %}an admin{% else %}a member{% endif %}.</p>
@@ -24,7 +24,7 @@
 <form method="post" action="{{ request.script_root }}/account/sign-out-everywhere">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <p>Ends every session you have, on every browser, this one too. Use it if you left yourself signed in somewhere.</p>
-  <p><button type="submit">Sign out everywhere</button></p>
+  <p><button type="submit" class="secondary outline">Sign out everywhere</button></p>
 </form>
 
 <h2 id="api-keys">API keys</h2>
@@ -41,21 +41,21 @@ read. Send it as <code>Authorization: Bearer &lt;key&gt;</code>. See <code>/api/
 <p class="banner" role="status">An admin has switched the API off. Keys can still be made and revoked here, but they do nothing until it is switched on again.</p>
 {% endif %}
 {% if keys %}
-<table>
+<table class="stack">
   <thead><tr><th>Label</th><th>Key id</th><th>Scope</th><th>Last used</th><th>Expires</th><th></th></tr></thead>
   <tbody>
   {% for key in keys %}
   <tr>
     <td>{{ key.label }}</td>
-    <td><code>{{ key.key_id }}</code></td>
-    <td>{{ key.scope.value|replace("_", "-") }}</td>
-    <td>{% if key.last_used_at %}{{ key.last_used_at.strftime("%Y-%m-%d") }}{% else %}never{% endif %}{% if key.stale %} <strong>(unused for 90 days)</strong>{% endif %}</td>
-    <td>{% if key.expires_at %}{{ key.expires_at.strftime("%Y-%m-%d") }}{% else %}never{% endif %}</td>
-    <td>
+    <td data-label="Key id"><code>{{ key.key_id }}</code></td>
+    <td data-label="Scope">{{ key.scope.value|replace("_", "-") }}</td>
+    <td data-label="Last used">{% if key.last_used_at %}{{ key.last_used_at|local_time("date") }}{% else %}never{% endif %}{% if key.stale %} <strong>(unused for 90 days)</strong>{% endif %}</td>
+    <td data-label="Expires">{% if key.expires_at %}{{ key.expires_at|local_time("date") }}{% else %}never{% endif %}</td>
+    <td class="cell-actions">
       {% if key.state == "active" %}
       <form class="inline-form" method="post" action="{{ request.script_root }}/account/keys/{{ key.pk }}/revoke">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Revoke</button>
+        <button type="submit" class="secondary outline">Revoke</button>
       </form>
       {% else %}{{ key.state }}{% endif %}
     </td>

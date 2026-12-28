@@ -1,22 +1,28 @@
 {% extends "base.html" %}
 {% set media = view.media %}
-{% block title %}{{ app_name }} — {{ media.title }}{% endblock %}
+{% block title %}{{ media.title }} · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/?kind={{ media.kind }}">{{ "Books" if media.kind == "book" else "Audiobooks" }}</a></p>
-<h1>{{ media.title }}</h1>
-<p>{% if media.author_names %}{% for name in media.author_names %}<a href="{{ request.script_root }}/authors?name={{ name|urlencode }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}No authors yet{% endif %}
-  · {{ "Audiobook" if media.kind == "audiobook" else "Book" }}
-  · {% if media.copies %}held{% else %}not held{% endif %}{% if media.wanted %} · <strong>wanted</strong>{% endif %}
-  {% if media.unverified %}· <small>not yet checked against a metadata service</small>{% endif %}</p>
-<p class="actions">
-  <a href="{{ request.script_root }}/media/{{ media.id }}/edit">Edit</a>
-  <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/wanted">
+{% from "_ui.html" import cover, format_badge, state_badge, through_name %}
+<p class="crumb"><a href="{{ request.script_root }}/?kind={{ media.kind }}">{{ "Ebooks" if media.kind == "book" else "Audiobooks" }}</a></p>
+<header class="media-head">
+  <a class="cover-link" href="{{ request.script_root }}/media/{{ media.id }}/cover" tabindex="-1" aria-hidden="true">{{ cover(media.id) }}</a>
+  <div class="media-title">
+    <h1>{{ media.title }}</h1>
+    <p class="book-by">{% if media.author_names %}{% for name in media.author_names %}<a href="{{ request.script_root }}/authors?name={{ name|urlencode }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}No authors yet{% endif %}</p>
+    <p class="badges">{{ format_badge(media.kind) }}
+      {% if media.copies %}{{ state_badge("held", "Held") }}{% elif media.wanted %}{{ state_badge("wanted", "Wanted") }}{% else %}{{ state_badge("idle", "Not held") }}{% endif %}
+      {% if media.unverified %}<small>Not yet checked against a metadata service</small>{% endif %}</p>
+  </div>
+</header>
+<div class="actions">
+  <form method="post" action="{{ request.script_root }}/media/{{ media.id }}/wanted">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="wanted" value="{{ '0' if media.wanted else '1' }}">
-    <button type="submit">{{ "Stop wanting this" if media.wanted else "Want this" }}</button>
+    <button type="submit"{% if media.wanted %} class="secondary outline"{% endif %}>{{ "Stop wanting this" if media.wanted else "Want this" }}</button>
   </form>
-  {% if may_merge %}<a href="{{ request.script_root }}/media/{{ media.id }}/merge">Merge into another media…</a>{% endif %}
-</p>
+  <a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/edit">Edit</a>
+  {% if may_merge %}<a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/merge">Merge into another book…</a>{% endif %}
+</div>
 {% if same_work %}
 <p class="note" role="note">The same work, as {% for other in same_work %}<a href="{{ request.script_root }}/media/{{ other.id }}">{{ "an audiobook" if other.kind == "audiobook" else "an ebook" }}</a>{% if not loop.last %}, {% endif %}{% endfor %}:
   {% for other in same_work %}{{ "held" if other.copies else "wanted" if other.wanted else "not wanted" }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
@@ -26,7 +32,7 @@
   <strong>Merged into this one:</strong>
   <ul>
     {% for one in merged_here %}
-    <li><a href="{{ request.script_root }}/media/{{ one.id }}">“{{ one.title }}”</a>{% if one.author_names %} by {{ one.author_names|join(", ") }}{% endif %}, {{ one.merged_at.strftime("%Y-%m-%d") }}</li>
+    <li><a href="{{ request.script_root }}/media/{{ one.id }}">“{{ one.title }}”</a>{% if one.author_names %} by {{ one.author_names|join(", ") }}{% endif %}, {{ one.merged_at|local_time("date") }}</li>
     {% endfor %}
   </ul>
 </div>
@@ -38,7 +44,7 @@
   <dt>{{ field.label }}</dt>
   <dd>
     {% if field.name == "authors" %}{{ field.value|join(", ") or "(none)" }}
-    {% elif field.name == "wanted" %}{{ "yes" if field.value else "no" }}
+    {% elif field.name == "wanted" %}{{ "Yes, the household wants it" if field.value else "No, it is not on the wanted list" }}
     {% else %}{{ field.value or "(none)" }}{% endif %}
     {% if field.origin %}<br><small>{{ field.origin }}</small>{% endif %}
     {% set choice = view.chosen.get(field.name) %}
@@ -69,7 +75,7 @@
     {% if field.can_revert %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/fields/{{ field.name }}/revert">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Take {{ field.label|lower }} back to the one before</button>
+      <button type="submit" class="secondary outline">Take {{ field.label|lower }} back to the one before</button>
     </form>
     <details><summary>Earlier values</summary>
       <ul>{% for shown, origin in field.earlier %}<li>{{ shown }} <small>({{ origin }})</small></li>{% endfor %}</ul>
@@ -101,17 +107,17 @@
 </details>
 {% endif %}
 {% else %}<p>None yet.</p>{% endif %}
-<form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/identifiers">
+<form class="line-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/identifiers">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label for="scheme">Add</label>
+  <label for="scheme">Add an identifier</label>
   <select id="scheme" name="scheme">{% for scheme in schemes %}<option value="{{ scheme }}">{{ scheme|upper }}</option>{% endfor %}</select>
   <input name="value" type="text" required aria-label="Identifier">
   <button type="submit">Add</button>
 </form>
 
-<form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/refresh">
+<form class="stack-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/refresh">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  {% if media.unverified %}<button type="submit">Check against Open Library</button>{% else %}<button type="submit" name="refresh" value="1">Check again at Open Library</button>{% endif %}
+  <div class="actions">{% if media.unverified %}<button type="submit" class="secondary outline">Check against Open Library</button>{% else %}<button type="submit" name="refresh" value="1" class="secondary outline">Check again at Open Library</button>{% endif %}</div>
   <small>Uses the ISBN. It fills in what you have not set yourself and never changes what you have.</small>
 </form>
 
@@ -123,30 +129,36 @@
   {% endfor %}
 </ul>
 {% else %}<p>Not in a series.</p>{% endif %}
-<form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/series">
+<form class="stack-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/series">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label for="series-name">Put it in a series</label>
   <input id="series-name" name="name" type="text" required maxlength="300" placeholder="Series name">
-  <label for="series-position">Place</label>
-  <input id="series-position" name="position" type="text" inputmode="decimal" size="5" placeholder="2 or 1.5">
-  <label><input type="checkbox" name="primary"> Primary</label>
-  <button type="submit">Save</button>
+  <div class="form-row">
+    <div class="field">
+      <label for="series-position">Place</label>
+      <input id="series-position" name="position" type="text" inputmode="decimal" size="5" placeholder="2 or 1.5">
+    </div>
+    <label class="check"><input type="checkbox" name="primary"> Primary</label>
+  </div>
+  <div class="actions"><button type="submit">Save</button></div>
 </form>
 
 <h2>Getting it</h2>
-<p><strong>{{ getting.label }}</strong>{% if getting.progress is not none %} <progress max="1" value="{{ getting.progress }}"></progress>{% endif %}
+<p><strong>{{ getting.label|capitalize }}</strong>{% if getting.progress is not none %} <progress max="1" value="{{ getting.progress }}"></progress>{% endif %}
   {% if getting.detail %}<br><small>{{ getting.detail }}</small>{% endif %}</p>
-<p><a href="{{ request.script_root }}/media/{{ media.id }}/releases">{{ "Find another copy" if media.copies else "Choose a release" }}</a>
+<div class="actions">
   {% if media.wanted and not media.copies %}
   <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/search-now">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Search now</button></form>{% endif %}
+  <a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/releases">{{ "Find another copy" if media.copies else "Choose a release" }}</a>
   {% if getting.cancellable %}
   <form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ getting.grab.id }}/cancel">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/media/{{ media.id }}">
-    <button type="submit">Cancel the download</button></form>{% endif %}</p>
+    <button type="submit" class="secondary outline">Cancel the download</button></form>{% endif %}
+</div>
 {% if grab_history %}
 <details><summary>{{ grab_history|length }} attempt{{ "" if grab_history|length == 1 else "s" }}</summary>
-  <ul>{% for grab in grab_history %}<li>{{ grab.release.title }} — {{ grab.state }}{% if grab.forced %} (chosen by hand){% endif %}{% if grab.reason_code and grab.state == "failed" %}: {{ held_why(grab) }}{% endif %}</li>{% endfor %}</ul>
+  <ul>{% for grab in grab_history %}<li>{{ grab.release.title }}: {{ grab.state }}{% if grab.forced %} (chosen by hand){% endif %}{% if grab.reason_code and grab.state == "failed" %}: {{ held_why(grab) }}{% endif %}</li>{% endfor %}</ul>
 </details>
 {% endif %}
 
@@ -156,11 +168,11 @@
   {% for copy in media.copies %}
   <li>
     <strong>{{ copy.format }}</strong> · {{ copy.state }}{% if copy.narrator %} · narrated by {{ copy.narrator }}{% endif %}{% if copy.year %} · {{ copy.year }}{% endif %}{% if copy.runtime_seconds %} · {{ "%d:%02d"|format(copy.runtime_seconds // 3600, copy.runtime_seconds % 3600 // 60) }} h{% endif %}
-    {% if copy.folder %}<br><small>in <code>{{ copy.folder }}</code>, added {{ copy.added_at.strftime("%Y-%m-%d") }}{% if copy.source %} from {{ copy.source }}{% endif %}</small>{% endif %}
+    {% if copy.folder %}<br><small>in <code>{{ copy.folder }}</code>, added {{ copy.added_at|local_time("date") }}{% if copy.source %} from {{ copy.source }}{% endif %}</small>{% endif %}
     {% if may_undo(copy) %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/copies/{{ copy.id }}/undo">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Take it back out of the library</button>
+      <button type="submit" class="secondary outline">Take it back out of the library</button>
       <small>The files go back where they arrived.</small>
     </form>
     {% endif %}
@@ -172,7 +184,7 @@
         <p>Its files move to the recycle area, where they wait and can be restored until the retention period is over
         (Settings, Library). Nothing is deleted now.</p>
         <label><input type="checkbox" name="get_it_again"> Get it again: also put it on the Wanted list</label>
-        <button type="submit">Move it to the recycle area</button>
+        <button type="submit" class="secondary outline">Move it to the recycle area</button>
       </form>
     </details>
     {% endif %}
@@ -191,11 +203,11 @@
   {% for one in recycled %}
   <li>
     <strong>{{ one.format }}</strong>{% if one.narrator %} · narrated by {{ one.narrator }}{% endif %}{% if one.year %} · {{ one.year }}{% endif %}
-    <small>was in <code>{{ one.folder }}</code>, removed {{ one.removed_at.strftime("%Y-%m-%d") }}; {{ note(one) }}</small>
+    <small>was in <code>{{ one.folder }}</code>, removed {{ one.removed_at|local_time("date") }}; {{ note(one) }}</small>
     {% if may_restore(one) %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/recycle/{{ one.id }}/restore">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Restore it</button>
+      <button type="submit" class="secondary outline">Restore it</button>
     </form>
     {% endif %}
   </li>
@@ -208,7 +220,7 @@
 <h2>History</h2>
 <ul class="history">
   {% for line in view.history %}
-  <li>{{ line.kind }} — by {{ line.by }}{% if line.through != "web" %}, through {{ line.through }}{% endif %}, {{ line.when }}{% if line.outcome != "succeeded" %} ({{ line.outcome }}){% endif %}{% if line.reason %}. {{ line.reason }}{% endif %}</li>
+  <li><strong>{{ line.kind }}</strong> by {{ line.by }}{% if line.through != "web" %}, through {{ through_name(line.through) }}{% endif %}, {{ line.when }}{% if line.outcome != "succeeded" %} ({{ line.outcome }}){% endif %}{% if line.reason %}. {{ line.reason }}{% endif %}</li>
   {% endfor %}
 </ul>
 {% if view.more_history %}<p><small>{% if is_admin() %}<a href="{{ request.script_root }}/history?media={{ media.id }}">All of this media's history</a>.{% else %}Older history is on the admin History page.{% endif %}</small></p>{% endif %}

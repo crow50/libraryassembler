@@ -1,14 +1,15 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Series{% endblock %}
+{% block title %}Series · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Series</h1>
 {% if series_list %}
-<ul>
+<ul class="rows">
   {% for one in series_list %}
-  <li><a href="{{ request.script_root }}/series/{{ one.id }}">{{ one.name }}</a> <small>{{ one.members|length }} in the library</small></li>
+  <li><div class="row-main"><a href="{{ request.script_root }}/series/{{ one.id }}"><strong>{{ one.name }}</strong></a>
+    <span class="row-sub">{{ one.members|length }} in the library</span></div></li>
   {% endfor %}
 </ul>
 {% else %}
-<p>No series yet. Put a media in one from its page, or upload files that name their series.</p>
+<p>No series yet. Put a book in one from its page, or upload files that name their series.</p>
 {% endif %}
 {% endblock %}

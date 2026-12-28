@@ -1,24 +1,24 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Merge {{ media.title }}{% endblock %}
+{% block title %}Merge {{ media.title }} · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/media/{{ media.id }}">← {{ media.title }}</a></p>
+<p class="crumb"><a href="{{ request.script_root }}/media/{{ media.id }}">{{ media.title }}</a></p>
 <h1>Merge “{{ media.title }}” into another media</h1>
 {% if not plan %}
 <p>Use this when two entries are the same {{ "audiobook" if media.kind == "audiobook" else "book" }}. Pick the one to
 keep. Nothing is deleted: “{{ media.title }}” stays, hidden, and the merge can be undone.</p>
-<search><form method="get" action="{{ request.script_root }}/media/{{ media.id }}/merge" class="inline-form">
+<search><form method="get" action="{{ request.script_root }}/media/{{ media.id }}/merge" class="line-form">
   <label for="merge-q">Find the one to keep</label>
   <input id="merge-q" name="q" type="search" value="{{ query }}" maxlength="200" placeholder="Title or author" required>
   <button type="submit">Search</button>
 </form></search>
 {% if query %}
   {% if rows %}
-  <table>
+  <table class="stack">
     <thead><tr><th>Title</th><th>Authors</th><th>Held</th><th></th></tr></thead>
     <tbody>
     {% for row in rows %}
-    <tr><td>{{ row.title }}</td><td>{{ row.authors }}</td><td>{{ "yes" if row.held else "no" }}</td>
-        <td><a href="{{ request.script_root }}/media/{{ media.id }}/merge/{{ row.id }}">Merge into this one…</a></td></tr>
+    <tr><td>{{ row.title }}</td><td data-label="By">{{ row.authors }}</td><td data-label="Held">{{ "yes" if row.held else "no" }}</td>
+        <td class="cell-actions"><a href="{{ request.script_root }}/media/{{ media.id }}/merge/{{ row.id }}">Merge into this one…</a></td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -48,6 +48,6 @@ keep. Nothing is deleted: “{{ media.title }}” stays, hidden, and the merge c
   <button type="submit">Merge “{{ plan.loser.title|truncate(40) }}” into “{{ plan.survivor.title|truncate(40) }}”</button>
   <a href="{{ request.script_root }}/media/{{ plan.loser.id }}/merge">Choose another</a>
 </form>
-<p><small>An admin can undo the merge afterwards from the merged media's page, as long as “{{ plan.survivor.title }}” has not itself been merged into another.</small></p>
+<p><small>An admin can undo the merge afterwards from the merged book's page, as long as “{{ plan.survivor.title }}” has not itself been merged into another.</small></p>
 {% endif %}
 {% endblock %}
