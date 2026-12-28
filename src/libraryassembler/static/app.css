@@ -876,8 +876,8 @@ form.get-all .get-label {
   }
 }
 form.get-card {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   border: 1px solid var(--la-line);
   border-radius: var(--la-radius);
@@ -887,7 +887,7 @@ form.get-card {
 }
 form.get-card .get-title,
 form.get-card .get-help {
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
   margin: 0;
 }
 form.get-card .get-help {
@@ -895,11 +895,14 @@ form.get-card .get-help {
   color: var(--la-muted);
   margin-bottom: 0.25rem;
 }
+/* Three buttons share the row by their own width and never break a word; when the phone is too narrow or the text is
+   large, a button drops to the next row whole instead. */
 form.get-card button {
-  width: 100%;
+  flex: 1 1 auto;
+  width: auto;
   margin: 0;
-  padding-left: 0.25rem;
-  padding-right: 0.25rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
   white-space: nowrap;
 }
 ul.plain-list {
