@@ -4,6 +4,7 @@
 {% block content %}
 <p class="crumb"><a href="{{ request.script_root }}/series">Series</a></p>
 <h1>{{ series.name }}</h1>
+{% if is_admin() and entries %}<form class="inline-form" method="post" action="{{ request.script_root }}/bulk/rename"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="series_id" value="{{ series.id }}"><input type="hidden" name="back" value="/series/{{ series.id }}"><button type="submit" class="secondary outline">Rename and organize this series…</button></form>{% endif %}
 <p>{{ entries|length }} in the library.
   {% if series.hardcover_id or series.audnexus_asin %}<small>Known to
     {% if series.hardcover_id %}Hardcover as <code>{{ series.hardcover_id }}</code>{% endif %}{% if series.hardcover_id and series.audnexus_asin %} and {% endif %}{% if series.audnexus_asin %}Audnexus as <code>{{ series.audnexus_asin }}</code>{% endif %}.</small>{% endif %}</p>

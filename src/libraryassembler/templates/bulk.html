@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Job {{ job.id }} · {{ app_name }}{% endblock %}
+{% block content %}
+{% if job.state in ("planning", "running", "undoing") %}<meta http-equiv="refresh" content="4">{% endif %}
+<p class="crumb"><a href="{{ request.script_root }}/bulk">Renaming held copies</a></p>
+<h1>Job {{ job.id }}: {{ job.title }}</h1>
+<p>Asked by {{ job.created_by }}. {{ {"planning": "Working out where each copy would go.", "ready": "The preview is ready. Nothing has moved.",
+  "running": "Moving the copies.", "done": "Done.", "undoing": "Taking the batch back.", "undone": "Taken back: every copy is where it was.",
+  "cancelled": "Thrown away. Nothing moved."}[job.state] }}</p>
+
+{% if job.state == "planning" %}
+<progress max="{{ job.total or 1 }}" value="{{ job.seen }}">{{ job.seen }} of {{ job.total }}</progress>
+<p>{{ job.seen }} of {{ job.total }} copies looked at. This page refreshes itself.</p>
+{% else %}
+<dl class="fields">
+  <dt>Copies looked at</dt><dd>{{ job.seen }}</dd>
+  <dt>Would move</dt><dd>{{ job.to_move }}</dd>
+  <dt>Already in place</dt><dd>{{ job.unchanged }}</dd>
+  <dt>Cannot be moved</dt><dd>{{ job.warned }}</dd>
+  {% if job.state in ("running", "done", "undoing", "undone") %}<dt>Moved</dt><dd>{{ job.moved }}</dd><dt>Left alone</dt><dd>{{ job.skipped }}</dd>{% endif %}
+</dl>
+{% endif %}
+
+{% if warnings and job.state in ("ready", "done", "running") %}
+<h2>Look at these first</h2>
+<ul>{% for row in warnings %}<li><strong>{{ row.title }}</strong>: {{ row.note }} <small>({{ row.old_path }})</small></li>{% endfor %}</ul>
+{% endif %}
+
+{% if job.state == "ready" %}
+<form method="post" action="{{ request.script_root }}/bulk/{{ job.id }}/confirm" class="stack-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Groups</h2>
+  <p>Untick a group to leave its copies where they are.</p>
+  {% for name, count in groups %}
+  <label><input type="checkbox" name="leave_out" value="{{ name }}"> Leave out <strong>{{ name }}</strong> ({{ count }})</label>
+  {% else %}<p>Nothing would move.</p>{% endfor %}
+  <div class="actions"><button type="submit"{% if not job.to_move %} disabled{% endif %}>Move {{ job.to_move }} cop{{ "y" if job.to_move == 1 else "ies" }}</button></div>
+</form>
+<form method="post" action="{{ request.script_root }}/bulk/{{ job.id }}/cancel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary outline">Throw this preview away</button></form>
+{% elif job.state == "done" %}
+<form method="post" action="{{ request.script_root }}/bulk/{{ job.id }}/undo"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary outline">Take the whole batch back</button></form>
+{% endif %}
+
+{% if job.state != "planning" %}
+<h2>{{ {"planned": "What would move", "moved": "What moved", "warning": "What cannot move", "skipped": "What was left alone", "undone": "What was taken back"}.get(status, "Copies") }}</h2>
+<p>
+  {% for choice in ("planned", "moved", "skipped", "warning", "undone") %}<a href="{{ request.script_root }}/bulk/{{ job.id }}?status={{ choice }}"{% if status == choice %} aria-current="true"{% endif %}>{{ choice }}</a> {% endfor %}
+  {% if group %}· in <strong>{{ group }}</strong> <a href="{{ request.script_root }}/bulk/{{ job.id }}?status={{ status or '' }}">(all)</a>{% endif %}
+</p>
+{% if rows %}
+<table class="stack">
+  <thead><tr><th>Book</th><th>Now</th><th>Would go to</th><th></th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr><td>{{ row.title }}</td><td data-label="Now"><code>{{ row.old_path }}</code></td><td data-label="Would go to"><code>{{ row.new_path }}</code></td>
+    <td>{{ row.status }}{% if row.excluded %} (left out){% endif %}{% if row.note %}: {{ row.note }}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if next_after %}<p><a rel="next" href="{{ request.script_root }}/bulk/{{ job.id }}?status={{ status or '' }}{% if group %}&group={{ group }}{% endif %}&after={{ next_after }}">Next {{ rows|length }}</a></p>{% endif %}
+{% else %}<p>None.</p>{% endif %}
+{% endif %}
+{% endblock %}

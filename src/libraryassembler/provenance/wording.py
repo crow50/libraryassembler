@@ -24,6 +24,7 @@ WORDS = {
     "copy_removed": "Copy removed",
     "copy_restored": "Copy restored",
     "media_merged": "Books merged",
+    "bulk_job": "Renaming held copies",
     "media_deleted": "Book deleted",
     "copy_purged": "Copy deleted for good",
     "settings_change": "Setting changed",

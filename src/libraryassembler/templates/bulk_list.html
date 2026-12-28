@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Renaming held copies · {{ app_name }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ request.script_root }}/settings">Settings</a></p>
+<h1>Renaming held copies</h1>
+<p>Files already in the library stay where they are when a layout or a title, author or series changes. A job here works
+out where each would go, shows you, and moves them only when you confirm; the whole batch can be taken back.</p>
+{% if jobs %}
+<table class="stack">
+  <thead><tr><th>Job</th><th>Asked by</th><th>State</th><th>Copies to move</th></tr></thead>
+  <tbody>
+  {% for job in jobs %}
+  <tr><td><a href="{{ request.script_root }}/bulk/{{ job.id }}">{{ job.id }}: {{ job.title }}</a></td>
+    <td data-label="Asked by">{{ job.created_by }}</td><td data-label="State">{{ job.state }}</td>
+    <td data-label="Copies to move">{{ job.moved if job.state in ("done", "undoing", "undone") else job.to_move }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>No job yet. Change a layout in Settings, Library, or use Rename and organize on a book, a series or an author.</p>{% endif %}
+{% endblock %}

@@ -6,7 +6,7 @@ from urllib.parse import quote
 from flask import Blueprint, abort, current_app, render_template, request
 
 from ..database import get_session
-from ..library import folders, roots
+from ..library import bulk, folders, roots
 from ..library.kinds import MediaKind
 from ..members import web
 from ..members.roles import Area, require
@@ -109,6 +109,10 @@ def save_group(group: str):
     except Refusal as refusal:
         return redirect_with_flash(where, refusal.detail, REFUSAL)
     message = "Saved." if changed else "Nothing was different, so nothing was changed."
+    job = bulk.layout_changed(get_session(), web.acting(), changed)
+    if job is not None:
+        message += (f" Held copies stay where they are: a preview of moving them to the new layout is being built "
+                    f"(job {job.id}, at /bulk/{job.id}).")
     return redirect_with_flash(where, message, CONFIRMATION)
 
 

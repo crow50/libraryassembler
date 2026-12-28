@@ -3,6 +3,7 @@
 {% block title %}{{ page.name }} · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>{{ page.name or "Author" }}</h1>
+{% if is_admin() and page.works %}<form class="inline-form" method="post" action="{{ request.script_root }}/bulk/rename"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="author" value="{{ page.name }}"><input type="hidden" name="back" value="/author?name={{ page.name|urlencode }}"><button type="submit" class="secondary outline">Rename and organize their books…</button></form>{% endif %}
 {% if page.name %}<p><a href="{{ request.script_root }}/follows/author?name={{ page.name|urlencode }}">Follow this author…</a>
   <small>(you choose which author first; new works are suggested to you)</small></p>{% endif %}
 {% if page.works %}
