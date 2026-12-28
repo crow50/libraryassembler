@@ -197,7 +197,7 @@ def test_the_log_and_old_messages_are_forgotten_after_30_days(library, wire):
         target = make(session)
         service.enqueue(session, Event.REVIEW_NEEDED, "T", "B", None, now=T0)
         service.deliver_due(session, T0)
-        later = T0 + timedelta(days=31)
+        later = datetime.now(timezone.utc) + timedelta(days=31)  # the test message was logged at the real time
         assert session.scalar(select(Delivery).where(Delivery.target_id == target.id)) is not None
         service.purge(session, later)
         assert session.scalar(select(Delivery)) is None and session.scalar(select(Message)) is None
