@@ -6,7 +6,8 @@ example to start from, and every step below is checked by CI (`docker/compose-sm
 
 ## First start
 
-1. Build the image (nothing is published to a registry; the commit it is built from is what Settings > System shows):
+1. Get the image. Either pull the one CI publishes (`LA_IMAGE=ghcr.io/crow50/libraryassembler:latest`, see "The
+   published image" below), or build it yourself; the commit it is built from is what Settings > System shows:
 
        COMMIT="$(git rev-parse HEAD)" COMMIT_DATE="$(git log -1 --format=%cs)" docker compose build
 
@@ -88,7 +89,12 @@ you back up as you do any files.
 
 ## Upgrading
 
-An upgrade is a new image on the same data folder. Back up first, then:
+An upgrade is a new image on the same data folder. Back up first, then, with the published image:
+
+    docker compose pull
+    docker compose up -d
+
+or, building it yourself:
 
     git pull
     COMMIT="$(git rev-parse HEAD)" COMMIT_DATE="$(git log -1 --format=%cs)" docker compose build
@@ -108,7 +114,41 @@ so keep the backup until the new one has run for a day.
   in config.toml to the server; ADR 0004 says PostgreSQL is not yet advertised as supported, so SQLite is the default.
 - **CI** lints the Dockerfile, builds the image, starts it and asks for its health, runs `docker/compose-smoke.sh`
   against it (an empty data folder, the setup code in the log, the chosen user, a hardlink between a root and the
-  downloads), and writes an SBOM. Nothing is published to a registry until the household decides where.
+  downloads), and writes an SBOM. A push to main that changes what goes into the image is published (below).
+
+## The published image
+
+`ghcr.io/crow50/libraryassembler` is built by the **Publish image** workflow (`.github/workflows/publish-image.yml`)
+when a push to main changes the Dockerfile, the entrypoint, the lock file, `pyproject.toml` or anything under `src/`,
+and by hand (Actions, Publish image, Run workflow; a run from a branch is tagged with its commit only).
+
+- Tags: the full commit id of every publish, and `latest` for one from main. Use the commit id to pin or to go back.
+- Built natively for `linux/amd64` and `linux/arm64`, joined as one tag, with the commit and its date built in, so
+  Settings > System and `/api/v1/health` name the commit the image came from.
+- The package carries the repository's `source` label, so it is public like the repository: anyone can pull it, no login.
+  If a pull ever asks for one (the package was made private), open github.com, your profile, Packages,
+  libraryassembler, Package settings, and set the visibility to Public, or log in with a personal access token that has
+  `read:packages` (`docker login ghcr.io -u <user>`).
+- A merge is not deployable until its Publish image run has finished (`gh run watch`). A commit that changes only docs
+  publishes nothing.
+
+## An existing install that talks to services on its host
+
+Blue ran the library as a systemd user service from a Python venv, with Prowlarr, SABnzbd and qBittorrent on the host's
+loopback and every path in the database a host path. Moving it into a container without changing any of that:
+
+- `network_mode: host`, so `127.0.0.1:8801` (Tailscale Serve's target) and the services' loopback ports mean the same
+  thing as before. The container's own port 8000 is not used; config.toml still says 8801.
+- The same paths mounted at the same places (`/media`, SABnzbd's completed folder), as one mount for the roots and the
+  torrent client's folder so a torrent can still be hardlinked, and the user and group that own the data
+  (`user: "1000:1003"`).
+- **Leave the entrypoint's marker in place first.** On the first start of a data folder the entrypoint rewrites
+  `host = "127.0.0.1"` to `0.0.0.0` in config.toml, which with host networking would open port 8801 to the whole
+  network, with no TLS. Create the marker before the first start: `touch data/.container-configured`.
+- The image's health check asks port 8000; the compose file replaces it with one for 8801.
+- The mirror of blue's file is `deploy/blue/compose.yaml`, and `deploy/blue/redeploy.sh` backs up, pulls and restarts.
+  Rolling back is `./redeploy.sh <the earlier commit id>`, or stopping the container and starting the old user service
+  (the venv and its unit are kept until the household says the switch is done).
 
 ## Secrets are kept in plain text
 
