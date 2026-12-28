@@ -2,7 +2,34 @@
 
 A household's digital media library that both **organizes the files it holds** and **automatically retrieves the ones it is missing**, in the manner of the Sonarr and Radarr ("arr") family of tools. It manages ebooks and audiobooks, each audiobook as its own media.
 
-> **Status: early.** The v1 design is settled and implementation is in its first slice (groundwork). The running app today is a landing page and a health check; there is nothing to organize a library with yet.
+> **Status: working, and still being built.** The parts of v1 listed below run today. The parts listed under "Not built yet" do not. Retrieval needs services you set up yourself (an indexer source and a download client), and it has not been tested against every indexer, so expect rough edges there.
+
+## What it does today
+
+- **Keeps a library of ebooks and audiobooks**, each audiobook as its own media. Metadata comes from Open Library (ebooks) and Audnexus (audiobooks), and covers are fetched by the server once and served from the library, so the browser never contacts another host.
+- **Takes files in.** Upload them in the browser or through a drop folder. Each file is identified, placed in a canonical folder layout, and every move is written to a journal, so a move, a whole arrival or a metadata edit can be undone. A deleted copy goes to a recycle area and can be restored.
+- **Finds what is missing.** Mark a book wanted, or add it from the Add page. The library searches your indexers through Prowlarr (or Newznab and Torznab indexers added by hand), hands the release to SABnzbd or qBittorrent, and files the finished download. [docs/retrieval-setup.md](docs/retrieval-setup.md) lists what to run.
+- **Asks for many at once.** Paste or upload a want list; nothing is wanted until you confirm the matches.
+- **Follows authors and series.** New entries become wanted automatically or are offered as suggestions, and the back catalogue is taken only when you confirm a backfill.
+- **Sends notifications** to the places an admin sets up, through Apprise.
+- **Records who did what.** Every consequential event, from a metadata edit to a placed file, is shown in History with the member or API key behind it.
+- **Has a JSON API and an MCP server** at `/api/v1` and `/mcp`, with API keys scoped read-only or read-write ([docs/for-agents.md](docs/for-agents.md)).
+- **Runs in a container at home.** See [docs/docker.md](docs/docker.md) and `compose.yaml`; CI builds the image, starts it and checks it answers.
+
+## Not built yet
+
+- The Review page. Its menu entry is hidden until the page exists.
+- Adopting an existing library, such as a Calibre library, in bulk. The decision is in [ADR 0002](docs/adr/0002-adoption-moves-files-by-default.md).
+- Comics and magazines, which are outside v1.
+- PostgreSQL as a supported target. The test suite runs on both engines in CI, but SQLite is the only one advertised.
+
+## How it is kept safe
+
+- Passwords are hashed with Argon2, forms are CSRF protected, and there is no default login: the first admin is created with a one-time setup code printed to the console.
+- The data directory is created owner-only, and every start warns if the database, `config.toml` or the key file can be read by others.
+- API keys are shown once and stored only as a hash. A wrong, revoked or expired key slows the client address that sent it, and a key is limited to 120 calls a minute ([docs/api.md](docs/api.md)).
+- An agent cannot replace or remove a copy, merge, undo, adopt a library or change settings through the API or MCP server; those stay in the pages.
+- CI runs the tests on SQLite and PostgreSQL, Semgrep, Gitleaks (with a rule for the `la_` key prefix) and a Dockerfile lint, image build and SBOM ([docs/ci.md](docs/ci.md)).
 
 ## Where the decisions are
 
