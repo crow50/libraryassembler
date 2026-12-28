@@ -67,6 +67,12 @@ to say what you found. Updated 27 December 2026.
   and read a book's History; the History line should say "through key <label>" and `mcp`. A read-only key is refused a
   change with the reason `api_scope_too_small`. It cannot remove, merge, undo or change settings: those are not offered.
   docs/for-agents.md lists every tool.
+- **Deleting a book.** An admin sees **Delete…** on a book's page (next to Merge). The page that follows says what goes
+  (its copies, identifiers, series places, search, any download still running) and has a tick box, **off**, to also
+  delete its files from disk, with how many files and how big. Delete it: it is gone from the library and the Wanted
+  list, and with the box unticked its files are still where they were. Add the same ISBN again to check it is free. If the
+  work has an ebook and an audiobook, a second box deletes the other one too. History (admin) says "Book deleted". It
+  cannot be undone. A member does not see the button; a book another was merged into must have that merge undone first.
 - **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
   `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
   own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;

@@ -144,6 +144,9 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `merge_same_media` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) cannot be merged into itself. |
 | `merge_kind_differs` | media | `title` (text), `kind` (text), `into_title` (text), `into_kind` (text) | “{title}” is a {kind} and “{into_title}” is {into_kind}. A book and an audiobook are different media, so only two of the same kind can be merged. |
 | `media_merged` | media | `media_id` (number), `title` (text), `into_id` (number), `into_title` (text) | “{title}” (media {media_id}) was merged into “{into_title}” (media {into_id}), so it can no longer be changed or merged. Use “{into_title}”, or undo the merge. |
+| `delete_admin_only` | media | `action` (text) | {action} is for an admin. |
+| `delete_has_merged` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) has another media merged into it, and deleting it would take that one's copies and identifiers with it. Undo the merge first. |
+| `delete_not_settled` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) has a copy that is being moved right now. Try again in a moment. |
 | `merge_not_merged` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) has not been merged into another media, so there is nothing to undo. |
 | `merge_undo_blocked` | media | `title` (text), `problem` (text) | The merge of “{title}” cannot be undone yet: {problem}. Nothing was changed. |
 | `history_filter_invalid` | media | `field` (text), `problem` (text) | The History filter {field} {problem}. |

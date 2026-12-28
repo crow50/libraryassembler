@@ -104,6 +104,26 @@ class MergeIn(BaseModel):
     into: int = Field(description="The id of the media that survives; it must be of the same kind")
 
 
+class DeleteQuery(BaseModel):
+    delete_files: bool = Field(default=False, description="Also delete the files the library holds for it from disk. "
+                               "Off by default: the library forgets the copies and the files stay where they are")
+    also_other_format: bool = Field(default=False, description="Also delete the same work's other format (an ebook's "
+                                    "audiobook, an audiobook's ebook)")
+
+
+class DeletedOut(BaseModel):
+    id: int
+    title: str
+    kind: str
+    copies: int = Field(description="Copies the library held, now forgotten")
+    files_deleted: int = Field(description="Files deleted from disk (0 unless delete_files was asked for)")
+    files_kept: int = Field(description="Files the library knew of that stay on disk")
+
+
+class DeleteOut(BaseModel):
+    deleted: list[DeletedOut]
+
+
 class MediaPatch(BaseModel):
     """The fields to change; a field left out is left alone, and a description of null clears it."""
 
