@@ -24,8 +24,7 @@ _PICTURES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 
 def _refused(refusal: Refusal) -> Response:
     """A plain answer with the reason's status; a sign-in problem also asks the app for its credentials again."""
-    response = make_response(refusal.detail + "\n", refusal.status)
-    response.headers["Content-Type"] = "text/plain; charset=utf-8"
+    response = Response(refusal.detail + "\n", status=refusal.status, mimetype="text/plain")
     if refusal.status == 401:
         response.headers["WWW-Authenticate"] = 'Basic realm="LibraryAssembler", charset="UTF-8"'
     if refusal.code == "attempts_slowed":
