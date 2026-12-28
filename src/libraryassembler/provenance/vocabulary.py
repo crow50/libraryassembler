@@ -45,6 +45,7 @@ class ActivityKind(StrEnum):
     MEDIA_MERGED = "media_merged"  # two media that were the same book became one; the loser stays, hidden (#190)
     BULK_JOB = "bulk_job"  # a preview of renaming held copies was asked for, confirmed or finished (#265)
     BACKUP_MADE = "backup_made"  # a backup of the database, config.toml and the key was made (#267)
+    COPY_DOWNLOADED = "copy_downloaded"  # a copy was read out of the library through the OPDS catalogue (#268)
     MEDIA_DELETED = "media_deleted"  # a book taken out of the library for good: its rows are gone, History keeps this
     COPY_PURGED = "copy_purged"  # retention is over: a recycled copy's files were deleted, the record kept
     SETTINGS_CHANGE = "settings_change"

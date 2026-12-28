@@ -183,6 +183,18 @@ On your phone, signed in, with the phone set to light and then to dark:
 
 The same set of pictures can be taken again with `python e2e/screenshots/capture.py` (docs/screenshots.md).
 
+## Reading ebooks in a reader app (OPDS)
+
+See docs/opds.md. On Account make a **read-only** key. In KOReader, Thorium or Moon+ Reader add an OPDS catalogue at
+`https://<your library>/opds/` with your member name and the key as the password.
+
+- **Browse.** Recently added, Authors, Series and Titles open and page; Search finds by title or author.
+- **Download.** Pick a book and open it: it arrives as an EPUB with its cover. On the library's History page (admin) there
+  is a "Copy downloaded" line with your name and the key's label.
+- **Refused.** A read-write key, your sign-in password or someone else's name all give "unauthorised"; after a few wrong
+  tries the app is told to wait. Revoke the key on Account and the app stops at once.
+- **Untried:** no reader app has been tried against it yet. Say which one you used and what it did.
+
 ## Not built yet
 
 - **Getting media** is built (indexers, download clients, want lists, follows) but has not yet been tried end to end

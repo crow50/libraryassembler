@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog">
+  <id>urn:libraryassembler:feed:{{ feed.href() }}</id>
+  <title>{{ feed.title }}</title>
+  <updated>{{ now.strftime("%Y-%m-%dT%H:%M:%SZ") }}</updated>
+  <author><name>LibraryAssembler</name></author>
+  <link rel="self" href="{{ base }}{{ feed.href() }}" type="application/atom+xml;profile=opds-catalog;kind={{ feed.kind }}"/>
+  <link rel="start" href="{{ base }}/opds/" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+  <link rel="search" href="{{ base }}/opds/opensearch.xml" type="application/opensearchdescription+xml" title="Search"/>
+{%- if feed.next_href %}
+  <link rel="next" href="{{ base }}{{ feed.next_href }}" type="application/atom+xml;profile=opds-catalog;kind={{ feed.kind }}"/>
+{%- endif %}
+{%- if feed.kind == "navigation" %}
+{%- for item in feed.entries %}
+  <entry>
+    <id>urn:libraryassembler:nav:{{ item.href }}</id>
+    <title>{{ item.title }}</title>
+    <updated>{{ now.strftime("%Y-%m-%dT%H:%M:%SZ") }}</updated>
+    <content type="text">{{ item.summary }}</content>
+    <link rel="subsection" href="{{ base }}{{ item.href }}" type="application/atom+xml;profile=opds-catalog;kind={{ "navigation" if item.href in ("/opds/authors", "/opds/series") else "acquisition" }}"/>
+  </entry>
+{%- endfor %}
+{%- else %}
+{%- for book in feed.entries %}
+  <entry>
+    <id>urn:libraryassembler:media:{{ book.media_id }}</id>
+    <title>{{ book.title }}{% if book.series %} ({{ book.series }}{% if book.position is not none %} #{{ "%g"|format(book.position) }}{% endif %}){% endif %}</title>
+    <updated>{{ book.updated.strftime("%Y-%m-%dT%H:%M:%SZ") }}</updated>
+{%- for name in book.authors %}
+    <author><name>{{ name }}</name></author>
+{%- endfor %}
+{%- if book.summary %}
+    <summary type="text">{{ book.summary }}</summary>
+{%- endif %}
+    <link rel="http://opds-spec.org/image" href="{{ base }}/opds/cover/{{ book.media_id }}" type="image/jpeg"/>
+    <link rel="http://opds-spec.org/image/thumbnail" href="{{ base }}/opds/cover/{{ book.media_id }}" type="image/jpeg"/>
+{%- for file in book.files %}
+    <link rel="http://opds-spec.org/acquisition" href="{{ base }}/opds/files/{{ file.copy_id }}/{{ file.position }}" type="{{ file.mime }}" title="{{ file.format|upper }}"/>
+{%- endfor %}
+  </entry>
+{%- endfor %}
+{%- endif %}
+</feed>

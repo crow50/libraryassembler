@@ -160,6 +160,8 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `bulk_job_not_ready` | media | `job_id` (number), `state` (text) | Job {job_id} is {state}, so that cannot be done with it now. Nothing was changed. |
 | `bulk_nothing_to_undo` | media | `job_id` (number) | Job {job_id} has not finished moving anything, so there is nothing to take back. |
 | `backup_failed` | account | `problem` (text) | The backup could not be made ({problem}). |
+| `opds_key_not_read_only` | api | `key_id` (text) | Key {key_id} can change the library, so it is not accepted by a reader app. Make a read-only key on your account page and use that as the password. |
+| `opds_name_differs` | api | none | The user name is not the member the key belongs to. |
 | `merge_not_merged` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) has not been merged into another media, so there is nothing to undo. |
 | `merge_undo_blocked` | media | `title` (text), `problem` (text) | The merge of “{title}” cannot be undone yet: {problem}. Nothing was changed. |
 | `history_filter_invalid` | media | `field` (text), `problem` (text) | The History filter {field} {problem}. |

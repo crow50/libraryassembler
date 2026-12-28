@@ -26,6 +26,7 @@ WORDS = {
     "media_merged": "Books merged",
     "bulk_job": "Renaming held copies",
     "backup_made": "Backup made",
+    "copy_downloaded": "Copy downloaded",
     "media_deleted": "Book deleted",
     "copy_purged": "Copy deleted for good",
     "settings_change": "Setting changed",
