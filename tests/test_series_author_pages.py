@@ -112,7 +112,7 @@ def test_the_library_media_and_author_pages_link_to_the_series_and_the_author(ho
     author = text(client.get("/authors?name=Brandon+Sanderson"))
 
     assert 'href="/series/1"' in home and 'href="/series">Series</a>' in home
-    assert 'href="/series/1">The Stormlight Archive</a> #2' in media
+    assert 'href="/series/1">The Stormlight Archive</a> <span class="place">#2</span>' in media
     assert '/authors?name=Brandon%20Sanderson"' in media
     assert '/series/1">The Stormlight Archive #2' in author
 

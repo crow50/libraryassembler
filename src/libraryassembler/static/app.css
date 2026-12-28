@@ -876,20 +876,31 @@ form.get-all .get-label {
   }
 }
 form.get-card {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 0.5rem;
   border: 1px solid var(--la-line);
   border-radius: var(--la-radius);
   background: var(--la-card);
-  padding: 0.75rem 0.85rem;
+  padding: 0.85rem;
   margin: 0;
 }
-form.get-card .get-title {
-  flex: 1 1 100%;
+form.get-card .get-title,
+form.get-card .get-help {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 form.get-card .get-help {
-  flex: 1 1 100%;
   font-size: 0.85em;
   color: var(--la-muted);
   margin-bottom: 0.25rem;
+}
+form.get-card button {
+  width: 100%;
+  margin: 0;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  white-space: nowrap;
 }
 ul.plain-list {
   columns: 2 16rem;
@@ -1192,6 +1203,53 @@ li.work .work-states {
   display: grid;
   gap: 0.5rem;
   max-width: 34rem;
+  margin: 0.5rem 0 1rem;
+}
+/* The series a book is in: one row each, the name and place on the left and the button on the right (below it on a
+   phone), no bullets; then the form to add one in a box of its own. */
+ul.series-membership {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+ul.series-membership li {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--la-hair);
+}
+ul.series-membership li:last-child {
+  border-bottom: 1px solid var(--la-hair);
+}
+ul.series-membership .place {
+  color: var(--la-muted);
+  font-variant-numeric: tabular-nums;
+}
+ul.series-membership form {
+  margin: 0;
+  flex: 0 0 auto;
+  width: auto;
+}
+ul.series-membership button,
+form.series-revert button {
+  margin: 0;
+  width: auto;
+}
+form.series-revert {
+  margin: 0.75rem 0;
+}
+form.series-form {
+  gap: 0.75rem;
+  max-width: none;
+  border: 1px solid var(--la-line);
+  border-radius: var(--la-radius);
+  background: var(--la-card);
+  padding: 0.75rem 0.85rem;
   margin: 0.5rem 0 1rem;
 }
 .stack-form > *,
