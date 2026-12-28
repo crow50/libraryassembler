@@ -32,7 +32,7 @@ from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntr
                            BackfillOut, FollowEntryOut, FollowIn, FollowOut, FollowPage, FollowPatch, SyncOut,
                            DeleteOut, DeleteQuery, FailedIn, CoverChoiceIn, CoverChoicesOut, ReviewConfirmIn,
                            ReviewDetailOut, ReviewEnterIn, ReviewItemOut, ReviewLeaveIn, ReviewPage, ReviewPickIn,
-                           ReviewQuery)
+                           ReviewQuery, SearchQuery)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -605,14 +605,15 @@ def unwant_media(media_id: int):
 
 
 @bp.post("/media/<int:media_id>/search")
-@spec.validate(resp=Response(HTTP_200=SearchOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
-                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["retrieval"],
-               force_resp_serialize=True, operation_id="searchReleases")
-def search_releases(media_id: int):
+@spec.validate(query=SearchQuery, resp=Response(HTTP_200=SearchOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                                                HTTP_404=ProblemDetails, HTTP_409=ProblemDetails),
+               tags=["retrieval"], force_resp_serialize=True, operation_id="searchReleases")
+def search_releases(media_id: int, query: SearchQuery):
     """Interactive search (a read-write key): ask every indexer that is offered to a person's search and judge every
     candidate. Accepted ones come first, best first; a rejected one carries the reason. Slow: it waits for the
-    indexers."""
-    return retrieval_api.search(get_session(), web.acting(), media_id)
+    indexers. With `replace_copy_id` the search is for a better copy of that held one: only a release in a higher-ranked
+    format is accepted (`release_not_an_upgrade` otherwise), and `upgrade` marks the ones that are."""
+    return retrieval_api.search(get_session(), web.acting(), media_id, query.replace_copy_id)
 
 
 @bp.post("/media/<int:media_id>/grabs")

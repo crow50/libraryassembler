@@ -35,10 +35,12 @@ def search_now(media_id: int):
 def releases(media_id: int):
     """Interactive search: every candidate the indexers offer, the verdict on each, and why one was rejected."""
     try:
-        found = wanted.interactive(get_session(), web.acting(), media_id)
+        found = wanted.interactive(get_session(), web.acting(), media_id,
+                                   replace_copy_id=request.args.get("replace", type=int))
     except Refusal as refusal:
         return _to(f"/media/{media_id}", refusal.detail, REFUSAL)
-    return render_template("releases.html", found=found, media=found.media)
+    return render_template("releases.html", found=found, media=found.media,
+                           replace_copy=request.args.get("replace", type=int))
 
 
 @bp.post("/media/<int:media_id>/releases/grab")
@@ -46,7 +48,8 @@ def grab_release(media_id: int):
     """Grab the release chosen. A rejected one needs the forced box ticked: a person's choice overrides the rules."""
     try:
         wanted.pick(get_session(), web.acting(), media_id, request.form.get("release_id", type=int) or 0,
-                    force=bool(request.form.get("force")))
+                    force=request.form.get("force") is not None,
+                    replace_copy_id=request.form.get("replace_copy_id", type=int))
     except Refusal as refusal:
         return _to(f"/media/{media_id}/releases", refusal.detail, REFUSAL)
     return _to(f"/media/{media_id}", "Handed to the download client. It is on the Activity page.")

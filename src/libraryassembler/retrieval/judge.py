@@ -307,10 +307,11 @@ def blocked(session: Session, indexer_id: int | None, candidate: Candidate) -> B
 
 def judge(candidate: Candidate, *, kind: MediaKind, title: str, authors: Sequence[str], formats: Sequence[str],
           constraints: Constraints | None = None, block: BlocklistEntry | None = None,
-          bundle_of: str | None = None) -> Rejection | None:
+          bundle_of: str | None = None, upgrade_over: str | None = None) -> Rejection | None:
     """``None`` when the release may be grabbed, else why not. The first rule that fails is the reason. ``bundle_of``
     is the wanted series the release was found to be a bundle of: its name is then not held against the media's title,
-    and it may be larger than one book."""
+    and it may be larger than one book. ``upgrade_over`` is the format of the copy that is held: the release has to
+    state a format that ranks higher on the kind's list, or it is no upgrade (``release_not_an_upgrade``)."""
     if block is not None:
         return _reject("release_on_blocklist", blocked_at=block.created_at, blocked_by=block.blocked_by)
     said = stated_kind(candidate)
@@ -331,6 +332,8 @@ def judge(candidate: Candidate, *, kind: MediaKind, title: str, authors: Sequenc
     fmt = stated_format(candidate.title)
     if fmt is not None and fmt not in formats and (fmt in EBOOK_FORMATS) == (kind is MediaKind.BOOK):
         return _reject("release_format_not_listed", value=fmt, kind=kind.noun, expected=list(formats))
+    if upgrade_over is not None and not is_upgrade(fmt, upgrade_over, formats):
+        return _reject("release_not_an_upgrade", value=fmt or "in no format it names", held=upgrade_over)
     if constraints:
         _, conflict = check_constraints(candidate.title, constraints)
         if conflict:
@@ -363,9 +366,17 @@ def format_rank(fmt: str | None, formats: Sequence[str]) -> int:
     return list(formats).index(fmt) if fmt in formats else len(formats) + 1
 
 
+def is_upgrade(fmt: str | None, held: str | None, formats: Sequence[str]) -> bool:
+    """Whether a release in ``fmt`` is better than a held copy in ``held``: only the format counts, and a release that
+    names none is not known to be better."""
+    if fmt is None or fmt not in formats:
+        return False
+    return held is None or held not in formats or format_rank(fmt, formats) < format_rank(held, formats)
+
+
 def evaluate(session: Session, found: Iterable[tuple[Indexer, Sequence[Candidate]]], *, kind: MediaKind, title: str,
              authors: Sequence[str], formats: Sequence[str], constraints: Constraints | None = None,
-             series: Sequence[str] = ()) -> list[Judged]:
+             series: Sequence[str] = (), upgrade_over: str | None = None) -> list[Judged]:
     """Judge every candidate of every indexer and rank them: accepted ones first, best first, then the rejected in the
     order they came (so interactive search lists everything, with the reason for each rejection)."""
     judged: list[Judged] = []
@@ -376,7 +387,7 @@ def evaluate(session: Session, found: Iterable[tuple[Indexer, Sequence[Candidate
             if series and match_name(candidate.title, title, authors).verdict != "confident":
                 bundle = match_series_bundle(candidate.title, series, authors)
             rejection = judge(candidate, kind=kind, title=title, authors=authors, formats=formats,
-                              constraints=constraints, block=block, bundle_of=bundle)
+                              constraints=constraints, block=block, bundle_of=bundle, upgrade_over=upgrade_over)
             fmt = stated_format(candidate.title)
             meets = bool(constraints) and check_constraints(candidate.title, constraints)[0]
             rank = (not meets, not bundle, format_rank(fmt, formats), indexer.priority, -(candidate.seeders or 0))
@@ -478,6 +489,7 @@ def unblock(session: Session, acting: Acting, entry_id: int, *, now: datetime | 
 
 
 __all__ = ["AUDIO_FORMATS", "Constraints", "EBOOK_FORMATS", "Judged", "Name", "Rejection", "SIZE_RANGE", "block",
-           "blocked", "blocklist", "check_constraints", "choose", "evaluate", "format_rank", "judge", "match_name",
+           "blocked", "blocklist", "check_constraints", "choose", "evaluate", "format_rank", "is_upgrade", "judge",
+           "match_name",
            "match_series_bundle",
            "remember", "stated_format", "stated_kind", "unblock", "words"]

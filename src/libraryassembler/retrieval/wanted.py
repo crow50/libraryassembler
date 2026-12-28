@@ -133,11 +133,15 @@ class Row:
 
     judged: judge.Judged
     release: Release
+    #: A held copy of the media is in a lower-ranked format than this release states (only format counts).
+    upgrade: bool = False
 
     @property
     def verdict(self) -> str:
         if self.judged.accepted and self.judged.bundle_of:
             return f"accepted: this is the whole series “{self.judged.bundle_of}” you want"
+        if self.judged.accepted and self.upgrade:
+            return "accepted: an upgrade over the copy that is held"
         return "accepted" if self.judged.accepted else self.judged.rejection.sentence
 
 
@@ -158,18 +162,48 @@ def _note(skipped: str | None, error: str | None) -> str | None:
             "not used for this kind of search": "is not offered to a person's search"}.get(skipped, skipped)
 
 
+def held_format(session: Session, media: Media, copy_id: int | None = None) -> str | None:
+    """The format of the copy a release would be compared with: the one named, else the best-ranked one held."""
+    formats = roots.formats_for(session, MediaKind(media.kind))
+    held = [copy for copy in media.copies if copy_id is None or copy.id == copy_id]
+    if not held:
+        return None
+    return min((copy.format for copy in held), key=lambda fmt: judge.format_rank(fmt, formats))
+
+
+def _replace_target(session: Session, acting: Acting, media: Media, copy_id: int | None):
+    """The copy a replacement is for. Refuses a copy that is not this media's or that this member may not remove, before
+    anything is searched or grabbed."""
+    from ..ingestion import recycle
+    from ..library.models import Copy
+
+    if copy_id is None:
+        return None
+    copy = session.get(Copy, copy_id)
+    if copy is None or copy.media_id != media.id:
+        raise Refusal("copy_not_found", {"copy_id": copy_id})
+    if not recycle.may_remove(session, acting, copy):
+        raise Refusal("recycle_admin_only", {"action": "Replacing this copy"})
+    return copy
+
+
 def interactive(session: Session, acting: Acting, media_id: int, *, now: datetime | None = None,
-                transport: Transport | None = None) -> Interactive:
+                transport: Transport | None = None, replace_copy_id: int | None = None) -> Interactive:
     """Search every indexer a person's search is offered to and judge what comes back. Every candidate is kept (as a
     release) so a pick can name it; the rejected ones are listed after the accepted, each with its reason."""
     media = merge.get_open(session, media_id)
     kind = MediaKind(media.kind)
+    formats = roots.formats_for(session, kind)
+    target = _replace_target(session, acting, media, replace_copy_id)
+    held = held_format(session, media, target.id if target else None)
     answers = indexers.search_all(session, kind, main_title(media.title), (media.author_names or [None])[0],
                                   now=now, interactive=True, **({"transport": transport} if transport else {}))
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
-                            title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind),
-                            series=series_service.whole_series_wanted(session, media))
-    rows = [Row(item, judge.remember(session, item.indexer, item.candidate, now=now)) for item in judged]
+                            title=media.title, authors=media.author_names, formats=formats,
+                            series=series_service.whole_series_wanted(session, media),
+                            upgrade_over=held if target else None)
+    rows = [Row(item, judge.remember(session, item.indexer, item.candidate, now=now),
+                held is not None and judge.is_upgrade(item.format, held, formats)) for item in judged]
     notes = [(item, said) for item, found in answers if (said := _note(found.skipped, found.error))]
     return Interactive(media, rows, notes)
 
@@ -182,7 +216,7 @@ def _candidate(release: Release) -> Candidate:
 
 
 def pick(session: Session, acting: Acting, media_id: int, release_id: int, *, force: bool = False,
-         now: datetime | None = None) -> Grab:
+         now: datetime | None = None, replace_copy_id: int | None = None) -> Grab:
     """Grab a release a person chose. An accepted one is grabbed as it is; a rejected one is refused with its reason
     unless ``force``, which overrides the rules. A media that already has a grab in progress is refused."""
     media = merge.get_open(session, media_id)
@@ -198,12 +232,16 @@ def pick(session: Session, acting: Acting, media_id: int, release_id: int, *, fo
     bundle = None
     if series and judge.match_name(candidate.title, media.title, media.author_names).verdict != "confident":
         bundle = judge.match_series_bundle(candidate.title, series, media.author_names)
+    target = _replace_target(session, acting, media, replace_copy_id)
+    held = held_format(session, media, target.id) if target else None
     rejection = judge.judge(candidate, kind=kind, title=media.title, authors=media.author_names,
-                            formats=roots.formats_for(session, kind), block=block, bundle_of=bundle)
+                            formats=roots.formats_for(session, kind), block=block, bundle_of=bundle,
+                            upgrade_over=held)
     if rejection is not None and not force:
         raise Refusal(rejection.code, rejection.details)
-    intent = Intent.ADD.value if media.copies else Intent.FILL.value
+    intent = Intent.REPLACE.value if target else Intent.ADD.value if media.copies else Intent.FILL.value
     return grabs.grab(session, acting, media, release, forced=rejection is not None, intent=intent, now=now,
+                      target_copy_id=target.id if target else None,
                       bundle_of=bundle if rejection is None else None)
 
 

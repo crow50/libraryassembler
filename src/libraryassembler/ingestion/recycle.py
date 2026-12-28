@@ -229,18 +229,21 @@ def source_grab(session: Session, copy: Copy):
 
 
 def remove_copy(session: Session, acting: Acting, copy_id: int, *, get_it_again: bool = False,
-                block_release: bool = False, sleep: Callable[[float], None] = time.sleep) -> RecycledCopy:
+                block_release: bool = False, as_library: bool = False,
+                sleep: Callable[[float], None] = time.sleep) -> RecycledCopy:
     """Take a held copy out of the library into the recycle area.
 
     Everything is checked before anything is moved, so a refusal changes nothing. ``get_it_again`` also puts the
     media on the wanted list (spec 4.10: removing never re-wants by itself, and the dialog's answer defaults to no).
     ``block_release`` also blocklists the release the copy came from (#263), when it came from a download.
+    ``as_library`` is for the library's own replacement of a copy it was asked to replace (#264): the person who asked
+    was checked when they asked.
     """
     copy = session.get(Copy, copy_id)
     if copy is None:
         raise Refusal("copy_not_found", {"copy_id": copy_id})
     brought_by = _brought_by(session, copy)
-    if not _may(acting, brought_by):
+    if not as_library and not _may(acting, brought_by):
         raise Refusal("recycle_admin_only", {"action": "Removing this copy"})
     if copy.state != "organized" or not copy.folder:
         raise Refusal("recycle_copy_not_organized", {"copy_id": copy.id, "state": copy.state})

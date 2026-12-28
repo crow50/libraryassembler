@@ -2,7 +2,8 @@
 {% block title %}Releases for {{ media.title }} · {{ app_name }}{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{{ request.script_root }}/media/{{ media.id }}">{{ media.title }}</a></p>
-<h1>Choose a release for “{{ media.title }}”</h1>
+<h1>{% if replace_copy %}Find a better copy of{% else %}Choose a release for{% endif %} “{{ media.title }}”</h1>
+{% if replace_copy %}<p class="note" role="note">Only a release in a format higher on the list than the copy you hold is accepted. When the new copy is filed, the old one goes to the recycle area, where you can restore it.</p>{% endif %}
 <p>Every release the indexers offered, the ones the library would take first. A release the library turned down says why;
 you may still choose it yourself, which overrides the rules. What you choose is checked again when it has downloaded.</p>
 {% for indexer, note in found.notes %}<p class="flash flash-refusal" role="note"><strong>{{ indexer.name }}</strong> {{ note }}.</p>{% endfor %}
@@ -22,6 +23,7 @@ you may still choose it yourself, which overrides the rules. What you choose is 
       <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/releases/grab">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="release_id" value="{{ release.id }}">
+        {% if replace_copy %}<input type="hidden" name="replace_copy_id" value="{{ replace_copy }}">{% endif %}
         {% if not row.judged.accepted %}<label><input type="checkbox" name="force" required> Choose it anyway</label>{% endif %}
         <button type="submit">Grab</button>
       </form>
