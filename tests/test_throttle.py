@@ -403,3 +403,34 @@ def test_the_proxy_list_is_empty_by_default_and_the_server_does_not_rewrite_addr
     from libraryassembler import server
 
     assert "proxy_headers=False" in inspect.getsource(server.serve)
+
+
+# --- failures that arrive together ------------------------------------------------------------------------------------
+
+
+def test_failures_that_start_from_the_same_count_are_all_counted(ready_app):
+    """Two wrong guesses handled at the same moment each read the count before either wrote it. Both must count (#258):
+    the count goes up in the database, not from the number one request happened to read."""
+    from libraryassembler.database import get_session_factory
+
+    factory = get_session_factory(ready_app)
+    first, second = factory(), factory()
+    try:
+        with ready_app.app_context():
+            throttle.fail(first, [ACCOUNT], at(0))
+            first.commit()
+            seen = throttle._row(second, ACCOUNT)  # the second request has read the row, at one failure
+            assert seen.failures == 1
+            throttle.fail(first, [ACCOUNT], at(1))
+            first.commit()
+            throttle.fail(second, [ACCOUNT], at(1))
+            second.commit()
+            check = factory()
+            try:
+                counts = [row.failures for row in check.scalars(select(FailedAttempts))]
+            finally:
+                check.close()
+        assert counts == [3]
+    finally:
+        first.close()
+        second.close()

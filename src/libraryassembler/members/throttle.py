@@ -19,7 +19,7 @@ import math
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import String, UniqueConstraint, delete, select
+from sqlalchemy import String, UniqueConstraint, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -71,8 +71,9 @@ def _subject(subject: Subject) -> Subject:
 
 def _row(session: Session, subject: Subject) -> FailedAttempts | None:
     scope, key = _subject(subject)
-    return session.scalars(select(FailedAttempts).where(FailedAttempts.scope == scope,
-                                                        FailedAttempts.key == key)).first()
+    # Always the database's row, never a copy this session read earlier (a stale one would be counted from).
+    return session.scalars(select(FailedAttempts).where(FailedAttempts.scope == scope, FailedAttempts.key == key)
+                           .execution_options(populate_existing=True)).first()
 
 
 def _open_at(row: FailedAttempts) -> datetime:
@@ -98,16 +99,27 @@ def guard(session: Session, subjects: Iterable[Subject], now: datetime | None = 
 
 
 def fail(session: Session, subjects: Iterable[Subject], now: datetime | None = None) -> None:
-    """Count a failed attempt against every subject. A count forgotten by now starts again from one."""
+    """Count a failed attempt against every subject. A count forgotten by now starts again from one.
+
+    The count goes up **in the database** (``failures = failures + 1``), not from the number this request happened to
+    read: two wrong guesses handled at the same moment would otherwise both write the same total and one would be lost
+    (#258).
+    """
     now = now or _now()
     for subject in subjects:
         row = _row(session, subject)
-        if row is not None and now - _open_at(row) > FORGET_AFTER:
-            row.failures, row.last_failure_at = 0, now
         if row is None:
             row = _insert(session, subject, now)
-        row.failures += 1
-        row.last_failure_at = now
+        forgotten = now - _open_at(row) > FORGET_AFTER
+        if forgotten:
+            # Only a count nobody has added to since it was read is reset; the guard keeps a concurrent failure.
+            session.execute(update(FailedAttempts).where(FailedAttempts.id == row.id,
+                                                         FailedAttempts.last_failure_at == row.last_failure_at)
+                            .values(failures=0, last_failure_at=now).execution_options(synchronize_session=False))
+        session.execute(update(FailedAttempts).where(FailedAttempts.id == row.id)
+                        .values(failures=FailedAttempts.failures + 1, last_failure_at=now)
+                        .execution_options(synchronize_session=False))
+        session.expire(row)
     session.execute(delete(FailedAttempts).where(FailedAttempts.last_failure_at < now - KEEP_ROWS))
     session.flush()
 
