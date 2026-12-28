@@ -37,7 +37,10 @@ from .models import AUTHOR_SEPARATOR, Media
 from .names import key_of
 
 #: The fields a member can edit. Identifiers are not here: they only accumulate (``media.add_identifier``).
-EDITABLE = ("title", "authors", "description", "wanted")
+#: Facts that have no column of their own: their value is the newest value on the spine, whether a member typed it or
+#: truth discovery chose it (#266). A member's value is never replaced by a provider's.
+HELD = ("narrators", "publisher", "year", "language", "cover")
+EDITABLE = ("title", "authors", "description", "wanted", *HELD)
 #: The fields a provider can supply. Whether a media is wanted is the household's alone.
 FROM_PROVIDERS = ("title", "authors", "description")
 
@@ -63,15 +66,53 @@ def clean(field: str, value: Any) -> Any:
         if not isinstance(value, bool):
             raise _invalid(field, "must be yes or no")
         return value
+    if field == "narrators":
+        if value is not None and not isinstance(value, (str, list, tuple)):
+            raise _invalid(field, "must be a list of names")
+        return media_service.clean_authors(value)
+    if field in ("publisher", "language"):
+        if value is not None and not isinstance(value, str):
+            raise _invalid(field, "must be text")
+        text = " ".join(unicodedata.normalize("NFC", value or "").split())
+        if len(text) > (200 if field == "publisher" else 40):
+            raise _invalid(field, "is too long")
+        return text or None
+    if field == "cover":
+        if value is None or value == "":
+            return None
+        if not isinstance(value, str) or not re.fullmatch(r"embedded|provider|upload:[0-9a-f]{12}", value):
+            raise _invalid(field, "must be embedded, provider or an upload")
+        return value
+    if field == "year":
+        if value in (None, ""):
+            return None
+        try:
+            year = int(str(value).strip())
+        except ValueError:
+            raise _invalid(field, "must be a year, such as 1984") from None
+        if not 1000 <= year <= 2200:
+            raise _invalid(field, "must be a year between 1000 and 2200")
+        return year
     raise _invalid(field, "is not a field that can be edited")
 
 
 def current(media: Media, field: str) -> Any:
-    """The value a field has now, in the form ``clean`` returns."""
+    """The value a column field has now, in the form ``clean`` returns. A held field has none: ``value_of``."""
     return media.author_names if field == "authors" else getattr(media, field)
 
 
+def value_of(session: Session, media: Media, field: str) -> Any:
+    """The value a field has now, whichever kind of field it is (a held one is read from the spine)."""
+    if field not in HELD:
+        return current(media, field)
+    latest = history.latest_value(session, media.id, field)
+    value = (latest.attributes or {}).get("value") if latest is not None else None
+    return value if value not in ("", None) else ([] if field == "narrators" else None)
+
+
 def _set(media: Media, field: str, value: Any) -> None:
+    if field in HELD:
+        return  # no column: the value is the one recorded on the spine
     setattr(media, field, AUTHOR_SEPARATOR.join(value) if field == "authors" else value)
     if field == "title":
         media.title_key = key_of(value)
@@ -90,7 +131,7 @@ def edit(session: Session, acting: Acting, media_id: int, changes: Mapping[str, 
     media = merge.get_open(session, media_id)
     cleaned = {field: clean(field, value) for field, value in changes.items()}
     for field, value in cleaned.items():
-        if value == current(media, field):
+        if value == value_of(session, media, field):
             continue
         previous = history.latest_value(session, media.id, field)
         _set(media, field, value)
@@ -116,14 +157,15 @@ def revert(session: Session, acting: Acting, media_id: int, field: str) -> Media
         raise _invalid(field, "is not a field that can be edited")
     latest = history.latest_value(session, media.id, field)
     before = _derived_from(session, latest) if latest is not None else None
-    if latest is None or before is None:
+    if latest is None or (before is None and field not in HELD):
         raise Refusal("media_nothing_to_revert", {"field": field})
     undo, _ = recording.record(session, ActivityKind.UNDO, acting.actor, through=acting.through,
                                outcome=ActivityOutcome.SUCCEEDED, used=[latest])
     latest.invalidated_by_id = undo.id
     if latest.generated_by is not None:
         latest.generated_by.invalidated_by_id = undo.id
-    _set(media, field, clean(field, before.attributes["value"]))
+    if before is not None:
+        _set(media, field, clean(field, before.attributes["value"]))
     session.flush()
     return media
 
@@ -137,7 +179,7 @@ def member_set(session: Session, media: Media, field: str) -> bool:
     origin = history.field_origin(session, media.id, field)
     if origin is None or origin.current.origin != "person":
         return False
-    if current(media, field) not in (None, [], ""):
+    if value_of(session, media, field) not in (None, [], ""):
         return True
     activity = session.get(Activity, origin.current.activity_id)
     return activity is not None and activity.kind == ActivityKind.METADATA_EDIT.value

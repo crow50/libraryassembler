@@ -39,12 +39,30 @@
 </div>
 {% endif %}
 
+<details class="cover-choice"><summary>Choose the cover</summary>
+  <p>The cover in the book's own file comes first when nobody has chosen one; then Open Library's. Your choice stands,
+  is kept in History and can be taken back.</p>
+  <div class="actions">
+    {% for source, label in (("embedded", "Use the cover in the file"), ("provider", "Use Open Library's cover")) %}
+    {% if cover_choices[source] %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/cover/choose"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="source" value="{{ source }}"><button type="submit" class="secondary outline">{{ label }}</button></form>
+    {% endif %}{% endfor %}
+  </div>
+  <form class="stack-form" method="post" enctype="multipart/form-data" action="{{ request.script_root }}/media/{{ media.id }}/cover/upload">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="cover-picture">A picture of your own</label>
+    <input id="cover-picture" name="picture" type="file" accept="image/jpeg,image/png,image/webp" required>
+    <small>JPEG, PNG or WebP, 5 MB at most.</small>
+    <div class="actions"><button type="submit">Use this picture</button></div>
+  </form>
+</details>
+
 <h2>Where each field came from</h2>
 <dl class="fields">
-  {% for field in view.fields %}
+  {% for field in view.fields + view.details %}
   <dt>{{ field.label }}</dt>
   <dd>
-    {% if field.name == "authors" %}{{ field.value|join(", ") or "(none)" }}
+    {% if field.name in ("authors", "narrators") %}{{ field.value|join(", ") or "(none)" }}
     {% elif field.name == "wanted" %}{{ "Yes, the household wants it" if field.value else "No, it is not on the wanted list" }}
     {% else %}{{ field.value or "(none)" }}{% endif %}
     {% if field.origin %}<br><small>{{ field.origin }}</small>{% endif %}
@@ -118,18 +136,22 @@
 
 <form class="stack-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/refresh">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <div class="actions">{% if media.unverified %}<button type="submit" class="secondary outline">Check against Open Library</button>{% else %}<button type="submit" name="refresh" value="1" class="secondary outline">Check again at Open Library</button>{% endif %}</div>
-  <small>Uses the ISBN. It fills in what you have not set yourself and never changes what you have.</small>
+  <div class="actions">{% if media.unverified %}<button type="submit" class="secondary outline">Refresh details</button>{% else %}<button type="submit" name="refresh" value="1" class="secondary outline">Refresh details again</button>{% endif %}</div>
+  <small>Asks every metadata service that is switched on, by the ISBN and the ASIN. It fills in what you have not set yourself and never changes what you have.</small>
 </form>
 
 <h2>Series</h2>
 {% if view.series %}
 <ul>
   {% for entry in view.series %}
-  <li><a href="{{ request.script_root }}/series/{{ entry.series_id }}">{{ entry.series.name }}</a>{% if entry.position is not none %} #{{ "%g"|format(entry.position) }}{% if entry.position_end is not none %}-{{ "%g"|format(entry.position_end) }}{% endif %}{% endif %}{% if entry.is_primary %} <small>(primary)</small>{% endif %}</li>
+  <li><a href="{{ request.script_root }}/series/{{ entry.series_id }}">{{ entry.series.name }}</a>{% if entry.position is not none %} #{{ "%g"|format(entry.position) }}{% if entry.position_end is not none %}-{{ "%g"|format(entry.position_end) }}{% endif %}{% endif %}{% if entry.is_primary %} <small>(primary)</small>{% endif %}
+    <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/series/{{ entry.series_id }}/remove"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary outline">Take out of this series</button></form></li>
   {% endfor %}
 </ul>
 {% else %}<p>Not in a series.</p>{% endif %}
+{% if view.history|selectattr("kind", "equalto", "Put in a series")|list %}
+<form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/series/revert"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary outline">Take the series back to the one before</button></form>
+{% endif %}
 <form class="stack-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/series">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label for="series-name">Put it in a series</label>

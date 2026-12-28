@@ -12,8 +12,9 @@ from ..library import merge as merge_service
 from ..library.models import Media
 from ..members.service import Acting
 from ..truth import chosen as chosen_values
-from .schemas import (AlternativeOut, AuthorOut, ChosenOut, CopyOut, DeletedOut, DeleteOut, DeleteQuery, IdentifierOut,
-                      MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch, MediaSeriesOut)
+from .schemas import (AlternativeOut, AuthorOut, ChosenOut, CopyOut, CoverChoicesOut, DeletedOut, DeleteOut,
+                      DeleteQuery, IdentifierOut, MediaIn, MediaListQuery, MediaOut, MediaPage, MediaPatch,
+                      MediaSeriesOut)
 
 
 def render(media: Media, session: Session | None = None) -> MediaOut:
@@ -28,6 +29,10 @@ def render(media: Media, session: Session | None = None) -> MediaOut:
                                position_end=entry.position_end, primary=entry.is_primary)
                 for entry in media.series_memberships])
     if session is not None:
+        out.narrators = fields.value_of(session, media, "narrators")
+        out.publisher = fields.value_of(session, media, "publisher")
+        out.year = fields.value_of(session, media, "year")
+        out.language = fields.value_of(session, media, "language")
         out.same_work = [other.id for other in getting.siblings(session, media)]
         out.chosen = [ChosenOut(field=item.field, value=item.value, sources=list(item.sources),
                                 supported_by=list(item.supported_by), disputed=item.disputed,
@@ -99,4 +104,21 @@ def cover(session: Session, media_id: int):
     if path is None:
         return make_response("", 404)
     # The bytes, not send_file: the API layer reads a response body to check it, which a streamed file does not allow.
-    return Response(path.read_bytes(), mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+    kinds = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+    return Response(path.read_bytes(), mimetype=kinds.get(path.suffix, "image/jpeg"),
+                    headers={"Cache-Control": "private, max-age=604800"})
+
+
+def cover_choices(session: Session, media_id: int) -> CoverChoicesOut:
+    media = service.get(session, media_id)
+    return CoverChoicesOut(chosen=covers.chosen(session, media_id), **covers.candidates(session, media))
+
+
+def choose_cover(session: Session, acting: Acting, media_id: int, source: str) -> CoverChoicesOut:
+    covers.choose(session, acting, media_id, source)
+    return cover_choices(session, media_id)
+
+
+def upload_cover(session: Session, acting: Acting, media_id: int, data: bytes) -> CoverChoicesOut:
+    covers.upload(session, acting, media_id, data)
+    return cover_choices(session, media_id)

@@ -66,6 +66,12 @@ Any read-write key may do what a member does in the pages; settings and connecti
 ## Marking a download failed (28 Dec, #263)
 
 - **`POST /api/v1/grabs/{id}/fail`** `{note}` (a read-write key): the download is bad. The job is removed from the client with its data (unless the files were already filed), the release is blocklisted with the manual reason and the note, the failure counts toward the retry cap and the media is searched again at once, skipping that release. A grab that is already failed or cancelled is refused (`grab_not_markable`, 409). **`DELETE /api/v1/copies/{id}?block_release=true`** also blocklists the release the copy came from (default no).
+## Editing every detail, covers and refresh (28 Dec, #266)
+
+- **`PATCH /api/v1/media/{id}`** also takes `narrators` (a list of names), `publisher`, `year` and `language`. Each is a revision that always wins, is never overwritten by a provider and can be taken back with **`POST /api/v1/media/{id}/fields/{field}/revert`**. `GET /api/v1/media/{id}` answers them.
+- **`DELETE /api/v1/media/{id}/series/{series_id}`** takes a media out of one series (the series stays) and **`POST /api/v1/media/{id}/series/revert`** takes its places in series back to what they were before the last change. A place is changed by `POST /api/v1/media/{id}/series` for a series it is already in. Refused: `series_not_linked`, `media_nothing_to_revert` (409).
+- **Covers.** `GET /api/v1/media/{id}/cover/choices` says which covers can be chosen (`embedded`, `provider`, `upload`) and which one a member chose. `POST /api/v1/media/{id}/cover` `{source: embedded|provider}` chooses (`cover_not_available`, 409) and `PUT /api/v1/media/{id}/cover` with the picture as the body uploads one (a JPEG, PNG or WebP picture of 5 MB at most, checked by its first bytes: `cover_invalid`, 400). A choice is a revision of the field `cover` and can be taken back with its revert. With no choice the cover in the file is served first, then Open Library's; the picture is served with its own type.
+- **`POST /api/v1/media/{id}/refresh`** asks every switched-on provider that can answer for an identifier the media has (Open Library by its ISBN, Audnexus by its ASIN) and truth discovery picks; what a member set is kept.
 
 ## Merging two media (built in slice 7)
 

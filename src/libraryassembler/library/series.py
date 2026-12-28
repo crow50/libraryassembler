@@ -26,6 +26,7 @@ from ..api.paging import paginate
 from ..api.schemas import PageParams
 from ..members.service import Acting
 from ..provenance import history, recording
+from ..provenance.models import Derivation, Entity
 from ..provenance.recording import NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
 from ..refusal import Refusal
@@ -246,5 +247,73 @@ def link(session: Session, acting: Acting, media_id: int, name: str, *, hardcove
     return Linked(series, entry, matched)
 
 
+def _record_change(session: Session, acting: Acting, media: Media, before: list[dict]) -> None:
+    """Say on the spine that a member changed the media's places in series, as a value derived from the one before."""
+    session.flush()
+    session.refresh(media)
+    after = _memberships_value(media)
+    if after == before:
+        return
+    previous = history.latest_value(session, media.id, "series")
+    recording.record(
+        session, ActivityKind.SERIES_LINKED, acting.actor, through=acting.through, outcome=ActivityOutcome.SUCCEEDED,
+        used=[previous] if previous else [],
+        generated=[NewEntity(EntityKind.FIELD_VALUE, subject_id=f"media:{media.id}",
+                             attributes={"field": "series", "value": after},
+                             derived_from=[previous] if previous else [])])
+
+
+def _one_primary(media: Media) -> None:
+    if media.series_memberships and not any(item.is_primary for item in media.series_memberships):
+        media.series_memberships[0].is_primary = True
+
+
+def unlink(session: Session, acting: Acting, media_id: int, series_id: int) -> Media:
+    """Take a media out of a series (the series stays). Another place becomes primary if this one was. Refused
+    (``series_not_linked``) when it is not in it."""
+    media = merge.get_open(session, media_id)
+    entry = next((item for item in media.series_memberships if item.series_id == series_id), None)
+    if entry is None:
+        raise Refusal("series_not_linked", {"media_id": media.id, "title": media.title})
+    before = _memberships_value(media)
+    media.series_memberships.remove(entry)
+    session.delete(entry)
+    session.flush()
+    _one_primary(media)
+    _record_change(session, acting, media, before)
+    return media
+
+
+def revert(session: Session, acting: Acting, media_id: int) -> Media:
+    """Take the media's places in series back to what they were before the last change a person or the library made.
+
+    Refused (``media_nothing_to_revert``) when there is nothing before it, or what was before was a chosen value that
+    names no series the library still has. The change is recorded like any other, so it can be taken back too."""
+    media = merge.get_open(session, media_id)
+    latest = history.latest_value(session, media.id, "series")
+    earlier = None
+    if latest is not None:
+        earlier = session.scalar(select(Entity).join(Derivation, Derivation.used_entity_id == Entity.id)
+                                 .where(Derivation.generated_entity_id == latest.id)
+                                 .order_by(Entity.created_at.desc(), Entity.id.desc()))
+    wanted = (earlier.attributes or {}).get("value") if earlier is not None else None
+    if not isinstance(wanted, list) or any(session.get(Series, item.get("series_id")) is None for item in wanted):
+        raise Refusal("media_nothing_to_revert", {"field": "series"})
+    before = _memberships_value(media)
+    for entry in list(media.series_memberships):
+        media.series_memberships.remove(entry)
+        session.delete(entry)
+    session.flush()
+    now = _now()
+    for item in wanted:
+        media.series_memberships.append(SeriesMembership(
+            media_id=media.id, series_id=item["series_id"], position=item.get("position"),
+            position_end=item.get("position_end"), is_primary=bool(item.get("primary")), created_at=now))
+    session.flush()
+    _one_primary(media)
+    _record_change(session, acting, media, before)
+    return media
+
+
 __all__ = ["Linked", "Match", "SeriesPage", "clean_name", "ensure", "entries", "get", "key_of", "link", "list_series",
-           "parse_place", "whole_series_wanted"]
+           "parse_place", "revert", "unlink", "whole_series_wanted"]

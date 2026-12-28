@@ -570,14 +570,14 @@ def test_the_media_page_checks_a_media_and_says_what_it_filled_in_and_what_it_ke
     added = client.post("/add/manual", data={"csrf_token": token, "kind": "book", "title": "Way of Kings",
                                              "isbn": ISBN})
     path = added.headers["Location"].split("#")[0]
-    assert "Check against Open Library" in page(client.get(path))
+    assert "Refresh details" in page(client.get(path))
 
     done = client.post(path + "/refresh", data={"csrf_token": csrf_token(client, path)})
     message = page(client.get(done.headers["Location"]))
 
     assert "Fake Library knows this book. Filled in: authors, description. Left as you set them: title." in message
     assert "Brandon Sanderson" in message and "Roshar, a world of stone and storms." in message
-    assert "not yet checked" not in message and "Check again at Open Library" in message
+    assert "not yet checked" not in message and "Refresh details again" in message
 
 
 def test_the_media_page_says_when_a_media_has_no_isbn_and_when_the_service_is_down(browser, csrf_token):

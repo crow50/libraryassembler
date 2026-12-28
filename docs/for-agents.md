@@ -177,6 +177,9 @@ The full document is served, without a key, at `/api/v1/openapi.json`. Its opera
 | PATCH | `/api/v1/media/{media_id}` | Change a media's title, authors, description or wanted flag (a read-write key). |
 | DELETE | `/api/v1/media/{media_id}` | Delete a book or audiobook for good (an admin's read-write key): it leaves the library and the Wanted list, with its identifiers, series places, copies, recycled copies and grabs; History keeps that it happened. |
 | GET | `/api/v1/media/{media_id}/cover` | The cover picture (a JPEG) of a media. |
+| POST | `/api/v1/media/{media_id}/cover` | Choose the cover from the file itself or from Open Library (a read-write key). |
+| PUT | `/api/v1/media/{media_id}/cover` | Use a picture of your own as the cover (a read-write key): send the picture as the request body. |
+| GET | `/api/v1/media/{media_id}/cover/choices` | Which covers can be chosen for a media, and which one a member chose. |
 | POST | `/api/v1/media/{media_id}/fields/{field}/revert` | Take one field back to the value before its current one (a read-write key). |
 | POST | `/api/v1/media/{media_id}/grabs` | Grab a release from a search (a read-write key). |
 | POST | `/api/v1/media/{media_id}/merge` | Merge this media into another of the same kind (an admin's read-write key). |
@@ -184,6 +187,8 @@ The full document is served, without a key, at `/api/v1/openapi.json`. Its opera
 | POST | `/api/v1/media/{media_id}/refresh` | Check a media against what a service says about its ISBN (a read-write key). |
 | POST | `/api/v1/media/{media_id}/search` | Interactive search (a read-write key): ask every indexer that is offered to a person's search and judge every candidate. |
 | POST | `/api/v1/media/{media_id}/series` | Put a media in a series (a read-write key). |
+| POST | `/api/v1/media/{media_id}/series/revert` | Take a media's places in series back to what they were before the last change (a read-write key). |
+| DELETE | `/api/v1/media/{media_id}/series/{series_id}` | Take a media out of one series (a read-write key). |
 | POST | `/api/v1/media/{media_id}/unwant` | Stop wanting a media (a read-write key). |
 | POST | `/api/v1/media/{media_id}/want` | Mark a media wanted (a read-write key). |
 | GET | `/api/v1/recycle` | The recycle area: every removed copy, newest first, with its files and what became of it. |

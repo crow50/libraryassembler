@@ -70,6 +70,9 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `media_nothing_to_revert` | media | `field` (text) | The {field} has only ever had one value, so there is nothing to go back to. |
 | `series_name_invalid` | media | `problem` (text) | A series' name {problem}. |
 | `series_not_found` | media | `series_id` (number) | There is no series {series_id} in the library. |
+| `cover_invalid` | upload | `problem` (text) | The picture {problem}. |
+| `cover_not_available` | media | `source` (text), `title` (text) | “{title}” has no {source} cover to choose. |
+| `series_not_linked` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) is not in that series. |
 | `series_position_invalid` | media | `problem` (text) | A place in a series {problem}. |
 | `series_ids_disagree` | media | `first` (text), `second` (text) | The series ids given point at two different series, “{first}” and “{second}”. Give one, or merge the series first. |
 | `lookup_empty` | media | none | Give an ISBN, a title or an author to look up. |

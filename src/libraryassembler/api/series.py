@@ -7,7 +7,7 @@ from ..api.schemas import PageParams
 from ..library import series as service
 from ..library.models import Series
 from ..members.service import Acting
-from .schemas import SeriesEntryOut, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage
+from .schemas import MediaOut, SeriesEntryOut, SeriesLinkIn, SeriesLinkOut, SeriesOut, SeriesPage
 
 
 def render(series: Series) -> SeriesOut:
@@ -34,4 +34,16 @@ def link(session: Session, acting: Acting, media_id: int, body: SeriesLinkIn) ->
     return SeriesLinkOut(series=render(linked.series), matched_by=linked.matched_by.value)
 
 
-__all__ = ["link", "listing", "one", "render"]
+def unlink(session: Session, acting: Acting, media_id: int, series_id: int) -> MediaOut:
+    from . import media as media_api
+
+    return media_api.render(service.unlink(session, acting, media_id, series_id), session)
+
+
+def revert(session: Session, acting: Acting, media_id: int) -> MediaOut:
+    from . import media as media_api
+
+    return media_api.render(service.revert(session, acting, media_id), session)
+
+
+__all__ = ["link", "listing", "one", "render", "revert", "unlink"]

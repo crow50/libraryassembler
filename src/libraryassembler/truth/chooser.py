@@ -182,6 +182,8 @@ def _choose_field(session: Session, media: Media, field: str, claims: Sequence[F
         rivals = _by_trust(by_fact[runner], values)
         chosen["runner_up"] = {"value": _shown(field, rivals[0].value), "sources": _names(rivals),
                                "confidence": round(confidence[runner], 4)}
+    if field in fields.HELD and fields.member_set(session, media, field):
+        return Choice(field, KEPT, current)  # a member typed it: never replaced by a provider (#266)
     if field in COLUMNS and fields.member_set(session, media, field):
         # The member's spelling stands, even where the claims name the same fact ("Way of Kings", "The Way of Kings").
         return Choice(field, UNCHANGED if fields.clean(field, value) == current else KEPT, current)
