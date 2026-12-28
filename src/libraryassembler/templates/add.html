@@ -29,22 +29,26 @@
     <p class="series-meta">{% if group.authors %}{{ group.authors|join(", ") }} · {% endif %}{{ group.hits|length }} book{{ "" if group.hits|length == 1 else "s" }}{% if not group.whole %} (as far as it could be listed){% endif %}
       {% set held_book, wanted_book = group.count("book") %}{% set held_audio, wanted_audio = group.count("audiobook") %}
       <br>In the library: ebooks {{ held_book }} held, {{ wanted_book }} wanted · audiobooks {{ held_audio }} held, {{ wanted_audio }} wanted</p>
-    <form class="get-all" method="get" action="{{ request.script_root }}/add/series/{{ group.key }}">
+    <div class="series-actions">
+    <form class="get-all get-card" method="get" action="{{ request.script_root }}/add/series/{{ group.key }}">
       <input type="hidden" name="back" value="/add?{{ {'q': q}|urlencode }}">
-      <span class="get-label">Get all {{ group.hits|length }} as</span>
+      <strong class="get-title">Get all {{ group.hits|length }} as</strong>
+      <span class="get-help">You see the list and confirm before anything is wanted.</span>
       <button type="submit" name="formats" value="book">Ebooks</button>
       <button type="submit" name="formats" value="audiobook">Audiobooks</button>
       <button type="submit" name="formats" value="book,audiobook">Both</button>
     </form>
-    <form class="get-all" method="post" action="{{ request.script_root }}/follows/series">
+    <form class="get-all get-card" method="post" action="{{ request.script_root }}/follows/series">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="series_key" value="{{ group.key }}">
       <input type="hidden" name="back" value="/add?{{ {'q': q}|urlencode }}">
-      <span class="get-label">Follow “{{ group.name }}”: new books are wanted by themselves, as</span>
-      <button type="submit" name="formats" value="book">Ebooks</button>
-      <button type="submit" name="formats" value="audiobook">Audiobooks</button>
-      <button type="submit" name="formats" value="book,audiobook">Both</button>
+      <strong class="get-title">Follow “{{ group.name }}” as</strong>
+      <span class="get-help">A book added to it later is wanted by itself. Nothing is wanted now.</span>
+      <button type="submit" name="formats" value="book" class="secondary">Ebooks</button>
+      <button type="submit" name="formats" value="audiobook" class="secondary">Audiobooks</button>
+      <button type="submit" name="formats" value="book,audiobook" class="secondary">Both</button>
     </form>
+    </div>
     <ol class="works">
       {% for hit in group.hits %}{{ work_row(hit, q, group.found, numbered=True) }}{% endfor %}
     </ol>

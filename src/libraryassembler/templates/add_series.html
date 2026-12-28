@@ -10,7 +10,7 @@
   {% if part.to_get %}
   <p>{{ part.to_get|length }} will be wanted, in reading order:</p>
   <ul class="plain-list">
-    {% for hit in part.to_get %}<li>{% if hit.position is not none %}<span class="place">{{ "%g"|format(hit.position) }}</span> {% endif %}{{ hit.title }}</li>{% endfor %}
+    {% for hit in part.to_get %}<li><span class="place">{% if hit.position is not none %}{{ "%g"|format(hit.position) }}{% endif %}</span><span class="what">{{ hit.title }}</span></li>{% endfor %}
   </ul>
   {% else %}
   <p>Nothing to add: every one is already held or wanted.</p>
@@ -22,12 +22,20 @@
 {% endfor %}
 {% if plan.nothing %}
 <p class="note" role="note">There is nothing left to get of this series in {{ plan.parts|map(attribute="noun")|join(" and ") }}.</p>
-<p><a href="{{ request.script_root }}{{ back }}">Go back</a></p>
+<form method="post" action="{{ request.script_root }}/add/series/{{ series_key }}/follow" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="formats" value="{{ formats }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <p class="note">You can still follow it, so a book added to the series later is wanted by itself.</p>
+  <button type="submit" class="secondary">Follow “{{ plan.group.name }}”</button>
+  <a href="{{ request.script_root }}{{ back }}">Go back</a>
+</form>
 {% else %}
 <form method="post" action="{{ request.script_root }}/add/series/{{ series_key }}/get" class="inline-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="formats" value="{{ formats }}">
   <input type="hidden" name="back" value="{{ back }}">
+  <label class="check"><input type="checkbox" name="follow" value="1"> Also follow “{{ plan.group.name }}”, so a book added to the series later is wanted by itself (in {{ plan.parts|map(attribute="noun")|join(" and ") }})</label>
   <button type="submit">Want these {{ plan.parts|map(attribute="to_get")|map("length")|sum }} books</button>
   <a href="{{ request.script_root }}{{ back }}">Cancel</a>
 </form>

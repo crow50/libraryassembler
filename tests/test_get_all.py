@@ -141,7 +141,7 @@ def test_the_results_offer_get_all_and_the_confirmation_lists_what_will_be_wante
     results = text(sam.get("/add?q=lantern"))
     page = text(sam.get(f"/add/series/{KEY}?formats=book,audiobook&back=/add%3Fq%3Dlantern"))
 
-    assert "Get all 3 as" in results and f"/add/series/{KEY}" in results
+    assert "Get all 3" in results and f"/add/series/{KEY}" in results
     assert "Get all of The Lantern Wars" in page and "As ebooks" in page and "As audiobooks" in page
     assert "3 will be wanted, in reading order" in page and "Want these 6 books" in page
     raw = sam.get(f"/add/series/{KEY}?formats=book").get_data(as_text=True)
@@ -179,7 +179,7 @@ def test_the_series_page_says_what_is_wanted_and_offers_the_rest(web, csrf_token
 
     page = text(sam.get(f"/series/{series_id}"))
 
-    assert "The whole series is wanted as ebooks." in page and "Get the rest as" in page
+    assert "The whole series is wanted as ebooks." in page and "Get the rest" in page
     assert f"/add/series/{KEY}" in page and "Lantern Hill" in page
 
 
@@ -203,3 +203,73 @@ def test_the_api_gets_a_whole_series_with_a_read_write_key_only(web):
     refused = app.test_client().post("/api/v1/series/OL1L/get", json={"formats": ["book"]},
                                      headers={"Authorization": f"Bearer {writer}"})
     assert refused.status_code == 404 and refused.get_json()["reason"] == "series_not_listed"
+
+
+# --- want and follow together --------------------------------------------------------------------------------
+
+
+def test_get_all_can_follow_the_series_in_the_same_step_and_the_want_is_kept_either_way(desk):
+    from libraryassembler.follows import service as follows
+    from libraryassembler.follows.models import Follow
+
+    session, world = desk
+
+    done = follows.get_and_follow(session, SAM, KEY, ["book"], follow=True)
+    session.flush()
+
+    assert [len(part.to_get) for part, _ in done.parts] == [3] and done.follow_note is None
+    assert done.followed is not None and done.followed.name == "The Lantern Wars" and done.followed.formats == ["book"]
+    assert done.followed.mode == "automatic" and session.scalars(select(SeriesWant)).one().kind == "book"
+    assert "Following “The Lantern Wars”" in done.say() and "Getting all of the series" in done.say()
+
+    again = follows.get_and_follow(session, SAM, KEY, ["audiobook"], follow=True)  # already followed: said, not refused
+    assert again.followed is None and "Lantern Wars" in again.follow_note
+    assert len(session.scalars(select(Follow)).all()) == 1 and len(session.scalars(select(SeriesWant)).all()) == 2
+
+
+def test_a_provider_that_will_not_answer_does_not_undo_the_want(desk):
+    from libraryassembler.follows import service as follows
+    from libraryassembler.follows.models import Follow
+
+    session, world = desk
+    done = follows.get_and_follow(session, SAM, KEY, ["book"], follow=False)
+    assert done.followed is None and done.follow_note is None and session.scalars(select(Follow)).all() == []
+    world.down_series = True
+    only = follows.follow_only(session, SAM, "OL901L", ["book"])  # a series not listed before, so not cached
+    assert only.followed is None and only.follow_note and only.parts == []  # said, not raised
+    assert len(session.scalars(select(SeriesWant)).all()) == 1
+
+
+def test_the_confirmation_has_a_follow_box_that_is_off_and_ticking_it_follows(web, csrf_token):
+    app, sam, _, _ = web
+    raw = sam.get(f"/add/series/{KEY}?formats=book").get_data(as_text=True)
+    assert 'name="follow"' in raw and "checked" not in raw.split('name="follow"')[1].split(">")[0]
+
+    plain = sam.post(f"/add/series/{KEY}/get", data={"csrf_token": csrf_token(sam, "/add"), "formats": "book",
+                                                     "back": "/add?q=lantern"})
+    assert "Following" not in text(sam.get(plain.headers["Location"]))
+    both = sam.post(f"/add/series/{KEY}/get", data={"csrf_token": csrf_token(sam, "/add"), "formats": "audiobook",
+                                                    "follow": "1", "back": "/add?q=lantern"})
+    said = text(sam.get(both.headers["Location"]))
+    assert "Getting all of the series" in said and "Following “The Lantern Wars”" in said
+    assert "The Lantern Wars" in text(sam.get("/follows"))
+
+
+def test_a_series_with_nothing_left_to_get_can_still_be_followed_from_its_page(web, library, csrf_token):  # noqa: F811
+    app, sam, _, _ = web
+    sam.post(f"/add/series/{KEY}/get", data={"csrf_token": csrf_token(sam, "/add"), "formats": "book",
+                                             "back": "/add"})
+    with app.app_context():
+        drain(library[1])  # the queue makes each wanted book; only then is nothing left to get
+        library[1].commit()
+    page = text(sam.get(f"/add/series/{KEY}?formats=book"))
+    assert "nothing left to get" in page and f"/add/series/{KEY}/follow" in page
+    done = sam.post(f"/add/series/{KEY}/follow", data={"csrf_token": csrf_token(sam, "/add"), "formats": "book",
+                                                       "back": "/add"})
+    assert "Following “The Lantern Wars”" in text(sam.get(done.headers["Location"]))
+
+
+def test_the_list_on_the_page_has_one_row_per_book_with_the_place_in_its_own_cell(web):
+    app, sam, _, _ = web
+    raw = sam.get(f"/add/series/{KEY}?formats=book").get_data(as_text=True)
+    assert raw.count('<li><span class="place">') == 3 and raw.count('<span class="what">') == 3

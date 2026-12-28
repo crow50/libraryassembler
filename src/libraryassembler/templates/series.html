@@ -10,24 +10,26 @@
     {% if series.hardcover_id %}Hardcover as <code>{{ series.hardcover_id }}</code>{% endif %}{% if series.hardcover_id and series.audnexus_asin %} and {% endif %}{% if series.audnexus_asin %}Audnexus as <code>{{ series.audnexus_asin }}</code>{% endif %}.</small>{% endif %}</p>
 {% if wanted_kinds %}<p class="note" role="note">The whole series is wanted as {{ wanted_kinds|join(" and ") }}.</p>{% endif %}
 {% if series.openlibrary_key %}
-<form class="get-all" method="get" action="{{ request.script_root }}/add/series/{{ series.openlibrary_key }}">
+<div class="series-actions">
+<form class="get-all get-card" method="get" action="{{ request.script_root }}/add/series/{{ series.openlibrary_key }}">
   <input type="hidden" name="back" value="/series/{{ series.id }}">
-  <span class="get-label">Get the rest as</span>
+  <strong class="get-title">Get the rest as</strong>
+  <span class="get-help">Wants every book of the series you do not hold or want yet. You confirm first.</span>
   <button type="submit" name="formats" value="book">Ebooks</button>
   <button type="submit" name="formats" value="audiobook">Audiobooks</button>
   <button type="submit" name="formats" value="book,audiobook">Both</button>
 </form>
-{% endif %}
-{% if series.openlibrary_key %}
-<form class="get-all" method="post" action="{{ request.script_root }}/follows/series">
+<form class="get-all get-card" method="post" action="{{ request.script_root }}/follows/series">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="series_key" value="{{ series.openlibrary_key }}">
   <input type="hidden" name="back" value="/series/{{ series.id }}">
-  <span class="get-label">Follow this series: new books are wanted by themselves, as</span>
-  <button type="submit" name="formats" value="book">Ebooks</button>
-  <button type="submit" name="formats" value="audiobook">Audiobooks</button>
-  <button type="submit" name="formats" value="book,audiobook">Both</button>
+  <strong class="get-title">Follow this series as</strong>
+  <span class="get-help">A book added to it later is wanted by itself. Nothing is wanted now.</span>
+  <button type="submit" name="formats" value="book" class="secondary">Ebooks</button>
+  <button type="submit" name="formats" value="audiobook" class="secondary">Audiobooks</button>
+  <button type="submit" name="formats" value="book,audiobook" class="secondary">Both</button>
 </form>
+</div>
 {% endif %}
 <ul class="shelf series-entries">
   {% for entry in entries %}

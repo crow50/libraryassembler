@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..finding import getting, search
+from ..finding import getting, search, wholeseries
 from ..library.models import AUTHOR_SEPARATOR
 from ..members.service import Acting
 from ..metadata import service as metadata
@@ -128,6 +128,56 @@ def _clean_mode(mode: str | None, default: Mode) -> str:
         return Mode(mode).value
     except ValueError:
         raise Refusal("follow_mode_invalid", {"mode": str(mode)[:20]}) from None
+
+
+@dataclass(frozen=True, slots=True)
+class Got:
+    """Get all of a series, and whether it is now followed too: what the page says afterwards."""
+
+    parts: list
+    followed: Follow | None
+    #: Why a follow that was asked for was not made (already followed, a provider down), or ``None``.
+    follow_note: str | None
+
+    def say(self) -> str:
+        said = []
+        if self.parts:
+            counts = "; ".join(f"{len(part.to_get)} {part.noun} to get ({len(part.held)} held, "
+                               f"{len(part.wanted)} already wanted)" for part, _ in self.parts)
+            said.append(f"Getting all of the series: {counts}. The library wants five at a time, in reading order; "
+                        "Wanted shows how far it has got.")
+        if self.followed is not None:
+            said.append(f"Following “{self.followed.name}”: a book added to it later is wanted by itself.")
+        if self.follow_note:
+            said.append(self.follow_note)
+        return " ".join(said)
+
+
+def get_and_follow(session: Session, acting: Acting, series_key: str, formats: Sequence[str], *, follow: bool,
+                   now: datetime | None = None) -> Got:
+    """Want every book of a series not yet held or wanted and, when asked, follow it as well so a book added to the
+    series later is wanted by itself, in the same formats. The want is kept whatever happens to the follow: a series
+    that is already followed or a provider that does not answer is said, not an error."""
+    parts = wholeseries.confirm(session, acting, series_key, list(formats), now=now)
+    if not follow:
+        return Got(parts, None, None)
+    return _follow_too(session, acting, series_key, formats, parts, now)
+
+
+def follow_only(session: Session, acting: Acting, series_key: str, formats: Sequence[str], *,
+                now: datetime | None = None) -> Got:
+    """Follow a series that has nothing left to get (every book is held or wanted already)."""
+    return _follow_too(session, acting, series_key, formats, [], now)
+
+
+def _follow_too(session: Session, acting: Acting, series_key: str, formats: Sequence[str], parts: list,
+                now: datetime | None) -> Got:
+    try:
+        return Got(parts, follow_series(session, acting, series_key, formats=formats, now=now), None)
+    except Refusal as refusal:
+        return Got(parts, None, refusal.detail)
+    except ProviderUnavailable as outage:
+        return Got(parts, None, f"It was not followed: {outage}")
 
 
 def follow_series(session: Session, acting: Acting, series_key: str, *, formats: Sequence[str] | None = None,
