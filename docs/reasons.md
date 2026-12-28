@@ -150,6 +150,11 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `delete_admin_only` | media | `action` (text) | {action} is for an admin. |
 | `delete_has_merged` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) has another media merged into it, and deleting it would take that one's copies and identifiers with it. Undo the merge first. |
 | `delete_not_settled` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) has a copy that is being moved right now. Try again in a moment. |
+| `review_item_not_found` | media | `item_id` (number) | There is no item {item_id} in review. |
+| `review_item_resolved` | media | `label` (text), `state` (text) | “{label}” is not waiting for a decision any more: it is {state}. Nothing was changed. |
+| `review_candidate_invalid` | media | none | That is not one of the candidates the page offered. Pick one again. |
+| `review_wrong_kind` | media | `label` (text), `title` (text), `kind` (text) | “{title}” is not a {kind}, so “{label}” cannot be it. |
+| `review_nothing_to_undo` | media | `label` (text) | There is no decision on “{label}” to take back. |
 | `merge_not_merged` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) has not been merged into another media, so there is nothing to undo. |
 | `merge_undo_blocked` | media | `title` (text), `problem` (text) | The merge of “{title}” cannot be undone yet: {problem}. Nothing was changed. |
 | `history_filter_invalid` | media | `field` (text), `problem` (text) | The History filter {field} {problem}. |

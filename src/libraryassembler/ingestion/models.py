@@ -34,6 +34,7 @@ class ItemState(StrEnum):
     QUEUED = "queued"
     IDENTIFIED = "identified"
     IN_REVIEW = "in_review"
+    UNIDENTIFIED = "unidentified"  # a person left it: it stays in staging and is not in the review queue
     ORGANIZING = "organizing"
     ORGANIZED = "organized"
     REMOVED = "removed"  # its copy was moved to the recycle area (#189); the item stays as the record of the arrival

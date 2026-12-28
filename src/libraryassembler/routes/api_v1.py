@@ -14,6 +14,7 @@ from ..api import lookup as lookup_api
 from ..api import media as media_api
 from ..api import recycle as recycle_api
 from ..api import retrieval as retrieval_api
+from ..api import review as review_api
 from ..api import series as series_api
 from ..api import truth as truth_api
 from ..api import wantlists as wantlists_api
@@ -29,7 +30,9 @@ from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntr
                            SeriesGetIn, SeriesGetOut, TrustList, TruthRunOut, WorksSearch, WorksSearchOut,
                            AcceptIn, AcceptOut, AuthorCandidatePage, AuthorCandidateQuery, SuggestionPage, BackfillDone,
                            BackfillOut, FollowEntryOut, FollowIn, FollowOut, FollowPage, FollowPatch, SyncOut,
-                           DeleteOut, DeleteQuery, FailedIn, CoverChoiceIn, CoverChoicesOut)
+                           DeleteOut, DeleteQuery, FailedIn, CoverChoiceIn, CoverChoicesOut, ReviewConfirmIn,
+                           ReviewDetailOut, ReviewEnterIn, ReviewItemOut, ReviewLeaveIn, ReviewPage, ReviewPickIn,
+                           ReviewQuery)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -374,6 +377,71 @@ def dismiss_suggestion(entry_id: int):
 def refresh_media(media_id: int, json: RefreshIn):
     """Check a media against what a service says about its ISBN (a read-write key). A field a member set is kept."""
     return lookup_api.refresh(get_session(), web.acting(), media_id, json)
+
+
+_REVIEW = dict(HTTP_401=ProblemDetails, HTTP_403=ProblemDetails, HTTP_404=ProblemDetails, HTTP_409=ProblemDetails)
+
+
+@bp.get("/review")
+@spec.validate(query=PageParams, resp=Response(HTTP_200=ReviewPage, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails),
+               tags=["review"], force_resp_serialize=True, operation_id="listReview")
+def list_review(query: PageParams):
+    """The items waiting for a decision, oldest first, each with why it waits and what its files say."""
+    return review_api.listing(get_session(), query)
+
+
+@bp.get("/review/<int:item_id>")
+@spec.validate(query=ReviewQuery, resp=Response(HTTP_200=ReviewDetailOut, HTTP_401=ProblemDetails,
+                                                HTTP_404=ProblemDetails),
+               tags=["review"], force_resp_serialize=True, operation_id="getReviewItem")
+def get_review_item(item_id: int, query: ReviewQuery):
+    """One item with its evidence and up to three candidates, each cell judged against the file. None is preselected.
+    `q` asks the services about that text instead. A service that is down is a `note`, not an error."""
+    return review_api.one(get_session(), web.acting(), item_id, query.q)
+
+
+@bp.post("/review/<int:item_id>/confirm")
+@spec.validate(json=ReviewConfirmIn, resp=Response(HTTP_200=ReviewItemOut, HTTP_400=ProblemDetails, **_REVIEW),
+               tags=["review"], force_resp_serialize=True, operation_id="confirmReviewCandidate")
+def confirm_review_item(item_id: int, json: ReviewConfirmIn):
+    """Confirm one candidate by its `token` (a read-write key). It is filed as any identified item is. A stale item
+    is refused (`review_item_resolved`) and nothing changes."""
+    return review_api.confirm(get_session(), web.acting(), item_id, json.token)
+
+
+@bp.post("/review/<int:item_id>/pick")
+@spec.validate(json=ReviewPickIn, resp=Response(HTTP_200=ReviewItemOut, HTTP_400=ProblemDetails, **_REVIEW),
+               tags=["review"], force_resp_serialize=True, operation_id="pickReviewMedia")
+def pick_review_item(item_id: int, json: ReviewPickIn):
+    """File the item under a book the library already has (a read-write key); `review_wrong_kind` if it is the other
+    kind."""
+    return review_api.pick(get_session(), web.acting(), item_id, json.media_id)
+
+
+@bp.post("/review/<int:item_id>/enter")
+@spec.validate(json=ReviewEnterIn, resp=Response(HTTP_200=ReviewItemOut, HTTP_400=ProblemDetails, **_REVIEW),
+               tags=["review"], force_resp_serialize=True, operation_id="enterReviewItem")
+def enter_review_item(item_id: int, json: ReviewEnterIn):
+    """File the item as a book entered by hand (a read-write key): found in the library if it is there, else made."""
+    return review_api.enter(get_session(), web.acting(), item_id, json)
+
+
+@bp.post("/review/<int:item_id>/leave")
+@spec.validate(json=ReviewLeaveIn, resp=Response(HTTP_200=ReviewItemOut, HTTP_400=ProblemDetails, **_REVIEW),
+               tags=["review"], force_resp_serialize=True, operation_id="leaveReviewItem")
+def leave_review_item(item_id: int, json: ReviewLeaveIn):
+    """Leave the item unidentified (a read-write key): it stays in staging and leaves the queue. With
+    `block_release`, a download that was the wrong book is blocklisted and the next release searched for."""
+    return review_api.leave(get_session(), web.acting(), item_id, json)
+
+
+@bp.post("/review/<int:item_id>/undo")
+@spec.validate(resp=Response(HTTP_200=ReviewItemOut, **_REVIEW), tags=["review"], force_resp_serialize=True,
+               operation_id="undoReviewDecision")
+def undo_review_decision(item_id: int):
+    """Take a decision back (a read-write key): a placed copy leaves the library as any placement is taken back, and
+    an item left unidentified returns to review."""
+    return review_api.undo(get_session(), web.acting(), item_id)
 
 
 @bp.get("/arrivals")

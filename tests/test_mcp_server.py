@@ -193,3 +193,19 @@ def test_the_for_agents_page_is_built_from_the_api_document_and_the_tool_list(mc
     for name in (*mcp_tools.READ_TOOLS, *mcp_tools.WRITE_TOOLS):
         assert f"#### `{name}`" in page
     assert "/api/v1/media" in page and "What an agent is never offered" in page
+
+
+def test_an_agent_can_read_a_review_item_and_resolve_it_but_a_read_only_key_cannot(mcp):
+    from libraryassembler.ingestion import review as review_service
+
+    client, keys, app = mcp
+    assert call(client, keys["read"], "list_review")["isError"] is False
+    missing = call(client, keys["read"], "get_review_item", item_id=999)
+    assert missing["isError"] is True and "review_item_not_found" in text_of(missing)
+    refused = call(client, keys["read"], "resolve_review_item", item_id=1, action="leave")
+    assert refused["isError"] is True and "api_scope_too_small" in text_of(refused)
+    nothing = call(client, keys["write"], "resolve_review_item", item_id=999, action="leave")
+    assert nothing["isError"] is True and "review_item_not_found" in text_of(nothing)
+    odd = call(client, keys["write"], "resolve_review_item", item_id=999, action="shred")
+    assert odd["isError"] is True
+    assert review_service.MAX_CANDIDATES == 3  # the tool describes up to three, none preselected
