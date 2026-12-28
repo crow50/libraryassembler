@@ -2,7 +2,7 @@
 {% block title %}Follow an author · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Follow an author</h1>
-{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error|local_times }}</p>{% endif %}
 <p>Several people share a name. Choose the one you mean; nothing is followed until you do.</p>
 {% if candidates %}
 <ul class="members">

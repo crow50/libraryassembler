@@ -17,7 +17,7 @@ from werkzeug.wrappers import Response
 from .members.roles import Area, may
 from .provenance.wording import describe as describe_activity
 from .refusal import Refusal
-from .timefmt import time_element
+from .timefmt import time_element, with_local_times
 
 #: The two kinds of message a state change can leave: it worked, or it was refused (spec section 5). A refusal
 #: says why in the sentence of a reason from the closed list (``reasons.py``), never in free text.
@@ -120,6 +120,7 @@ def init_app(app: Flask) -> None:
     """Give every template the menu and what it needs to draw it."""
     app.add_template_filter(file_size, "file_size")
     app.add_template_filter(local_time, "local_time")
+    app.add_template_filter(with_local_times, "local_times")
     app.add_template_filter(describe_activity, "activity_words")
 
     @app.context_processor

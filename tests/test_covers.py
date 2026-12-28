@@ -48,11 +48,12 @@ def house(ready_app, add_member, sign_in, tmp_path, monkeypatch):
     return ready_app, browser, fetcher
 
 
-def make(app, *, isbn: str | None = ISBN, title: str = "The Hobbit") -> int:
+def make(app, *, isbn: str | None = ISBN, title: str = "The Hobbit", kind: str = "book",
+         work: str | None = None) -> int:
     pairs = [("isbn", isbn)] if isbn else []
     with app.app_context(), session_scope(app) as session:
-        return media_service.create_media(session, SAM, kind="book", title=title, authors="J. R. R. Tolkien",
-                                          identifier_pairs=pairs).id
+        return media_service.create_media(session, SAM, kind=kind, title=title, authors="J. R. R. Tolkien",
+                                          identifier_pairs=pairs, work=work).id
 
 
 def test_a_cover_is_fetched_by_isbn_once_kept_and_served_as_a_picture(house, tmp_path):
@@ -75,6 +76,23 @@ def test_a_media_with_no_isbn_has_no_cover_and_nothing_is_asked(house):
     assert browser.get(f"/media/{make(app, isbn=None)}/cover").status_code == 404
     assert browser.get("/media/9999/cover").status_code == 404
     assert fetcher.urls == []
+
+
+def test_an_audiobook_with_no_isbn_wears_the_cover_of_the_ebook_of_the_same_work(house, tmp_path):
+    app, browser, fetcher = house
+    ebook = make(app, work="openlibrary:OL1W")
+    audiobook = make(app, isbn=None, kind="audiobook", work="openlibrary:OL1W")
+    other = make(app, isbn=None, kind="audiobook", title="Something Else", work="openlibrary:OL2W")
+    loose = make(app, isbn=None, kind="audiobook", title="No Work At All")
+
+    mine = browser.get(f"/media/{audiobook}/cover")
+    theirs = browser.get(f"/media/{ebook}/cover")
+
+    assert mine.status_code == 200 and mine.data == PICTURE == theirs.data
+    assert len(fetcher.urls) == 1  # one picture, one request, for both formats
+    assert browser.get(f"/media/{other}/cover").status_code == 404  # another work's ebook is not its cover
+    assert browser.get(f"/media/{loose}/cover").status_code == 404
+    assert len(list((tmp_path / "covers").iterdir())) == 1
 
 
 def test_no_cover_at_open_library_is_remembered_for_a_month(house, tmp_path):
@@ -170,3 +188,14 @@ def test_a_time_is_a_time_element_with_utc_text_for_a_browser_with_no_script():
     assert str(ui.local_time(datetime(2026, 1, 2, 3, 4), "date")) == (
         '<time datetime="2026-01-02T03:04:00Z" data-style="date">2 Jan 2026</time>')  # a naive moment is UTC
     assert str(ui.local_time(None)) == ""
+
+
+def test_a_sentence_with_a_utc_time_in_it_shows_the_time_in_the_viewers_zone_and_nothing_else_changes():
+    from libraryassembler.timefmt import with_local_times
+
+    shown = str(with_local_times("The next try is at 2026-12-28 00:08 UTC, <b>not</b> before."))
+
+    assert shown == (
+        'The next try is at <time datetime="2026-12-28T00:08:00Z" data-style="datetime">28 Dec 2026, 00:08 UTC</time>,'
+        " &lt;b&gt;not&lt;/b&gt; before.")
+    assert str(with_local_times("Nothing to convert & nothing lost")) == "Nothing to convert &amp; nothing lost"

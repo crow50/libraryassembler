@@ -30,7 +30,10 @@ from playwright.sync_api import Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-NOW = datetime(2026, 6, 15, 14, 0, tzinfo=timezone.utc)
+# The pinned "now" of a run. It is years ahead of the real clock on purpose: the server's background searcher uses the
+# real clock and only touches a wanted book whose next search is already due, so with every seeded moment in the
+# future it stamps nothing, and two runs draw the same pictures.
+NOW = datetime(2030, 6, 15, 14, 0, tzinfo=timezone.utc)
 
 VIEWPORTS = {
     "phone": {
@@ -254,6 +257,14 @@ def _not_admin(page, base):
 CODE = {"value": ""}
 
 
+FIXED_PORTS = {"phone": 47811, "phone-dark": 47812, "desktop": 47813}
+
+
+def port_is_free(port: int) -> bool:
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", port)) != 0
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -330,9 +341,12 @@ def main() -> None:
         browser = p.chromium.launch()
         for size, options in VIEWPORTS.items():
             (out / size).mkdir()
-            home = Path(tempfile.mkdtemp(prefix="libraryassembler-shots-"))
+            # The same folder and port each run, so the Settings pages that print them read the same.
+            home = Path(tempfile.gettempdir()) / "libraryassembler-shots" / size
+            shutil.rmtree(home, ignore_errors=True)
+            home.mkdir(parents=True)
             draw_covers(browser, home)
-            port = free_port()
+            port = FIXED_PORTS[size] if port_is_free(FIXED_PORTS[size]) else free_port()
             server = start_server(home, port)
             base = f"http://127.0.0.1:{port}"
             context = browser.new_context(**{"locale": "en-US", "timezone_id": "America/New_York",
@@ -346,8 +360,11 @@ def main() -> None:
                     if step.ready:
                         expect(page.locator("main").get_by_text(step.ready).first, step.id).to_be_visible()
                     page.evaluate("document.fonts.ready")
+                    masked = [page.locator(".build-info")]
+                    if step.id == "history":  # the first admin and Blake are made through the pages, at the real time
+                        masked.append(page.locator("time"))
                     page.screenshot(path=out / size / name, full_page=True, animations="disabled", caret="hide",
-                                    mask=[page.locator(".build-info")])
+                                    mask=masked)
             finally:
                 context.close()
                 server.terminate()

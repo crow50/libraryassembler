@@ -30,7 +30,7 @@
   <li id="entry-{{ entry.id }}" class="bucket-{{ entry.bucket }} state-{{ entry.state }}" value="{{ entry.position }}">
     <code>{{ entry.raw }}</code> <small>{{ titles[entry.bucket] }}{% if entry.state != "open" %}, {{ entry.state }}{% endif %}</small>
     {% if entry.title or entry.authors %}<br>read as <strong>{{ entry.title or "(no title)" }}</strong>{% if entry.authors %} by {{ entry.authors }}{% endif %}{% if entry.isbn %} · ISBN {{ entry.isbn }}{% endif %}{% if entry.asin %} · ASIN {{ entry.asin }}{% endif %}{% endif %}
-    {% if sentence(entry) %}<br><small>{{ sentence(entry) }}</small>{% endif %}
+    {% if sentence(entry) %}<br><small>{{ sentence(entry)|local_times }}</small>{% endif %}
     {% if entry.alternative %}<br><small>It could also be “{{ entry.alternative.title }}” by {{ entry.alternative.authors|join(", ") }}: correct the line below if so.</small>{% endif %}
     {% if entry.media_id %}<br><a href="{{ request.script_root }}/media/{{ entry.media_id }}">media {{ entry.media_id }}</a>{% endif %}
     {% if entry.candidates and entry.state == "open" %}

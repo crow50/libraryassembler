@@ -41,7 +41,7 @@
     <div class="row-main">
       <strong>{{ item.kind|activity_words }}</strong> by {{ item.by }}{% if item.through != "web" %}, through {{ through_name(item.through) }}{% endif %}
       <span class="row-sub">{{ item.started_at|local_time }}{% if item.outcome != "succeeded" %} ({{ item.outcome }}){% endif %}{% if item.services %}, with {{ item.services|map(attribute="name")|join(", ") }}{% endif %}</span>
-      {% if item.reason %}<span class="row-sub">{{ item.reason }}</span>{% endif %}
+      {% if item.reason %}<span class="row-sub">{{ item.reason|local_times }}</span>{% endif %}
     </div>
   </li>
   {% endfor %}

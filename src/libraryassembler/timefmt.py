@@ -6,9 +6,10 @@ same moment in UTC, labelled as such. Shared by the template filter (``ui.local_
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 
 def time_element(when: datetime | None, style: str = "datetime") -> Markup:
@@ -23,3 +24,22 @@ def time_element(when: datetime | None, style: str = "datetime") -> Markup:
         text = f"{moment.day} {moment:%b %Y}, {moment:%H:%M} UTC"
     return Markup('<time datetime="{}" data-style="{}">{}</time>').format(
         moment.strftime("%Y-%m-%dT%H:%M:%SZ"), style, text)
+
+
+#: How a sentence from ``reasons.py`` writes a moment: "2026-12-21 09:30 UTC". The API and the agent server keep the
+#: sentence as it is; a page shows each such moment in the viewer's own time zone.
+_UTC_TEXT = re.compile(r"(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}) UTC")
+
+
+def with_local_times(text: object) -> Markup:
+    """``text`` with every "2026-12-21 09:30 UTC" in it drawn as a ``<time>`` element; the rest is escaped as usual."""
+    shown = str(text)
+    parts: list[Markup] = []
+    end = 0
+    for found in _UTC_TEXT.finditer(shown):
+        parts.append(escape(shown[end:found.start()]))
+        year, month, day, hour, minute = (int(group) for group in found.groups())
+        parts.append(time_element(datetime(year, month, day, hour, minute, tzinfo=timezone.utc)))
+        end = found.end()
+    parts.append(escape(shown[end:]))
+    return Markup("").join(parts)

@@ -5,7 +5,7 @@
 <p>Choose the kind first, then the files. They are kept in that kind's working folder and split into books; nothing is
 filed into the library until each one is identified. Up to the limits set under Settings, Library. Anything larger goes
 through the drop folder.</p>
-{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error|local_times }}</p>{% endif %}
 <form method="post" enctype="multipart/form-data" action="{{ request.script_root }}/upload">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <fieldset>

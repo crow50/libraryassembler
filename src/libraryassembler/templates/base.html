@@ -43,7 +43,7 @@
         and the redirect's #flash anchor brings them into view. -#}
     <div id="{{ flash_anchor }}" class="flash-area">
       {% for category, message in get_flashed_messages(with_categories=true) %}
-      <p class="flash flash-{{ category }}" role="{{ 'alert' if category == 'refusal' else 'status' }}">{{ message }}</p>
+      <p class="flash flash-{{ category }}" role="{{ 'alert' if category == 'refusal' else 'status' }}">{{ message|local_times }}</p>
       {% endfor %}
     </div>
     {#- A page that needs something that is not set up says so here, with the way to fix it (spec section 5). -#}

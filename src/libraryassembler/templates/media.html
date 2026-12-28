@@ -145,7 +145,7 @@
 
 <h2>Getting it</h2>
 <p><strong>{{ getting.label|capitalize }}</strong>{% if getting.progress is not none %} <progress max="1" value="{{ getting.progress }}"></progress>{% endif %}
-  {% if getting.detail %}<br><small>{{ getting.detail }}</small>{% endif %}</p>
+  {% if getting.detail %}<br><small>{{ getting.detail|local_times }}</small>{% endif %}</p>
 <div class="actions">
   {% if media.wanted and not media.copies %}
   <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/search-now">
@@ -158,7 +158,7 @@
 </div>
 {% if grab_history %}
 <details><summary>{{ grab_history|length }} attempt{{ "" if grab_history|length == 1 else "s" }}</summary>
-  <ul>{% for grab in grab_history %}<li>{{ grab.release.title }}: {{ grab.state }}{% if grab.forced %} (chosen by hand){% endif %}{% if grab.reason_code and grab.state == "failed" %}: {{ held_why(grab) }}{% endif %}</li>{% endfor %}</ul>
+  <ul>{% for grab in grab_history %}<li>{{ grab.release.title }}: {{ grab.state }}{% if grab.forced %} (chosen by hand){% endif %}{% if grab.reason_code and grab.state == "failed" %}: {{ held_why(grab)|local_times }}{% endif %}</li>{% endfor %}</ul>
 </details>
 {% endif %}
 
@@ -203,7 +203,7 @@
   {% for one in recycled %}
   <li>
     <strong>{{ one.format }}</strong>{% if one.narrator %} · narrated by {{ one.narrator }}{% endif %}{% if one.year %} · {{ one.year }}{% endif %}
-    <small>was in <code>{{ one.folder }}</code>, removed {{ one.removed_at|local_time("date") }}; {{ note(one) }}</small>
+    <small>was in <code>{{ one.folder }}</code>, removed {{ one.removed_at|local_time("date") }}; {{ note(one)|local_times }}</small>
     {% if may_restore(one) %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/recycle/{{ one.id }}/restore">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

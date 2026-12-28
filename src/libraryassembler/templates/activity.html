@@ -18,7 +18,7 @@
     <li>
       <div class="row-main">
         <strong>{{ item.label }}</strong>
-        <span class="row-sub">{{ sentence(item) }}</span>
+        <span class="row-sub">{{ sentence(item)|local_times }}</span>
       </div>
       <span class="badges">{{ format_badge(item.kind) }} {{ item_badge(item.state) }}</span>
     </li>

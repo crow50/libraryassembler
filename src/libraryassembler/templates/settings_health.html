@@ -10,8 +10,8 @@
   {% for item in items %}
   <li class="{{ 'ok' if item.ok else 'problem' }}">
     <div class="row-main"><strong>{{ item.name }}</strong>
-      <span class="row-sub">{{ item.kind }}{% if item.detail %} ({{ item.detail }}){% endif %}</span>
-      {% if item.reason %}<span class="row-sub">{{ item.reason }}</span>{% endif %}</div>
+      <span class="row-sub">{{ item.kind }}{% if item.detail %} ({{ item.detail|local_times }}){% endif %}</span>
+      {% if item.reason %}<span class="row-sub">{{ item.reason|local_times }}</span>{% endif %}</div>
     <span class="badges">{{ state_badge("held" if item.ok else "attention", item.state|capitalize) }}</span>
   </li>
   {% endfor %}

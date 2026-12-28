@@ -12,7 +12,7 @@
       {% elif grab.state == "downloaded" %}{{ state_badge("ingesting", "Being filed") }}
       {% else %}{{ state_badge("idle", grab.state|replace("_", " ")|capitalize) }}{% endif %}</span>
       <span class="row-sub">{{ grab.release.title }}, {{ grab.release.protocol }}{% if grab.client %}, through {{ grab.client.name }}{% endif %}</span>
-      {% if grab.held and grab.reason_code %}<span class="row-sub">{{ held_why(grab) }}</span>
+      {% if grab.held and grab.reason_code %}<span class="row-sub">{{ held_why(grab)|local_times }}</span>
       {% elif grab.state == "downloading" %}<progress max="1" value="{{ grab.last_progress }}">{{ (grab.last_progress * 100)|round|int }}%</progress>{% endif %}
     </div>
     <form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ grab.id }}/cancel">

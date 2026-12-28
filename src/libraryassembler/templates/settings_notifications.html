@@ -23,7 +23,7 @@
     <span class="state-{{ 'off' if item.state == 'off' else item.state }}">{% if item.state == "off" or not item.enabled %}off{% elif item.unhealthy %}dropping messages{% elif item.state == "active" %}working{% else %}not tried yet{% endif %}</span>
     · {{ item.events|length }} event{{ "" if item.events|length == 1 else "s" }}
     {% if waiting[item.id] %}· {{ waiting[item.id] }} waiting to be sent{% endif %}
-    {% if item.state == "off" and item.reason_code %}<br><small>{{ why(item) }}</small>{% endif %}
+    {% if item.state == "off" and item.reason_code %}<br><small>{{ why(item)|local_times }}</small>{% endif %}
     {% if item.unhealthy %}<br><small>A message was given up after a day. It is working again once a send succeeds.</small>{% endif %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/notifications/{{ item.id }}/test">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
