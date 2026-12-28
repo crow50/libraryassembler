@@ -6,6 +6,10 @@ beyond three lines of `config.toml`.
 
 ## How blue is set up
 
+Since 28 Dec blue runs the library from the published image with Docker compose on the host's network (docs/docker.md, "An
+existing install that talks to services on its host"). Everything below is unchanged: the container listens on the host's
+loopback 8801 and Serve points at it.
+
 1. The library listens on this machine's loopback only, so the only way in is through Serve:
 
    ```toml

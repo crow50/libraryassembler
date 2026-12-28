@@ -5,7 +5,7 @@ What runs when. Everything is in `.github/workflows`, and every job runs on a Gi
 ## When things run
 
 Checks run on pull requests, not on pushes: a branch with an open pull request used to run everything twice, and
-nothing here deploys from Actions (blue is redeployed by hand with `redeploy.sh`). A new commit cancels the older run on
+nothing here deploys from Actions: blue is redeployed by hand with `redeploy.sh`, which pulls the image the Publish image workflow made (docs/docker.md). A new commit cancels the older run on
 the same pull request.
 
 | Workflow | When |
@@ -14,6 +14,7 @@ the same pull request.
 | Gitleaks Scan (`gitleaks-scanning.yml`) | every pull request to `main` (quick: its commits only); every Sunday (the whole history); or by hand |
 | Semgrep (`semgrep.yml`) | every pull request; or by hand. Not on a push and not on a schedule |
 | Docker (`docker.yml`): Dockerfile lint, then build, start, health check and SBOM | a pull request that changes the Dockerfile, its lock file, `pyproject.toml`, `src/` or the workflow; a published release; or by hand. Not on a push to `main` |
+| Publish image (`publish-image.yml`): build for amd64 and arm64, push to ghcr.io | a push to `main` that changes the Dockerfile, entrypoint, lock file, `pyproject.toml`, `src/` or the workflow; or by hand. It publishes what a pull request already built and checked |
 
 CI runs when a pull request touches `src/`, `tests/`, `docs/reasons.md` (a test keeps it in step with the code),
 `pyproject.toml`, `.flake8` or the workflow itself. A change that touches only other documentation or the designs
