@@ -23,6 +23,7 @@
   <a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/edit">Edit</a>
   {% if may_merge %}<a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/merge">Merge into another book…</a>{% endif %}
   {% if may_delete %}<a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/delete">Delete…</a>{% endif %}
+  {% if may_delete and media.copies %}<form class="inline-form" method="post" action="{{ request.script_root }}/bulk/rename"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="media_id" value="{{ media.id }}"><input type="hidden" name="back" value="/media/{{ media.id }}"><button type="submit" class="secondary outline">Rename and organize…</button></form>{% endif %}
 </div>
 {% if same_work %}
 <p class="note" role="note">The same work, as {% for other in same_work %}<a href="{{ request.script_root }}/media/{{ other.id }}">{{ "an audiobook" if other.kind == "audiobook" else "an ebook" }}</a>{% if not loop.last %}, {% endif %}{% endfor %}:

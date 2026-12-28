@@ -6,6 +6,7 @@ from flask import Flask
 from .account import bp as account_bp
 from .api_v1 import bp as api_v1_bp
 from .auth import bp as auth_bp
+from .bulk import bp as bulk_bp
 from .checklist import bp as checklist_bp
 from .downloading import bp as downloading_bp
 from .follows import bp as follows_bp
@@ -27,6 +28,7 @@ def register_blueprints(app: Flask) -> None:
     """Attach all application blueprints to the Flask instance."""
     app.register_blueprint(account_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(bulk_bp)
     app.register_blueprint(checklist_bp)
     app.register_blueprint(downloading_bp)
     app.register_blueprint(follows_bp)

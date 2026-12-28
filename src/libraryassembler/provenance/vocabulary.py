@@ -43,6 +43,7 @@ class ActivityKind(StrEnum):
     COPY_REMOVED = "copy_removed"  # a copy moved to the recycle area; its moves are the journal's detail (#189)
     COPY_RESTORED = "copy_restored"  # a recycled copy brought back as a new copy
     MEDIA_MERGED = "media_merged"  # two media that were the same book became one; the loser stays, hidden (#190)
+    BULK_JOB = "bulk_job"  # a preview of renaming held copies was asked for, confirmed or finished (#265)
     MEDIA_DELETED = "media_deleted"  # a book taken out of the library for good: its rows are gone, History keeps this
     COPY_PURGED = "copy_purged"  # retention is over: a recycled copy's files were deleted, the record kept
     SETTINGS_CHANGE = "settings_change"

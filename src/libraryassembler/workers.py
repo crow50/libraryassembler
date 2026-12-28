@@ -19,6 +19,7 @@ from flask import Flask
 
 from .database import session_scope
 from .follows import service as follows
+from .library import bulk
 from .notifications import service as notifications
 from .notifications import watch as notice
 from .ingestion import dropfolder, identify, leftovers, recovery, recycle
@@ -37,7 +38,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
     """One round of work. Returns what it did, for the log and for tests. ``wall`` is the date and time, for the
     nightly job; ``now`` is the monotonic clock the drop folder settles by."""
     done = {"taken_in": 0, "placed": 0, "swept": 0, "purged": 0, "recycled_purged": 0, "truth": 0, "prowlarr": 0,
-            "grabs": 0, "wantlists": 0, "queued": 0, "follows": 0, "notified": 0, "sent": 0}
+            "grabs": 0, "wantlists": 0, "queued": 0, "follows": 0, "notified": 0, "sent": 0, "bulk": 0}
     clock = time.monotonic() if now is None else now
     acting = identify.library_acting(Through.BACKGROUND)
     with app.app_context():
@@ -66,6 +67,7 @@ def tick(app: Flask, watcher: dropfolder.Watcher, now: float | None = None,
         done["queued"] = _queued(app, wall or datetime.now(timezone.utc))
         done["follows"] = _follows(app, wall or datetime.now(timezone.utc))
         done["notified"], done["sent"] = _notify(app, wall or datetime.now(timezone.utc))
+        done["bulk"] = _bulk(app, wall or datetime.now(timezone.utc), acting)
     return done
 
 
@@ -151,6 +153,16 @@ def _notify(app: Flask, wall: datetime) -> tuple[int, int]:
     except Exception:  # noqa: BLE001 - the worker must go on
         app.logger.exception("Sending notifications failed")
     return queued, sent
+
+
+def _bulk(app: Flask, wall: datetime, acting) -> int:
+    """A step of the bulk preview job that is planning, running or being undone (spec 4.12, #265)."""
+    try:
+        with session_scope(app) as session:
+            return bulk.tick(session, acting, wall)
+    except Exception:  # noqa: BLE001 - the worker must go on
+        app.logger.exception("A bulk job step failed")
+        return 0
 
 
 def _read_prowlarr(app: Flask, wall: datetime) -> int:

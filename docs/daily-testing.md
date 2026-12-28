@@ -105,6 +105,13 @@ to say what you found. Updated 27 December 2026.
   replaced by a release above it; searching stops once a copy at or above that format is held. A failed upgrade is blocked
   and counted like any grab, so a bad release cannot loop. An upload or drop-folder file for a book the library already
   holds waits in Review, with **Replace the held copy**, **Keep both** and **Leave unidentified**.
+- **Renaming held copies.** Changing a kind's layout (Settings, Library) no longer leaves you guessing: Save says a preview is
+  being built, and **Settings > Renaming held copies** (`/bulk`) lists the jobs. A job works out where each held copy would go,
+  a batch at a time, and moves nothing. Its page shows the **warnings first** (a copy whose folder is not where the library
+  thinks), the counts, the **groups** (the author folder) you can leave out, and the copies a page at a time. **Move N
+  copies** confirms; the files move journaled, an ebook's file is renamed for its title, empty folders are tidied. **Take the
+  whole batch back** returns every copy to where it was. The same preview is behind **Rename and organize** on a book, a
+  series and an author (admins). A copy that moved since the preview, or whose new folder is taken, is left alone and says so.
 - **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
   `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
   own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;
