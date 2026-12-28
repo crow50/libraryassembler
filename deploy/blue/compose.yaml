@@ -1,0 +1,29 @@
+# Blue's copy of the library, run from the published image (docs/docker.md, "An existing install that talks to services on
+# its host"). The live file is ~/libraryassembler-blue/compose/library/compose.yaml; this is its mirror in the repository.
+#
+# Host networking and the same paths as before, so nothing stored in the database or config.toml had to change: the library
+# listens on 127.0.0.1:8801 (what Tailscale Serve points at), reaches Prowlarr, SABnzbd and qBittorrent on their loopback
+# ports, and finds the library roots and the completed downloads at the paths the settings already name.
+services:
+  library:
+    image: ghcr.io/crow50/libraryassembler:${LA_TAG:-latest}
+    container_name: libraryassembler
+    network_mode: host
+    # The user and group that own the data folder and the library roots (id crow50).
+    user: "1000:1003"
+    restart: unless-stopped
+    volumes:
+      - /home/crow50/libraryassembler-blue/data:/data
+      # One mount holds both roots and the torrent client's completed folder, so a torrent can be hardlinked.
+      - /media:/media
+      # SABnzbd's completed folder, which a path mapping names.
+      - /opt/sabnzbd/data:/opt/sabnzbd/data
+      # Where `libraryassembler backup` writes.
+      - /home/crow50/libraryassembler-backups:/backups
+    # The image checks port 8000; this one listens on whatever config.toml says.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8801/api/v1/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
