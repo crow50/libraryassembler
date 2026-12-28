@@ -30,8 +30,10 @@ def listing(session: Session, params: PageParams) -> RecycledPage:
     return RecycledPage(items=[render(session, found[row.id]) for row in rows], next_cursor=cursor)
 
 
-def remove(session: Session, acting: Acting, copy_id: int, get_it_again: bool) -> RecycledOut:
-    return render(session, recycle.remove_copy(session, acting, copy_id, get_it_again=get_it_again))
+def remove(session: Session, acting: Acting, copy_id: int, get_it_again: bool, block_release: bool = False
+           ) -> RecycledOut:
+    return render(session, recycle.remove_copy(session, acting, copy_id, get_it_again=get_it_again,
+                                               block_release=block_release))
 
 
 def restore(session: Session, acting: Acting, copy_id: int) -> RecycledOut:

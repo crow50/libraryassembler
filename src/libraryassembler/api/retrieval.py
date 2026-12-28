@@ -90,6 +90,10 @@ def cancel(session: Session, acting: Acting, grab_id: int) -> GrabOut:
     return _grab(grabs.cancel(session, acting, grab_id))
 
 
+def mark_failed(session: Session, acting: Acting, grab_id: int, note: str | None) -> GrabOut:
+    return _grab(grabs.mark_failed(session, acting, grab_id, note=note))
+
+
 def _blocked(entry: BlocklistEntry) -> BlockedOut:
     return BlockedOut(id=entry.id, release_name=entry.release_name, reason_code=entry.reason_code,
                       reason=judge.sentence_of(entry), blocked_by=entry.blocked_by,

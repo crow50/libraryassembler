@@ -241,12 +241,12 @@ def _release_hold(attempt: Grab, when: datetime) -> None:
 
 
 def _fail(session: Session, attempt: Grab, code: str, details: dict, *, block: bool, count: bool, now: datetime,
-          acting: Acting = GRABBER, remove: bool = True) -> None:
+          acting: Acting = GRABBER, remove: bool = True, with_data: bool = True) -> None:
     """End a grab as failed: remove the job and its data, blocklist the release if the failure calls for it, count it
     toward the retry cap if it blocklisted, and make the media due for a search again."""
     if remove and attempt.client is not None and attempt.handle:
         try:
-            _adapter(attempt.client).remove(attempt.handle, with_data=True)
+            _adapter(attempt.client).remove(attempt.handle, with_data=with_data)
         except ClientError:
             pass  # the client is down: the job stays there, and the grab is over anyway
     outcome = reasons.Outcome.BLOCKLISTED if block else reasons.Outcome.GRAB_FAILED
@@ -262,6 +262,26 @@ def _fail(session: Session, attempt: Grab, code: str, details: dict, *, block: b
     status = status_of(session, attempt.media_id)
     status.next_search_at, status.updated_at = None, now
     _cap(session, attempt.media, status, now)
+
+
+def mark_failed(session: Session, acting: Acting, grab_id: int, *, note: str | None = None,
+                now: datetime | None = None) -> Grab:
+    """A person says this download is bad (#263): the job leaves the client (with its data, unless it was already
+    filed: the files are in the library and a torrent keeps seeding from its own), the release is blocklisted with the
+    manual reason and the note, the failure counts toward the retry cap, and the media is searched again at once, which
+    skips this release because it is blocked.
+
+    Refused (``grab_not_markable``) for a grab that is already over: failed or cancelled."""
+    when = now or _now()
+    attempt = get(session, grab_id)
+    if GrabState(attempt.state) in (GrabState.FAILED, GrabState.CANCELLED):
+        raise Refusal("grab_not_markable", {"grab_id": attempt.id, "state": attempt.state})
+    details: dict = {"member": acting.actor.responsible.name}
+    if note and note.strip():
+        details["note"] = note.strip()
+    _fail(session, attempt, "manual_blocked_by_member", details, block=True, count=True, now=when, acting=acting,
+          with_data=attempt.arrival_id is None)
+    return attempt
 
 
 def _cap(session: Session, media: Media, status: SearchStatus, now: datetime) -> None:

@@ -165,6 +165,7 @@ The full document is served, without a key, at `/api/v1/openapi.json`. Its opera
 | GET | `/api/v1/grabs` | Every attempt to get a release, newest first, with where it stands and why it failed or waits. |
 | GET | `/api/v1/grabs/{grab_id}` | One grab. |
 | POST | `/api/v1/grabs/{grab_id}/cancel` | Stop a grab (a read-write key): the job leaves the client; nothing is blocklisted or counted. |
+| POST | `/api/v1/grabs/{grab_id}/fail` | Say a download is bad (a read-write key): the job is removed from the client (with its data unless it was already filed), the release is blocklisted with a note and counts toward the retry cap, and the media is searched again at once, skipping that release. |
 | GET | `/api/v1/health` | Say whether the library and its database answer. |
 | GET | `/api/v1/health/connections` | Every indexer, download client, Prowlarr and metadata provider with its state and the reason it is not well. |
 | GET | `/api/v1/history` | Everything that happened, newest first, filtered by member, kind of event and date (an admin's key only). |

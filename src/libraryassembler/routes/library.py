@@ -214,6 +214,7 @@ def media_page(media_id: int):
                            may_merge=merge.may_undo(acting), may_delete=delete.may_delete(acting),
                            may_undo=lambda copy: undo.may_undo_copy(session, acting, copy),
                            may_remove=lambda copy: recycle.may_remove(session, acting, copy),
+                           source_grab=lambda copy: recycle.source_grab(session, copy),
                            may_restore=lambda one: recycle.may_restore(acting, one),
                            note=lambda one: recycle.retention_note(session, one))
 

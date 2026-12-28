@@ -122,6 +122,7 @@ STATUS_FOR_REASON: Mapping[str, int] = {
     "delete_admin_only": 403,
     "delete_has_merged": 409,
     "delete_not_settled": 409,
+    "grab_not_markable": 409,
     "merge_not_merged": 409,
     "merge_undo_blocked": 409,
     "recycle_admin_only": 403,

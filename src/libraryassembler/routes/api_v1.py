@@ -29,7 +29,7 @@ from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntr
                            SeriesGetIn, SeriesGetOut, TrustList, TruthRunOut, WorksSearch, WorksSearchOut,
                            AcceptIn, AcceptOut, AuthorCandidatePage, AuthorCandidateQuery, SuggestionPage, BackfillDone,
                            BackfillOut, FollowEntryOut, FollowIn, FollowOut, FollowPage, FollowPatch, SyncOut,
-                           DeleteOut, DeleteQuery)
+                           DeleteOut, DeleteQuery, FailedIn)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -384,8 +384,9 @@ def undo_copy(copy_id: int):
 def remove_copy(copy_id: int, query: RemoveQuery):
     """Move a held copy to the recycle area (a read-write key; an admin's, or the key of the member who brought it
     in). Its files are kept until the retention period ends and it can be restored until then. A media with no
-    copy left is not held. It never re-wants the media unless `get_it_again` is true."""
-    return recycle_api.remove(get_session(), web.acting(), copy_id, query.get_it_again)
+    copy left is not held. It never re-wants the media unless `get_it_again` is true. `block_release` also blocklists
+    the release the copy came from."""
+    return recycle_api.remove(get_session(), web.acting(), copy_id, query.get_it_again, query.block_release)
 
 
 @bp.post("/copies/<int:copy_id>/restore")
@@ -523,6 +524,17 @@ def list_grabs(query: PageParams):
 def get_grab(grab_id: int):
     """One grab."""
     return retrieval_api.grab_one(get_session(), grab_id)
+
+
+@bp.post("/grabs/<int:grab_id>/fail")
+@spec.validate(json=FailedIn, resp=Response(HTTP_200=GrabOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                                            HTTP_404=ProblemDetails, HTTP_409=ProblemDetails), tags=["retrieval"],
+               force_resp_serialize=True, operation_id="markGrabFailed")
+def mark_grab_failed(grab_id: int, json: FailedIn):
+    """Say a download is bad (a read-write key): the job is removed from the client (with its data unless it was
+    already filed), the release is blocklisted with a note and counts toward the retry cap, and the media is searched
+    again at once, skipping that release. Refused for a grab that is already failed or cancelled."""
+    return retrieval_api.mark_failed(get_session(), web.acting(), grab_id, json.note)
 
 
 @bp.post("/grabs/<int:grab_id>/cancel")

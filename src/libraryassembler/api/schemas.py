@@ -98,6 +98,10 @@ class MediaIn(BaseModel):
     wanted: bool = Field(default=False, description="The household wants a copy; this starts nothing by itself")
 
 
+class FailedIn(BaseModel):
+    note: str | None = Field(default=None, description="Why it is bad; kept on the blocklist entry")
+
+
 class MergeIn(BaseModel):
     """The media to keep: the one in the path is merged into it."""
 
@@ -327,6 +331,8 @@ class RecycledPage(Page[RecycledOut]):
 
 class RemoveQuery(BaseModel):
     get_it_again: bool = Field(default=False, description="Also put the media on the wanted list (default no)")
+    block_release: bool = Field(default=False, description="Also blocklist the release the copy came from, when it "
+                                "came from a download (default no; the page ticks it)")
 
 
 class AuthorQuery(BaseModel):
