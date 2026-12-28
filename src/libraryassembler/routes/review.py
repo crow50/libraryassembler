@@ -98,7 +98,7 @@ def enter(item_id: int):
 
 @bp.post("/review/<int:item_id>/leave")
 def leave(item_id: int):
-    block = bool(request.form.get("block_release"))
+    block = request.form.get("block_release") is not None
     return _decide(item_id, lambda: review.leave(get_session(), web.acting(), item_id, block_release=block),
                    "Left unidentified. It stays where it arrived." + (" Its release is blocked and the next one is "
                                                                       "being searched for." if block else ""))
