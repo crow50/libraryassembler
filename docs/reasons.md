@@ -159,6 +159,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `bulk_job_not_found` | media | `job_id` (number) | There is no bulk job {job_id}. |
 | `bulk_job_not_ready` | media | `job_id` (number), `state` (text) | Job {job_id} is {state}, so that cannot be done with it now. Nothing was changed. |
 | `bulk_nothing_to_undo` | media | `job_id` (number) | Job {job_id} has not finished moving anything, so there is nothing to take back. |
+| `backup_failed` | account | `problem` (text) | The backup could not be made ({problem}). |
 | `merge_not_merged` | media | `media_id` (number), `title` (text) | “{title}” (media {media_id}) has not been merged into another media, so there is nothing to undo. |
 | `merge_undo_blocked` | media | `title` (text), `problem` (text) | The merge of “{title}” cannot be undone yet: {problem}. Nothing was changed. |
 | `history_filter_invalid` | media | `field` (text), `problem` (text) | The History filter {field} {problem}. |

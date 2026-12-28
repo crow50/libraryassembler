@@ -88,8 +88,8 @@ def test_the_page_says_the_file_is_edited_by_hand_and_has_no_form_that_changes_i
     page = clients["Ana"].get("/settings/system").get_data(as_text=True)
 
     assert "edited by hand" in page and "this page cannot change it" in page
-    # The header's sign-out, and the System settings (the API switch): neither posts any of the file's keys.
-    assert page.count("<form") == 2
+    # The header's sign-out, Back up now, and the System settings: none posts any of the file's keys.
+    assert page.count("<form") == 3
     for key in ("database_url", "host", "port", "log_level", "base_url", "trusted_proxies", "proxy_header"):
         assert f'name="{key}"' not in page
 

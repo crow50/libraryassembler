@@ -32,11 +32,28 @@ library is restarted; this page cannot change it. A database password is never s
   </tbody>
 </table>
 
-<h2>Backup and restore</h2>
-<p>Make a backup while the library runs with <code>{{ info.backup_command }}</code>. It copies the database,
-<code>config.toml</code> and the session key. A backup holds every secret in plain text, so keep it as carefully as
-the data directory. Restoring is a step on the command line before the first start: see <code>{{ info.docs }}</code>
-in the project.</p>
+<h2 id="backup">Backup and restore</h2>
+<p>A backup is a copy of the database, <code>config.toml</code> and the session key, made while the library runs. It holds
+every secret in plain text, so keep it as carefully as the data directory: it is <strong>never offered for download</strong>
+here, in the API or to an agent. A folder on another disk is safer than one beside the data it copies.</p>
+<form method="post" action="{{ request.script_root }}/settings/system/backup" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit">Back up now</button>
+</form>
+<p>{% if last_ok %}The last good backup was made {{ last_ok|local_time }}.{% else %}No backup has been made yet.{% endif %}
+  {% if last_error %}<strong class="flash flash-refusal">The last attempt failed: {{ last_error }}</strong>{% endif %}
+  {% if backup_folder %}They go to <code>{{ backup_folder }}</code>.{% else %}There is no data directory to put them in: set a folder below.{% endif %}
+  Set the folder, a schedule (off, daily or weekly) and how many to keep below;
+  the schedule and the button run the same routine as <code>{{ info.backup_command }}</code>.</p>
+{% if backups %}
+<table class="stack">
+  <thead><tr><th>Backup</th><th>Made</th><th>Size</th></tr></thead>
+  <tbody>{% for one in backups %}<tr><td><code>{{ one.name }}</code></td><td data-label="Made">{{ one.made_at|local_time }}</td><td data-label="Size">{{ one.size|file_size }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+<p><strong>Restoring</strong> is a step on the command line before the first start, because a running library cannot
+safely replace its own database: see <code>{{ info.docs }}</code> in the project. On PostgreSQL a backup copies
+<code>config.toml</code> and the key only; use the database's own dump tool for the database.</p>
 
 {% if views %}
 <h2>{{ group.title }} settings</h2>

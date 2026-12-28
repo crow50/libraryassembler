@@ -591,6 +591,8 @@ _REASONS = [
             "Job {job_id} is {state}, so that cannot be done with it now. Nothing was changed."),
     _reason("bulk_nothing_to_undo", {OUT.MEDIA}, [Detail("job_id", N)],
             "Job {job_id} has not finished moving anything, so there is nothing to take back."),
+    _reason("backup_failed", {OUT.ACCOUNT}, [Detail("problem")],
+            "The backup could not be made ({problem})."),
     _reason("merge_not_merged", {OUT.MEDIA}, [Detail("media_id", N), Detail("title")],
             "“{title}” (media {media_id}) has not been merged into another media, so there is nothing to undo."),
     _reason("merge_undo_blocked", {OUT.MEDIA}, [Detail("title"), Detail("problem")],
