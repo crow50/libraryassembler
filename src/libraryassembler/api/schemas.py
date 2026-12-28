@@ -137,6 +137,8 @@ class CoverChoicesOut(BaseModel):
     embedded: bool = Field(description="The media's files have a cover")
     provider: bool = Field(description="Open Library can be asked for one (an ISBN and the provider is on)")
     upload: bool = Field(description="A picture of a member's own is kept")
+
+
 class ReviewItemOut(BaseModel):
     id: int
     arrival_id: int
