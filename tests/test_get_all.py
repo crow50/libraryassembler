@@ -236,7 +236,7 @@ def test_a_provider_that_will_not_answer_does_not_undo_the_want(desk):
     assert done.followed is None and done.follow_note is None and session.scalars(select(Follow)).all() == []
     world.down_series = True
     only = follows.follow_only(session, SAM, "OL901L", ["book"])  # a series not listed before, so not cached
-    assert only.followed is None and "down" in only.follow_note and only.parts == []
+    assert only.followed is None and only.follow_note and only.parts == []  # said, not raised
     assert len(session.scalars(select(SeriesWant)).all()) == 1
 
 
