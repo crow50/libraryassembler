@@ -63,6 +63,9 @@ Any read-write key may do what a member does in the pages; settings and connecti
 ## Deleting a book (28 Dec)
 
 - **`DELETE /api/v1/media/{id}`** deletes a book or audiobook for good (an admin's read-write key, else `delete_admin_only`, 403). It leaves the library and the Wanted list, with its identifiers (the same ISBN can be added again), its place in each series (the series stay), its copies, the recycled copies of it, its grabs (a download still running is stopped and removed from the client, nothing is blocklisted) and its search state. History keeps that it happened and who did it (`media_deleted`); there is no undo. **`?delete_files=true`** also deletes the files the library holds for it from disk (the parts, what came in beside them, the sidecars it wrote, and the files of its recycled copies) and the folders that leaves empty; it is **off by default**, and a file the household put in the folder is never deleted. **`?also_other_format=true`** also deletes the same work's other format. The answer lists what was deleted, with `files_deleted` and `files_kept`. Refused, changing nothing: a media that was merged into another (`media_merged`), one that another media was merged into (`delete_has_merged`, undo that merge first), a copy that is being moved just now (`delete_not_settled`). The MCP server does not offer it.
+## Marking a download failed (28 Dec, #263)
+
+- **`POST /api/v1/grabs/{id}/fail`** `{note}` (a read-write key): the download is bad. The job is removed from the client with its data (unless the files were already filed), the release is blocklisted with the manual reason and the note, the failure counts toward the retry cap and the media is searched again at once, skipping that release. A grab that is already failed or cancelled is refused (`grab_not_markable`, 409). **`DELETE /api/v1/copies/{id}?block_release=true`** also blocklists the release the copy came from (default no).
 
 ## Merging two media (built in slice 7)
 

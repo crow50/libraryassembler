@@ -165,5 +165,6 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `api_key_invalid` | api | none | The API key was not recognised. Send the whole key, starting with la_, as a Bearer token in the Authorization header. |
 | `api_key_missing` | api | none | This call needs an API key in the Authorization header. The API does not accept a signed-in browser session or a proxy header. |
 | `manual_blocked_by_member` | blocklisted, manual | `member` (text), `note` (text, optional) | {member} blocked this release.[[ Note: “{note}”.]] |
+| `grab_not_markable` | media | `grab_id` (number), `state` (text) | Download {grab_id} is already {state}, so there is nothing to mark as failed. |
 | `manual_block_removed` | manual | `member` (text) | {member} removed this release from the blocklist. |
 | `manual_forced_pick` | manual | `member` (text) | {member} chose this release by hand, overriding the rules. |

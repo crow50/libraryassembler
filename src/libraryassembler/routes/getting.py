@@ -90,6 +90,18 @@ def cancel(grab_id: int):
     return _to(back, "Cancelled. The download was removed from the client and nothing was blocklisted.")
 
 
+@bp.post("/grabs/<int:grab_id>/failed")
+def mark_failed(grab_id: int):
+    """Say a download is bad: it is removed, its release is blocked and the next one is searched for now."""
+    back = request.form.get("back") or "/wanted"
+    try:
+        grabs.mark_failed(get_session(), web.acting(), grab_id, note=request.form.get("note"))
+    except Refusal as refusal:
+        return _to(back, refusal.detail, REFUSAL)
+    return _to(back, "Marked as failed. The download was removed, its release is blocked and the next one is being "
+                     "searched for.")
+
+
 @bp.get("/activity/grabs")
 def grabs_fragment():
     """The grabs in flight, as a fragment the Activity page polls."""

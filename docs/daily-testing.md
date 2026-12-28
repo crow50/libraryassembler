@@ -73,6 +73,11 @@ to say what you found. Updated 27 December 2026.
   list, and with the box unticked its files are still where they were. Add the same ISBN again to check it is free. If the
   work has an ebook and an audiobook, a second box deletes the other one too. History (admin) says "Book deleted". It
   cannot be undone. A member does not see the button; a book another was merged into must have that merge undone first.
+- **Mark as failed.** A download that is wrong (a different edition, junk inside) has **Mark as failed** on the Activity
+  page, on the Wanted page's More list and in the media page's list of attempts. It removes the job from the client (with its
+  data, unless the files were already filed), blocks that release with your name and a note, counts toward the retry cap
+  and searches for the next release now. **Remove this copy** on a copy that came from a download has a box, ticked, to block
+  the release it came from.
 - **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
   `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
   own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;

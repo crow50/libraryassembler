@@ -32,7 +32,8 @@ def remove(copy_id: int):
     back = request.script_root + (f"/media/{media_id}" if media_id else "/recycle")
     try:
         done = recycle.remove_copy(get_session(), web.acting(), copy_id,
-                                   get_it_again=bool(request.form.get("get_it_again")))
+                                   get_it_again=bool(request.form.get("get_it_again")),
+                                   block_release=bool(request.form.get("block_release")))
     except Refusal as refusal:
         return redirect_with_flash(back, refusal.detail, REFUSAL)
     return redirect_with_flash(back, recycle.removed_says(get_session(), done), CONFIRMATION)

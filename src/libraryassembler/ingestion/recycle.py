@@ -218,12 +218,23 @@ def _close_removal(session: Session, recycled: RecycledCopy, copy: Copy | None, 
     session.flush()
 
 
+def source_grab(session: Session, copy: Copy):
+    """The download a copy came from (its arrival's grab), or ``None`` for a copy that was uploaded or dropped in."""
+    from ..retrieval.models import Grab
+
+    item = session.scalar(select(Item).where(Item.copy_id == copy.id))
+    if item is None:
+        return None
+    return session.scalar(select(Grab).where(Grab.arrival_id == item.arrival_id).order_by(Grab.id.desc()))
+
+
 def remove_copy(session: Session, acting: Acting, copy_id: int, *, get_it_again: bool = False,
-                sleep: Callable[[float], None] = time.sleep) -> RecycledCopy:
+                block_release: bool = False, sleep: Callable[[float], None] = time.sleep) -> RecycledCopy:
     """Take a held copy out of the library into the recycle area.
 
     Everything is checked before anything is moved, so a refusal changes nothing. ``get_it_again`` also puts the
     media on the wanted list (spec 4.10: removing never re-wants by itself, and the dialog's answer defaults to no).
+    ``block_release`` also blocklists the release the copy came from (#263), when it came from a download.
     """
     copy = session.get(Copy, copy_id)
     if copy is None:
@@ -238,6 +249,7 @@ def remove_copy(session: Session, acting: Acting, copy_id: int, *, get_it_again:
     root = roots.root_for(session, kind)
     entity = undo._copy_entity(session, copy)
     files = _gather(session, copy, root, entity)  # every file is looked at before any is touched
+    came_from = source_grab(session, copy) if block_release else None
 
     now = _now()
     recycled = RecycledCopy(
@@ -263,6 +275,11 @@ def remove_copy(session: Session, acting: Acting, copy_id: int, *, get_it_again:
     _close_removal(session, recycled, copy, entity, activity)
     if get_it_again:
         fields.edit(session, acting, recycled.media_id, {"wanted": True})
+    if came_from is not None:
+        from ..retrieval import judge
+
+        judge.block(session, acting, came_from.release, code="manual_blocked_by_member",
+                    note="Its copy was removed from the library.")
     return recycled
 
 

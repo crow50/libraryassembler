@@ -18,6 +18,9 @@
     <form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ grab.id }}/cancel">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/activity">
       <button type="submit" class="secondary outline">Cancel</button></form>
+    <form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ grab.id }}/failed">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/activity">
+      <button type="submit" class="secondary outline">Mark as failed</button></form>
   </li>
   {% endfor %}
 </ul>

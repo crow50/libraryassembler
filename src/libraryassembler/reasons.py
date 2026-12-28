@@ -608,6 +608,8 @@ _REASONS = [
     _reason("manual_blocked_by_member", {OUT.MANUAL, OUT.BLOCKLISTED},
             [Detail("member"), Detail("note", T, optional=True, max_length=QUOTE_LENGTH)],
             "{member} blocked this release.[[ Note: “{note}”.]]"),
+    _reason("grab_not_markable", {OUT.MEDIA}, [Detail("grab_id", N), Detail("state")],
+            "Download {grab_id} is already {state}, so there is nothing to mark as failed."),
     _reason("manual_block_removed", {OUT.MANUAL}, [Detail("member")],
             "{member} removed this release from the blocklist."),
     _reason("manual_forced_pick", {OUT.MANUAL}, [Detail("member")],

@@ -39,6 +39,9 @@
           {% if state.cancellable %}
           <form method="post" action="{{ request.script_root }}/grabs/{{ state.grab.id }}/cancel">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary outline">Cancel the download</button></form>
+          <form method="post" action="{{ request.script_root }}/grabs/{{ state.grab.id }}/failed">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/wanted">
+            <button type="submit" class="secondary outline">Mark as failed (block this release, get another)</button></form>
           {% endif %}
           <form method="post" action="{{ request.script_root }}/media/{{ row.id }}/wanted">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="wanted" value="0">

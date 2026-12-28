@@ -159,7 +159,8 @@
 </div>
 {% if grab_history %}
 <details><summary>{{ grab_history|length }} attempt{{ "" if grab_history|length == 1 else "s" }}</summary>
-  <ul>{% for grab in grab_history %}<li>{{ grab.release.title }}: {{ grab.state }}{% if grab.forced %} (chosen by hand){% endif %}{% if grab.reason_code and grab.state == "failed" %}: {{ held_why(grab)|local_times }}{% endif %}</li>{% endfor %}</ul>
+  <ul>{% for grab in grab_history %}<li>{{ grab.release.title }}: {{ grab.state }}{% if grab.forced %} (chosen by hand){% endif %}{% if grab.reason_code and grab.state == "failed" %}: {{ held_why(grab)|local_times }}{% endif %}
+{% if grab.state not in ("failed", "cancelled") %}<form class="inline-form" method="post" action="{{ request.script_root }}/grabs/{{ grab.id }}/failed"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="/media/{{ media.id }}"><button type="submit" class="secondary outline">Mark as failed</button></form>{% endif %}</li>{% endfor %}</ul>
 </details>
 {% endif %}
 
@@ -185,6 +186,7 @@
         <p>Its files move to the recycle area, where they wait and can be restored until the retention period is over
         (Settings, Library). Nothing is deleted now.</p>
         <label><input type="checkbox" name="get_it_again"> Get it again: also put it on the Wanted list</label>
+        {% if source_grab(copy) %}<label><input type="checkbox" name="block_release" checked> Block the release it came from, so it is not picked again</label>{% endif %}
         <button type="submit" class="secondary outline">Move it to the recycle area</button>
       </form>
     </details>
