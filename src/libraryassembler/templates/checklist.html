@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_checklist.html" import checklist_items %}
-{% block title %}{{ app_name }} — Setup checklist{% endblock %}
+{% block title %}Setup checklist · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<p class="crumb"><a href="{{ request.script_root }}/settings">Settings</a></p>
 <h1>Setup checklist</h1>
 <p>{% if complete %}Everything needed is done, so this no longer shows on the home page. It is here whenever you want it.
 {% else %}This is on the home page for admins until the needed items are done.{% endif %}</p>
@@ -10,7 +10,7 @@
 {% if any_dismissed %}
 <form method="post" action="{{ request.script_root }}/checklist/reopen">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <p><button type="submit">Show the dismissed items again</button></p>
+  <p><button type="submit" class="secondary outline">Show the dismissed items again</button></p>
 </form>
 {% endif %}
 {% endblock %}

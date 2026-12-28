@@ -52,7 +52,7 @@ def test_an_author_page_lists_every_media_crediting_the_author_however_the_name_
         assert title in page
     assert page.index("<h2>Books</h2>") < page.index("<h2>Audiobooks</h2>") and "Dune" not in page
     assert "Unnamed Author Book" not in page  # a longer name that merely contains it is another author
-    assert "held" in page and "not held" in page
+    assert "Held" in page and "Not held" in page
 
 
 def test_an_author_page_matches_without_regard_to_case_spacing_or_punctuation(house):

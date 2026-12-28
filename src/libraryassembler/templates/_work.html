@@ -1,6 +1,8 @@
 {# One work in a result: its title, what the library has of each format, and Get it as ebook, audiobook or both. #}
+{% from "_ui.html" import format_badge, state_badge %}
 {% macro state(label, one) -%}
-<span class="format-state state-{{ one.code }}">{{ label }}: {% if one.media_id %}<a href="{{ request.script_root }}/media/{{ one.media_id }}">{{ one.label }}</a>{% else %}{{ one.label }}{% endif %}</span>
+<span class="format-state">{{ format_badge("audiobook" if label == "Audiobook" else "book") }}
+  {% if one.media_id %}<a href="{{ request.script_root }}/media/{{ one.media_id }}">{{ state_badge(one.code, one.label|capitalize) }}</a>{% else %}{{ state_badge(one.code, one.label|capitalize) }}{% endif %}</span>
 {%- endmacro %}
 
 {% macro work_row(hit, q, found=(), numbered=False) %}

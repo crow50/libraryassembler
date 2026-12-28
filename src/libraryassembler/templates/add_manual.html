@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Add{% endblock %}
+{% block title %}Add · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Add one by hand</h1>
 <p><a href="{{ request.script_root }}/add">Search for it first</a>: the works, their series and the editions come from Open Library.
-Add by hand only what no search finds. Only the kind and the title are needed; a media added here exists before any file does.</p>
+Add by hand only what no search finds. Only the kind and the title are needed; a book added here exists before any file does.</p>
 {% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
 <form method="post" action="{{ request.script_root }}/add/manual">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

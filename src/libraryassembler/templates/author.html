@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — {{ page.name }}{% endblock %}
+{% from "_ui.html" import media_row %}
+{% block title %}{{ page.name }} · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>{{ page.name or "Author" }}</h1>
 {% if page.name %}<p><a href="{{ request.script_root }}/follows/author?name={{ page.name|urlencode }}">Follow this author…</a>
@@ -10,10 +11,9 @@
 {% set shown = page.works|selectattr("kind", "equalto", kind)|list %}
 {% if shown %}
 <h2>{{ label }}</h2>
-<ul>
+<ul class="shelf">
   {% for work in shown %}
-  <li><a href="{{ request.script_root }}/media/{{ work.id }}">{{ work.title }}</a>
-    <small>{% set primary = work.series_memberships|selectattr("is_primary")|first %}{% if primary %}<a href="{{ request.script_root }}/series/{{ primary.series_id }}">{{ primary.series.name }}{% if primary.position is not none %} #{{ "%g"|format(primary.position) }}{% endif %}</a>, {% endif %}{% if work.copies %}held{% elif work.wanted %}wanted{% else %}not held{% endif %}</small></li>
+  {{ media_row(work, authors=false, series_link=(work.series_memberships|selectattr("is_primary")|first)) }}
   {% endfor %}
 </ul>
 {% endif %}

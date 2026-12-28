@@ -14,7 +14,7 @@
     {% if dismissable and entry.can_dismiss %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/checklist/dismiss/{{ entry.key }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Dismiss</button>
+      <button type="submit" class="secondary outline">Dismiss</button>
     </form>
     {% endif %}
   </li>

@@ -331,8 +331,8 @@ def pages(house, add_member, sign_in, csrf_token):  # noqa: F811
 def test_the_media_page_offers_merging_to_an_admin_only(pages):
     app, clients, ana, key, writer, csrf = pages
 
-    assert "Merge into another media" in text(ana.get("/media/2"))
-    assert "Merge into another media" not in text(clients["Sam"].get("/media/2"))
+    assert "Merge into another book" in text(ana.get("/media/2"))
+    assert "Merge into another book" not in text(clients["Sam"].get("/media/2"))
 
 
 def test_the_picker_searches_the_same_kind_and_the_confirmation_says_what_moves(pages):

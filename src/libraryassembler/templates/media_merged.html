@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% from "_ui.html" import through_name %}
 {% set media = view.media %}
-{% block title %}{{ app_name }} — {{ media.title }} (merged){% endblock %}
+{% block title %}{{ media.title }} (merged) · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>{{ media.title }}</h1>
 <div class="disputed" role="note">
   <strong>This media was merged into <a href="{{ request.script_root }}/media/{{ survivor.id }}">“{{ survivor.title }}”</a></strong>
-  on {{ media.merged_at.strftime("%Y-%m-%d %H:%M UTC") }}. It is no longer in the library; its copies, identifiers and series
-  places are on that media now.
+  on {{ media.merged_at|local_time }}. It is no longer in the library; its copies, identifiers and series
+  places are on that book now.
   {% if may_undo %}
   <form class="inline-form" method="post" action="{{ request.script_root }}/media/{{ media.id }}/merge/undo">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit">Undo the merge</button>
+    <button type="submit" class="secondary outline">Undo the merge</button>
     <small>Everything it moved goes back where it was.</small>
   </form>
   {% endif %}
@@ -32,7 +33,7 @@
 <h2>History</h2>
 <ul class="history">
   {% for line in view.history %}
-  <li>{{ line.kind }} — by {{ line.by }}{% if line.through != "web" %}, through {{ line.through }}{% endif %}, {{ line.when }}{% if line.outcome != "succeeded" %} ({{ line.outcome }}){% endif %}</li>
+  <li><strong>{{ line.kind }}</strong> by {{ line.by }}{% if line.through != "web" %}, through {{ through_name(line.through) }}{% endif %}, {{ line.when }}{% if line.outcome != "succeeded" %} ({{ line.outcome }}){% endif %}</li>
   {% endfor %}
 </ul>
 {% endblock %}

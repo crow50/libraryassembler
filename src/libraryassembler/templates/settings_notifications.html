@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}{{ app_name }} — Notifications{% endblock %}
+{% block title %}Notifications · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/settings">Settings</a></p>
+<p class="crumb"><a href="{{ request.script_root }}/settings">Settings</a></p>
 <h1>Notifications</h1>
 <p>A notification target is where the library sends a short message when something needs you: a phone app, a chat room,
   an email address, a web address of your own. It sends them with <a href="https://github.com/caronc/apprise/wiki">Apprise</a>,
@@ -27,14 +27,14 @@
     {% if item.unhealthy %}<br><small>A message was given up after a day. It is working again once a send succeeds.</small>{% endif %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/notifications/{{ item.id }}/test">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit">Send a test</button>
+      <button type="submit" class="secondary outline">Send a test</button>
     </form>
     <form class="inline-form" method="post" action="{{ request.script_root }}/settings/notifications/{{ item.id }}/enabled">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if item.enabled and item.state != "off" %}
-      <input type="hidden" name="enabled" value="0"><button type="submit">Switch off</button>
+      <input type="hidden" name="enabled" value="0"><button type="submit" class="secondary outline">Switch off</button>
       {% else %}
-      <input type="hidden" name="enabled" value="1"><button type="submit">Switch on</button>
+      <input type="hidden" name="enabled" value="1"><button type="submit" class="secondary outline">Switch on</button>
       {% endif %}
     </form>
     <details><summary>Change</summary>
@@ -53,18 +53,18 @@
       </form>
       <form method="post" action="{{ request.script_root }}/settings/notifications/{{ item.id }}/remove">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <p><button type="submit">Remove this target</button> <small>Its log goes with it; History keeps that it existed.</small></p>
+        <p><button type="submit" class="secondary outline">Remove this target</button> <small>Its log goes with it; History keeps that it existed.</small></p>
       </form>
     </details>
     <details><summary>Delivery log (the last 30 days, newest first)</summary>
       {% if log[item.id] %}
-      <table class="plain">
+      <table class="plain stack">
         <thead><tr><th>When</th><th>What</th><th>Result</th></tr></thead>
         <tbody>
         {% for line in log[item.id] %}
-        <tr><td>{{ line.at.strftime("%Y-%m-%d %H:%M") }} UTC</td>
-          <td>{{ line.event or "test" }}</td>
-          <td>{{ {"sent": "sent", "failed": "failed, will try again", "dropped": "given up", "test": "test"}[line.outcome] }}{% if line.detail %}: {{ line.detail }}{% endif %}</td></tr>
+        <tr><td>{{ line.at|local_time }}</td>
+          <td data-label="What">{{ line.event or "test" }}</td>
+          <td data-label="Result">{{ {"sent": "sent", "failed": "failed, will try again", "dropped": "given up", "test": "test"}[line.outcome] }}{% if line.detail %}: {{ line.detail }}{% endif %}</td></tr>
         {% endfor %}
         </tbody>
       </table>

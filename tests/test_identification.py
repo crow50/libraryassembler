@@ -378,4 +378,4 @@ def test_an_uploaded_epub_appears_in_the_library_and_the_activity_page_links_it(
     assert "Received 1 file as 1 item. 1 identified." in activity and "/media/1" in activity
     assert "The Way of Kings" in library_page and "Brandon Sanderson" in library_page
     media_page = browser.get("/media/1").get_data(as_text=True)
-    assert "by ingestion" in media_page and "Identification — by Sam" in media_page
+    assert "by ingestion" in media_page and "Identified</strong> by Sam" in media_page

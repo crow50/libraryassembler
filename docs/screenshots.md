@@ -20,7 +20,8 @@ pull in Playwright.
 ```
 screenshots/<label>/            label defaults to "latest"; git-ignored
   manifest.json                 what each file is, the viewports, the clock
-  phone/NN-<id>.png             390x844 at 2x, touch, full page
+  phone/NN-<id>.png             390x844 at 2x, touch, full page, light
+  phone-dark/NN-<id>.png        the same, with the device set to dark
   desktop/NN-<id>.png           1280x800 at 1x, full page
 ```
 
@@ -29,11 +30,17 @@ Hand the folder to a reviewer in one call, for example
 
 ## Why two runs give the same bytes
 
-- **Fixed data.** For each viewport it starts the real server on a free port with a new, empty data directory
-  (`LIBRARYASSEMBLER_HOME`), reads the one-time setup code from the console, and makes the admin Avery and the member
-  Blake through the pages themselves. Names and passwords are made up in the script. Nothing is read from a real library.
-- **Fixed clock.** `page.clock.set_fixed_time` pins the browser's `Date`. No page shows a server time yet; when one
-  does, pin it or mask it here.
+- **Fixed data.** For each viewport it starts the real server on a free port with a new data directory
+  (`LIBRARYASSEMBLER_HOME`). `e2e/screenshots/seed.py` puts a made-up library in it first: nine books and audiobooks of
+  invented authors, two series, wants, a download at 42%, a search due later, an upload that arrived with one item that
+  needs a look, an indexer and a download client, and a cover for each ebook that the capture script draws as a title
+  card (the covers folder is where the server keeps covers it fetched, so no network is needed). Then the script reads
+  the one-time setup code from the console and makes the admin Avery and the member Blake through the pages themselves.
+  Names and passwords are made up. Nothing is read from a real library, and Open Library is switched off in the data.
+- **Fixed clock.** `page.clock.set_fixed_time` pins the browser's `Date`. Times on the pages are `<time>` elements the
+  browser rewrites in its own zone (New York here), and the seed puts every moment relative to the pinned clock, so
+  they read the same each run. The one exception is Wanted: the background searcher stamps the real next-search time
+  on a wanted book, so those times can differ between runs. A new page that shows an unseeded server time must pin or mask it here.
 - **Nothing moving.** `animations="disabled"`, `caret="hide"`, reduced motion, no service worker, fonts awaited,
   locale `en-US`, time zone New York, light scheme, fixed viewports. The app serves its own CSS and htmx, so there is
   no network to vary.

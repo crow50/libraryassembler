@@ -81,7 +81,7 @@ def test_a_member_adds_a_book_finds_it_edits_the_title_sees_both_values_and_reve
     assert edited.status_code == 303
     shown = text(sam.get(f"/media/{media_id(added)}"))
     assert "The Hobbit" in shown and "Earlier values" in shown and "Hobit" in shown
-    assert "Metadata edit" in shown
+    assert "Details edited" in shown
 
     back = post(sam, csrf_token, f"/media/{media_id(added)}/fields/title/revert", form_page=f"/media/{media_id(added)}")
     assert back.status_code == 303
@@ -207,7 +207,7 @@ def test_an_audiobook_with_an_asin_and_a_want_is_added_and_lands_on_the_wanted_l
                  asin="b08g9prs1k", wanted="on", description="A lone astronaut.")
 
     page = text(sam.get(added.headers["Location"]))
-    assert "Audiobook" in page and "<strong>wanted</strong>" in page and "B08G9PRS1K" in page
+    assert "Audiobook" in page and '<span class="badge badge-wanted">Wanted</span>' in page and "B08G9PRS1K" in page
     assert "Andy Weir, Ray Porter" in page and "A lone astronaut." in page
     assert titles(sam.get("/wanted")) == ["Project Hail Mary"]
 
@@ -252,7 +252,7 @@ def test_the_media_page_says_where_each_field_came_from_and_shows_the_history(ho
     page = text(browsers["Ana"].get(f"/media/{made}"))
 
     assert "Where each field came from" in page and "by Sam, " in page and "UTC" in page
-    assert "Media added — by Sam" in page and "not yet checked against a metadata service" in page
+    assert "Added to the library</strong> by Sam" in page and "Not yet checked against a metadata service" in page
     assert "No copy is held" in page and "Not in a series" in page
 
 
@@ -277,7 +277,7 @@ def test_edit_keeps_every_old_value_and_says_so(house, csrf_token):
 
     assert "<h1>The Hobbit, or There and Back Again</h1>" in page
     assert "by Ana, " in page
-    assert page.count("Metadata edit — by Ana") == 5  # the first edit changed three fields, the second two
+    assert page.count("Details edited</strong> by Ana") == 5  # the first edit changed three fields, the second two
     assert "The Hobbit <small>(by Ana" in page and "Hobit <small>(by Sam" in page
 
 
@@ -307,7 +307,7 @@ def test_wanting_is_a_toggle_and_it_is_in_history(house, csrf_token):
     post(sam, csrf_token, path + "/wanted", form_page=path, wanted="0")
 
     assert titles(sam.get("/wanted")) == [] and "Nothing is wanted" in text(sam.get("/wanted"))
-    assert text(sam.get(path)).count("Metadata edit — by Sam") == 2
+    assert text(sam.get(path)).count("Details edited</strong> by Sam") == 2
 
 
 def test_reverting_a_field_that_was_never_changed_is_refused_with_the_reason(house, csrf_token):

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% set one = summary.want_list %}
-{% block title %}{{ app_name }} — {{ one.name }}{% endblock %}
+{% block title %}{{ one.name }} · {{ app_name }}{% endblock %}
 {% block content %}
-<p><a href="{{ request.script_root }}/wantlists">← Want lists</a></p>
+<p class="crumb"><a href="{{ request.script_root }}/wantlists">Want lists</a></p>
 <h1>{{ one.name }}</h1>
-<p>{{ "Audiobooks" if one.kind == "audiobook" else "Books" }}, {{ summary.total }} line{{ "" if summary.total == 1 else "s" }}, made by {{ one.created_by }}, {{ one.created_at.strftime("%Y-%m-%d %H:%M UTC") }}. <strong>{{ one.state }}</strong>.</p>
+<p>{{ "Audiobooks" if one.kind == "audiobook" else "Books" }}, {{ summary.total }} line{{ "" if summary.total == 1 else "s" }}, made by {{ one.created_by }}, {{ one.created_at|local_time }}. <strong>{{ one.state }}</strong>.</p>
 <div id="progress"{% if summary.counts["pending"] or summary.queued %} hx-get="{{ request.script_root }}/wantlists/{{ one.id }}/progress" hx-trigger="every 5s [document.visibilityState === 'visible']" hx-swap="innerHTML"{% endif %}>
   {% include "_wantlist_progress.html" %}
 </div>
@@ -21,7 +21,7 @@
   <small>Only what is Matched now is wanted, a few at a time. Resolve the rest below, then confirm again.</small>
 </form>
 <form method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/discard" class="inline-form">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Discard the whole list</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary outline">Discard the whole list</button>
 </form>
 {% endif %}
 <h2 id="entries">{{ titles[bucket] if bucket else "Every line" }}</h2>
@@ -50,11 +50,11 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Add anyway</button></form>
     <form class="inline-form" method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/entries/{{ entry.id }}/rematch">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label>Correct the line <input name="text" value="{{ entry.raw }}" size="40"></label><button type="submit">Match again</button></form>
+      <label>Correct the line <input name="text" value="{{ entry.raw }}" size="40"></label><button type="submit" class="secondary outline">Match again</button></form>
     {% endif %}
     {% if entry.state in ("open", "queued") and one.state not in ("done", "discarded") %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/wantlists/{{ one.id }}/entries/{{ entry.id }}/discard">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Leave it out</button></form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary outline">Leave it out</button></form>
     {% endif %}
   </li>
   {% endfor %}

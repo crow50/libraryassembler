@@ -7,7 +7,7 @@ message at the top of the page, above everything else. The pages work with no sc
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from urllib.parse import urlsplit, urlunsplit
 
 from markupsafe import Markup
@@ -15,7 +15,9 @@ from flask import Flask, flash, g, make_response, redirect, render_template, req
 from werkzeug.wrappers import Response
 
 from .members.roles import Area, may
+from .provenance.wording import describe as describe_activity
 from .refusal import Refusal
+from .timefmt import time_element
 
 #: The two kinds of message a state change can leave: it worked, or it was refused (spec section 5). A refusal
 #: says why in the sentence of a reason from the closed list (``reasons.py``), never in free text.
@@ -110,27 +112,15 @@ def file_size(size: int) -> str:
 
 
 def local_time(when: datetime | None, style: str = "datetime") -> Markup:
-    """A moment as a ``<time>`` element: the page shows it in the viewer's own time zone, and says UTC without script.
-
-    ``style`` is ``datetime`` (27 Dec 2026, 2:00 PM) or ``date`` (27 Dec 2026). The element carries the exact moment,
-    so ``static/layout.js`` can rewrite its text; with no script the text is the same moment in UTC, labelled as such.
-    A naive moment is taken to be UTC, which is how the database keeps them.
-    """
-    if when is None:
-        return Markup("")
-    moment = when.replace(tzinfo=timezone.utc) if when.tzinfo is None else when.astimezone(timezone.utc)
-    if style == "date":
-        text = f"{moment.day} {moment:%b %Y}"
-    else:
-        text = f"{moment.day} {moment:%b %Y}, {moment:%H:%M} UTC"
-    return Markup('<time datetime="{}" data-style="{}">{}</time>').format(
-        moment.strftime("%Y-%m-%dT%H:%M:%SZ"), style, text)
+    """A moment as a ``<time>`` element, shown in the viewer's own time zone (see ``timefmt``)."""
+    return time_element(when, style)
 
 
 def init_app(app: Flask) -> None:
     """Give every template the menu and what it needs to draw it."""
     app.add_template_filter(file_size, "file_size")
     app.add_template_filter(local_time, "local_time")
+    app.add_template_filter(describe_activity, "activity_words")
 
     @app.context_processor
     def layout_context() -> dict:
