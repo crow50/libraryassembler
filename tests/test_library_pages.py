@@ -383,3 +383,26 @@ def test_a_media_with_many_identifiers_shows_the_first_few_and_folds_the_rest(ho
     assert '<details class="more-identifiers">' in page
     few = text(sam.get(f"/media/{media_id(add_book(sam, csrf_token, title='Other'))}"))
     assert "more</summary>" not in few
+
+
+def test_the_edit_page_sets_narrators_publisher_year_and_language_and_the_page_shows_where_they_came_from(house):
+    app, browsers = house
+    first = seed(app, ("audiobook", "Dune", "Frank Herbert"))[0]
+    sam = browsers["Sam"]
+    page = text(sam.get(f"/media/{first}/edit"))
+    assert 'name="narrators"' in page and 'name="publisher"' in page and 'name="year"' in page
+
+    token = sam.get(f"/media/{first}/edit").get_data(as_text=True)
+    csrf = re.search(r'name="csrf_token" value="([^"]+)"', token).group(1)
+    done = sam.post(f"/media/{first}/edit", data={
+        "csrf_token": csrf, "title": "Dune", "authors": "Frank Herbert", "description": "",
+        "narrators": "Scott Brick\nOrlagh Cassidy", "publisher": "Macmillan Audio", "year": "2007",
+        "language": "English"})
+    assert done.status_code == 303
+    shown = text(sam.get(f"/media/{first}"))
+    assert "Scott Brick, Orlagh Cassidy" in shown and "Macmillan Audio" in shown and "2007" in shown
+    assert "English" in shown and "Take narrators back" in shown
+
+    bad = sam.post(f"/media/{first}/edit", data={
+        "csrf_token": csrf, "title": "Dune", "authors": "Frank Herbert", "description": "", "year": "soon"})
+    assert "must be a year" in text(bad)

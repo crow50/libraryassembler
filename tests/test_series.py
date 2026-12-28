@@ -391,3 +391,46 @@ def test_the_series_routes_are_in_the_openapi_document(house):
     paths = app.test_client().get("/api/v1/openapi.json").get_json()["paths"]
 
     assert {"/api/v1/series", "/api/v1/series/{series_id}", "/api/v1/media/{media_id}/series"} <= set(paths)
+
+
+# --- editing by hand and taking back (#266) -------------------------------------------------------------------------
+
+
+def test_a_place_can_be_changed_a_series_left_and_the_series_taken_back_to_the_one_before(db_session):
+    first = book(db_session, "The Way of Kings")
+    series_service.link(db_session, SAM, first.id, "The Stormlight Archive", position=1)
+    series_service.link(db_session, SAM, first.id, "Cosmere", position=3, primary=True)
+    stormlight = db_session.scalars(select(Series).where(Series.name == "The Stormlight Archive")).one()
+
+    series_service.link(db_session, SAM, first.id, "The Stormlight Archive", position=2)  # change the place
+    assert {entry.series.name: entry.position for entry in first.series_memberships} == {
+        "The Stormlight Archive": 2.0, "Cosmere": 3.0}
+
+    series_service.unlink(db_session, SAM, first.id, stormlight.id)
+    assert [entry.series.name for entry in first.series_memberships] == ["Cosmere"]
+    assert db_session.get(Series, stormlight.id) is not None  # the series stays
+
+    series_service.revert(db_session, SAM, first.id)  # back to both, at the places before the leaving
+    assert {entry.series.name: entry.position for entry in first.series_memberships} == {
+        "The Stormlight Archive": 2.0, "Cosmere": 3.0}
+    assert sum(1 for entry in first.series_memberships if entry.is_primary) == 1
+
+
+def test_leaving_a_series_it_is_not_in_and_taking_back_with_nothing_before_are_refused(db_session):
+    first = book(db_session, "The Way of Kings")
+    other = series_service.link(db_session, SAM, book(db_session, "Elantris").id, "Cosmere").series
+
+    with refused("series_not_linked"):
+        series_service.unlink(db_session, SAM, first.id, other.id)
+    with refused("media_nothing_to_revert"):
+        series_service.revert(db_session, SAM, first.id)
+
+
+def test_the_primary_passes_to_another_place_when_the_primary_one_is_left(db_session):
+    first = book(db_session, "The Way of Kings")
+    one = series_service.link(db_session, SAM, first.id, "The Stormlight Archive", position=1).series
+    series_service.link(db_session, SAM, first.id, "Cosmere", position=3)
+
+    series_service.unlink(db_session, SAM, first.id, one.id)
+
+    assert [(entry.series.name, entry.is_primary) for entry in first.series_memberships] == [("Cosmere", True)]

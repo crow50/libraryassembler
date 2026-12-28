@@ -54,15 +54,41 @@ def wanted_page():
                            states=retrieval_wanted.states_for(session, [row.id for row in listing.rows]))
 
 
+_PICTURES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
+
 @bp.get("/media/<int:media_id>/cover")
 def cover(media_id: int):
     """The cover picture of a media, from the copy kept here. 404 when there is none: the page draws a blank cover."""
     path = covers.cover_path(get_session(), media_id)
     if path is None:
         return make_response("", 404)
-    response = send_file(path, mimetype="image/jpeg", max_age=7 * 24 * 3600)
+    response = send_file(path, mimetype=_PICTURES.get(path.suffix, "image/jpeg"), max_age=7 * 24 * 3600)
     response.headers["Cache-Control"] = "private, max-age=604800"
     return response
+
+
+@bp.post("/media/<int:media_id>/cover/choose")
+def choose_cover(media_id: int):
+    """Choose the cover from the file itself or from Open Library. It is a revision, so it can be taken back."""
+    try:
+        covers.choose(get_session(), web.acting(), media_id, request.form.get("source", ""))
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{media_id}", "The cover is changed. The one before is in History and can be taken back.")
+
+
+@bp.post("/media/<int:media_id>/cover/upload")
+def upload_cover(media_id: int):
+    """Use a picture of your own as the cover. It must be a JPEG, PNG or WebP picture, 5 MB at most."""
+    sent = request.files.get("picture")
+    data = sent.stream.read(covers.MAX_UPLOAD + 1) if sent is not None and sent.filename else b""
+    try:
+        covers.upload(get_session(), web.acting(), media_id, data)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{media_id}", "Your picture is the cover now. The one before is in History and can be "
+                                     "taken back.")
 
 
 @bp.get("/series")
@@ -211,6 +237,7 @@ def media_page(media_id: int):
                            getting=retrieval_wanted.state_of(session, view.media),
                            grab_history=retrieval_wanted.for_media(session, media_id),
                            held_why=retrieval_wanted.held_sentence,
+                           cover_choices=covers.candidates(session, view.media),
                            may_merge=merge.may_undo(acting), may_delete=delete.may_delete(acting),
                            may_undo=lambda copy: undo.may_undo_copy(session, acting, copy),
                            may_remove=lambda copy: recycle.may_remove(session, acting, copy),
@@ -287,7 +314,7 @@ def merge_undo(media_id: int):
 @bp.get("/media/<int:media_id>/edit")
 def edit_page(media_id: int):
     found = media.get(get_session(), media_id)
-    return render_template("media_edit.html", error=None, media=found, values=detail.form_values(found))
+    return render_template("media_edit.html", error=None, media=found, values=detail.form_values(get_session(), found))
 
 
 @bp.post("/media/<int:media_id>/edit")
@@ -297,7 +324,9 @@ def edit(media_id: int):
     try:
         found = fields.edit(get_session(), web.acting(), media_id, {
             "title": form.get("title", ""), "authors": form.get("authors", ""),
-            "description": form.get("description", "")})
+            "description": form.get("description", ""), "narrators": form.get("narrators", ""),
+            "publisher": form.get("publisher", ""), "year": form.get("year", ""),
+            "language": form.get("language", "")})
     except Refusal as refusal:
         if refusal.code == "media_not_found":
             raise
@@ -373,6 +402,26 @@ def link_series(media_id: int):
     except Refusal as refusal:
         return _refused(refusal, f"/media/{media_id}")
     return _to(f"/media/{media_id}", f"In the series “{linked.series.name}”.")
+
+
+@bp.post("/media/<int:media_id>/series/<int:series_id>/remove")
+def unlink_series(media_id: int, series_id: int):
+    """Take the media out of one series. The series stays."""
+    try:
+        series.unlink(get_session(), web.acting(), media_id, series_id)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{media_id}", "Taken out of the series. The series stays, and History has the old place.")
+
+
+@bp.post("/media/<int:media_id>/series/revert")
+def revert_series(media_id: int):
+    """Take the media's places in series back to what they were before the last change."""
+    try:
+        series.revert(get_session(), web.acting(), media_id)
+    except Refusal as refusal:
+        return _refused(refusal, f"/media/{media_id}")
+    return _to(f"/media/{media_id}", "The series are back to what they were before.")
 
 
 __all__ = ["bp"]

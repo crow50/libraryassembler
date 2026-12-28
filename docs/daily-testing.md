@@ -78,6 +78,16 @@ to say what you found. Updated 27 December 2026.
   data, unless the files were already filed), blocks that release with your name and a note, counts toward the retry cap
   and searches for the next release now. **Remove this copy** on a copy that came from a download has a box, ticked, to block
   the release it came from.
+- **Editing every detail, covers and refresh.** Edit on a book's page now also sets **narrators, publisher, year
+  published and language**; each is your own value that a refresh never overwrites, shows where it came from, and has
+  **Take it back**. A series place is changed by putting the book in the same series again with the new place; **Take out of
+  this series** leaves one (the series stays) and **Take the series back to the one before** undoes the last change.
+  **Choose the cover**: with nobody having chosen, the cover inside the file (an EPUB's, an audiobook's tag, a picture
+  in the folder) is shown first, then Open Library's; you can pick either, or upload a JPEG, PNG or WebP picture of
+  your own (5 MB at most). Each choice is in History and can be taken back. **Refresh details** asks every metadata
+  service that is switched on, by the ISBN and (for an audiobook) the ASIN, and keeps what you set. A change of title, author or series that
+  would rename filed copies still leaves the files where they are: renaming them goes through the preview of the next item
+  (#265).
 - **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
   `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
   own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;

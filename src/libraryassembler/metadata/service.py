@@ -233,7 +233,7 @@ class Refreshed:
         """What happened, in a sentence or two."""
         if not self.found:
             return "No metadata service knows this ISBN. Nothing was changed."
-        said = [f"{self.provider} knows this book."]
+        said = [f"{self.provider} {'know' if ' and ' in (self.provider or '') else 'knows'} this book."]
         said.append(f"Filled in: {', '.join(self.applied)}." if self.applied else "Nothing needed filling in.")
         if self.kept:
             said.append(f"Left as you set them: {', '.join(self.kept)}.")
@@ -249,14 +249,26 @@ def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: b
     asin = next((item.value for item in media.identifiers if item.scheme == "asin"), None)
     if isbn is None and asin is None:
         raise Refusal("media_no_isbn", {"title": media.title})
-    # An audiobook is looked up by its ASIN when it has one (an ISBN on an audiobook is often its book's); a book by
-    # its ISBN.
-    by_asin = asin is not None and (media.kind == "audiobook" or isbn is None)
-    lookup = find(session, acting, isbn=None if by_asin else isbn, asin=asin if by_asin else None, refresh=refresh)
-    if not lookup.records:
-        return Refreshed(media, None, False, from_cache=lookup.from_cache)
-    record = lookup.records[0]
-    result = Refreshed(media, record.provider, True, from_cache=lookup.from_cache)
+    # Every switched-on provider that can answer for an identifier the media has is asked (#266): Open Library by its
+    # ISBN, and Audnexus by its ASIN for an audiobook (or for a media that has no ISBN). An ebook's ASIN is a Kindle
+    # one, which an audiobook service cannot answer for, so a book with an ISBN is not asked by ASIN. What each says is
+    # kept as claims and truth discovery picks, below.
+    ask_asin = asin is not None and (media.kind == "audiobook" or isbn is None)
+    lookups = []
+    if isbn is not None:
+        lookups.append(find(session, acting, isbn=isbn, asin=None, refresh=refresh))
+    if ask_asin:
+        lookups.append(find(session, acting, isbn=None, asin=asin, refresh=refresh))
+    records = [record for lookup in lookups for record in lookup.records]
+    from_cache = all(lookup.from_cache for lookup in lookups)
+    if not records:
+        return Refreshed(media, None, False, from_cache=from_cache)
+    # The record the ISBN rule and the identifiers come from is the one for the identifier the media is looked up by
+    # first: an audiobook by its ASIN when it has one, a book by its ISBN.
+    lookup = lookups[-1] if ask_asin else lookups[0]
+    record = (lookup.records or records)[0]
+    providers = list(dict.fromkeys(item.provider for item in records))
+    result = Refreshed(media, " and ".join(providers), True, from_cache=from_cache)
     # Truth discovery chooses each field from every kept claim about this media (ADR 0008): a field a member set is
     # never touched, a title or author that would rename filed copies waits, and what it chose says which records
     # supported it.
@@ -271,7 +283,7 @@ def refresh_media(session: Session, acting: Acting, media_id: int, *, refresh: b
         {chooser.APPLIED: result.applied, chooser.KEPT: result.kept, chooser.UNCHANGED: result.unchanged,
          chooser.WAITING: result.waiting}[choice.status].append(choice.field)
     # Keep only the most relevant ISBN (#171): the provider's own ids all go in, the ISBNs only as the rule picks.
-    chosen_isbn = isbn_rule.pick(session, media, lookup.records)
+    chosen_isbn = isbn_rule.pick(session, media, lookup.records or records)
     media_service.add_identifiers(session, acting, media.id, [
         *[(scheme, value) for scheme, value in record.identifiers if scheme != "isbn"],
         *([("isbn", chosen_isbn)] if chosen_isbn else [])])

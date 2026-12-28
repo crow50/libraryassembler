@@ -29,7 +29,7 @@ from ..api.schemas import (ChooseIn, ConfirmOut, EntryQuery, RematchIn, WantEntr
                            SeriesGetIn, SeriesGetOut, TrustList, TruthRunOut, WorksSearch, WorksSearchOut,
                            AcceptIn, AcceptOut, AuthorCandidatePage, AuthorCandidateQuery, SuggestionPage, BackfillDone,
                            BackfillOut, FollowEntryOut, FollowIn, FollowOut, FollowPage, FollowPatch, SyncOut,
-                           DeleteOut, DeleteQuery, FailedIn)
+                           DeleteOut, DeleteQuery, FailedIn, CoverChoiceIn, CoverChoicesOut)
 from ..api.spec import PREFIX, spec
 from ..database import get_session
 from ..members import web
@@ -70,6 +70,35 @@ def list_media(query: MediaListQuery):
 def get_media(media_id: int):
     """One media with its identifiers and copies."""
     return media_api.one(get_session(), media_id)
+
+
+@bp.get("/media/<int:media_id>/cover/choices")
+@spec.validate(resp=Response(HTTP_200=CoverChoicesOut, HTTP_401=ProblemDetails, HTTP_404=ProblemDetails),
+               tags=["media"], force_resp_serialize=True, operation_id="getCoverChoices")
+def get_cover_choices(media_id: int):
+    """Which covers can be chosen for a media, and which one a member chose."""
+    return media_api.cover_choices(get_session(), media_id)
+
+
+@bp.post("/media/<int:media_id>/cover")
+@spec.validate(json=CoverChoiceIn, resp=Response(HTTP_200=CoverChoicesOut, HTTP_401=ProblemDetails,
+                                                 HTTP_403=ProblemDetails, HTTP_404=ProblemDetails,
+                                                 HTTP_409=ProblemDetails),
+               tags=["media"], force_resp_serialize=True, operation_id="chooseCover")
+def choose_media_cover(media_id: int, json: CoverChoiceIn):
+    """Choose the cover from the file itself or from Open Library (a read-write key). A revision: it shows in History
+    and can be taken back with the revert of the field `cover`. Refused when there is none (`cover_not_available`)."""
+    return media_api.choose_cover(get_session(), web.acting(), media_id, json.source)
+
+
+@bp.put("/media/<int:media_id>/cover")
+@spec.validate(resp=Response(HTTP_200=CoverChoicesOut, HTTP_400=ProblemDetails, HTTP_401=ProblemDetails,
+                             HTTP_403=ProblemDetails, HTTP_404=ProblemDetails),
+               tags=["media"], force_resp_serialize=True, operation_id="uploadCover")
+def upload_media_cover(media_id: int):
+    """Use a picture of your own as the cover (a read-write key): send the picture as the request body. It must be a
+    JPEG, PNG or WebP picture of 5 MB at most (`cover_invalid`); it is chosen as the cover, as a revision."""
+    return media_api.upload_cover(get_session(), web.acting(), media_id, request.get_data(cache=False))
 
 
 @bp.get("/media/<int:media_id>/cover")
@@ -152,6 +181,24 @@ def undo_media_merge(media_id: int):
 def link_media_to_series(media_id: int, json: SeriesLinkIn):
     """Put a media in a series (a read-write key). The series is found by the library's rule or made; never merged."""
     return series_api.link(get_session(), web.acting(), media_id, json)
+
+
+@bp.delete("/media/<int:media_id>/series/<int:series_id>")
+@spec.validate(resp=Response(HTTP_200=MediaOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails),
+               tags=["series"], force_resp_serialize=True, operation_id="unlinkMediaFromSeries")
+def unlink_media_from_series(media_id: int, series_id: int):
+    """Take a media out of one series (a read-write key). The series stays; History keeps the old place."""
+    return series_api.unlink(get_session(), web.acting(), media_id, series_id)
+
+
+@bp.post("/media/<int:media_id>/series/revert")
+@spec.validate(resp=Response(HTTP_200=MediaOut, HTTP_401=ProblemDetails, HTTP_403=ProblemDetails,
+                             HTTP_404=ProblemDetails, HTTP_409=ProblemDetails),
+               tags=["series"], force_resp_serialize=True, operation_id="revertMediaSeries")
+def revert_media_series(media_id: int):
+    """Take a media's places in series back to what they were before the last change (a read-write key)."""
+    return series_api.revert(get_session(), web.acting(), media_id)
 
 
 @bp.get("/series")

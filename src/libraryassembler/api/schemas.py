@@ -128,6 +128,17 @@ class DeleteOut(BaseModel):
     deleted: list[DeletedOut]
 
 
+class CoverChoiceIn(BaseModel):
+    source: str = Field(description="embedded (the cover in the file) or provider (Open Library's)")
+
+
+class CoverChoicesOut(BaseModel):
+    chosen: str | None = Field(description="What a member chose: embedded, provider, upload:<id>; null if nobody did")
+    embedded: bool = Field(description="The media's files have a cover")
+    provider: bool = Field(description="Open Library can be asked for one (an ISBN and the provider is on)")
+    upload: bool = Field(description="A picture of a member's own is kept")
+
+
 class MediaPatch(BaseModel):
     """The fields to change; a field left out is left alone, and a description of null clears it."""
 
@@ -135,6 +146,10 @@ class MediaPatch(BaseModel):
     authors: list[str] | None = None
     description: str | None = None
     wanted: bool | None = None
+    narrators: list[str] | None = None
+    publisher: str | None = None
+    year: int | None = None
+    language: str | None = None
 
 
 class MediaListQuery(PageParams):
@@ -166,6 +181,10 @@ class MediaOut(BaseModel):
     authors: list[str]
     description: str | None
     wanted: bool
+    narrators: list[str] | None = Field(default=None, description="Only in the answer for one media; null in lists")
+    publisher: str | None = Field(default=None, description="Only in the answer for one media; null in lists")
+    year: int | None = Field(default=None, description="Year first published; only in the answer for one media")
+    language: str | None = Field(default=None, description="Only in the answer for one media; null in lists")
     unverified: bool = Field(description="No metadata provider has confirmed the title and authors yet")
     held: bool = Field(description="At least one copy is held")
     identifiers: list[IdentifierOut]

@@ -16,13 +16,16 @@ from ..provenance.wording import describe as describe_activity
 from ..provenance.history import HistoryItem, ValueStep, field_origin, media_history
 from ..timefmt import time_element
 from ..truth import chosen as chosen_values
+from . import fields as fields_service
 from . import media as media_service
 from .models import Media, SeriesMembership
 
 #: The history items on the media page; the rest is on the admin's History page (a later ticket).
 HISTORY_LIMIT = 20
 
-LABELS = {"title": "Title", "authors": "Authors", "description": "Description", "wanted": "Wanted"}
+LABELS = {"title": "Title", "authors": "Authors", "description": "Description", "wanted": "Wanted",
+          "narrators": "Narrators", "publisher": "Publisher", "year": "Published", "language": "Language",
+          "cover": "Cover"}
 
 
 def _moment(moment: datetime) -> Markup:
@@ -100,6 +103,8 @@ class Detail:
     #: The chosen fields that have no column of their own: narrators, publisher, year, length.
     also: list[ChosenView]
     fields: list[FieldView]
+    #: The facts a member can set that have no column: narrators, publisher, year, language (#266).
+    details: list[FieldView]
     series: list[SeriesMembership]
     history: list[HistoryLine]
     more_history: bool
@@ -117,10 +122,11 @@ def _shown(value: object) -> str:
 
 def _field(session: Session, media: Media, name: str) -> FieldView:
     origin = field_origin(session, media.id, name)
-    current = getattr(media, name) if name != "authors" else media.author_names
+    current = fields_service.value_of(session, media, name)
     if origin is None:
         return FieldView(name, LABELS[name], current, None, False, [])
-    return FieldView(name, LABELS[name], current, origin_text(origin.current), bool(origin.derived_from),
+    return FieldView(name, LABELS[name], current, origin_text(origin.current),
+                     bool(origin.derived_from) or name in fields_service.HELD,
                      [(_shown(step.value), origin_text(step)) for step in origin.derived_from])
 
 
@@ -150,14 +156,22 @@ def detail(session: Session, media_id: int) -> Detail:
     ordered = sorted(media.series_memberships, key=lambda entry: (not entry.is_primary, entry.series.name.casefold()))
     views = [_view(item) for item in chosen_values.all_of(session, media.id)]
     return Detail(media, {view.field: view for view in views},
-                  [view for view in views if view.field in chosen_values.HELD_ALONE and view.text != "(none)"],
+                  [view for view in views if view.field in chosen_values.HELD_ALONE
+                   and view.field not in fields_service.HELD and view.text != "(none)"],
                   [_field(session, media, name) for name in ("title", "authors", "description", "wanted")],
+                  [_field(session, media, name) for name in fields_service.HELD],
                   ordered, [_line(item) for item in page.items], page.next_cursor is not None)
 
 
-def form_values(media: Media) -> dict[str, str]:
+def form_values(session: Session, media: Media) -> dict[str, str]:
     """The edit form's starting values."""
-    return {"title": media.title, "authors": "\n".join(media.author_names), "description": media.description or ""}
+    narrators = fields_service.value_of(session, media, "narrators")
+    year = fields_service.value_of(session, media, "year")
+    publisher = fields_service.value_of(session, media, "publisher")
+    language = fields_service.value_of(session, media, "language")
+    return {"title": media.title, "authors": "\n".join(media.author_names), "description": media.description or "",
+            "narrators": "\n".join(narrators or []), "publisher": publisher or "",
+            "year": "" if year is None else str(year), "language": language or ""}
 
 
 __all__ = ["Alternative", "ChosenView", "Detail", "FieldView", "HISTORY_LIMIT", "HistoryLine", "detail", "form_values",

@@ -346,3 +346,39 @@ def test_series_facts_compare_by_name_and_place():
     assert facts.fact_key("series", {"name": "", "position": 1}) is None
     assert facts.implication("series")(one, facts.fact_key("series", {"name": "Dune Chronicles", "position": 2})) > 0
     assert facts.implication("series")(one, facts.fact_key("series", {"name": "Other", "position": 1})) < 0
+
+
+# --- the facts a member sets by hand (#266) --------------------------------------------------------------------------
+
+
+def test_a_narrator_publisher_year_and_language_a_member_set_survive_a_refresh_and_can_be_taken_back(session):
+    media = book(session)
+    say(session, "Open Library", f"isbn:{ISBN}", publisher="Tor", year=2010, narrators=["Michael Kramer"])
+    choose_in(session, media)
+
+    fields.edit(session, SAM, media.id, {"publisher": "Tor Books", "year": "2011", "narrators": "Kate Reading",
+                                         "language": " English "})
+    again = choose_in(session, media)
+
+    assert [again[name].status for name in ("publisher", "year", "narrators")] == [chooser.KEPT] * 3
+    assert fields.value_of(session, media, "publisher") == "Tor Books"
+    assert fields.value_of(session, media, "year") == 2011
+    assert fields.value_of(session, media, "narrators") == ["Kate Reading"]
+    assert fields.value_of(session, media, "language") == "English"
+    assert fields.member_set(session, media, "publisher")
+
+    fields.revert(session, SAM, media.id, "publisher")  # back to what the library had chosen
+    assert fields.value_of(session, media, "publisher") == "Tor"
+    fields.revert(session, SAM, media.id, "language")  # nothing before it: cleared
+    assert fields.value_of(session, media, "language") is None
+
+
+def test_the_hand_edited_facts_are_checked(session):
+    media = book(session)
+
+    for field, value in (("year", "nineteen eighty-four"), ("year", 3000), ("publisher", "x" * 201),
+                         ("narrators", 5)):
+        with pytest.raises(Exception) as refused:
+            fields.edit(session, SAM, media.id, {field: value})
+        assert getattr(refused.value, "code", "") == "media_field_invalid"
+    assert history.latest_value(session, media.id, "year") is None

@@ -11,6 +11,10 @@ you can take any field back.</p>
   <p><label for="title">Title</label><input id="title" name="title" type="text" maxlength="500" required value="{{ values.get('title', '') }}"></p>
   <p><label for="authors">Authors</label><textarea id="authors" name="authors" rows="3">{{ values.get('authors', '') }}</textarea><small>One per line, or separated with semicolons.</small></p>
   <p><label for="description">Description</label><textarea id="description" name="description" rows="6">{{ values.get('description', '') }}</textarea></p>
+  <p><label for="narrators">Narrators</label><textarea id="narrators" name="narrators" rows="2">{{ values.get('narrators', '') }}</textarea><small>One per line. For an audiobook.</small></p>
+  <p><label for="publisher">Publisher</label><input id="publisher" name="publisher" type="text" maxlength="200" value="{{ values.get('publisher', '') }}"></p>
+  <p><label for="year">Year published</label><input id="year" name="year" type="text" inputmode="numeric" maxlength="4" value="{{ values.get('year', '') }}"></p>
+  <p><label for="language">Language</label><input id="language" name="language" type="text" maxlength="40" value="{{ values.get('language', '') }}"><small>A name or a code, such as English or en.</small></p>
   <p><button type="submit">Save</button> <a href="{{ request.script_root }}/media/{{ media.id }}">Cancel</a></p>
 </form>
 {% endblock %}
