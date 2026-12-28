@@ -30,7 +30,7 @@
     <strong>{{ item.name }}</strong> · {{ item.protocol }} · {{ "from Prowlarr" if item.source == "prowlarr" else "added by hand" }} ·
     <span class="state-{{ item.state }}">{{ {"untested": "not tried yet", "active": "working", "paused": "paused", "off": "off"}[item.state] }}</span>
     {% if item.gone_from_prowlarr %}<strong>(gone from Prowlarr)</strong>{% endif %}
-    {% if why(item) %}<br><small>{{ why(item) }}</small>{% endif %}
+    {% if why(item) %}<br><small>{{ why(item)|local_times }}</small>{% endif %}
     <details><summary>Change</summary>
       <form method="post" action="{{ request.script_root }}/settings/downloading/indexers/{{ item.id }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -97,7 +97,7 @@
   <li id="client-{{ item.id }}">
     <strong>{{ item.name }}</strong> · {{ "SABnzbd" if item.type == "sabnzbd" else "qBittorrent" }} ·
     <span class="state-{{ item.state }}">{{ "off" if not item.enabled else {"untested": "not tried yet", "active": "working", "paused": "paused", "off": "off"}[item.state] }}</span>
-    {% if why(item) %}<br><small>{{ why(item) }}</small>{% endif %}
+    {% if why(item) %}<br><small>{{ why(item)|local_times }}</small>{% endif %}
     <details><summary>Change</summary>
       <form method="post" action="{{ request.script_root }}/settings/downloading/clients/{{ item.id }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

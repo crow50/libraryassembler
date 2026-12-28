@@ -37,10 +37,16 @@ Hand the folder to a reviewer in one call, for example
   card (the covers folder is where the server keeps covers it fetched, so no network is needed). Then the script reads
   the one-time setup code from the console and makes the admin Avery and the member Blake through the pages themselves.
   Names and passwords are made up. Nothing is read from a real library, and Open Library is switched off in the data.
-- **Fixed clock.** `page.clock.set_fixed_time` pins the browser's `Date`. Times on the pages are `<time>` elements the
-  browser rewrites in its own zone (New York here), and the seed puts every moment relative to the pinned clock, so
-  they read the same each run. The one exception is Wanted: the background searcher stamps the real next-search time
-  on a wanted book, so those times can differ between runs. A new page that shows an unseeded server time must pin or mask it here.
+- **Fixed clock.** `page.clock.set_fixed_time` pins the browser's `Date` to 15 June 2030, and `seed.py` puts every moment
+  relative to it. Times on the pages are `<time>` elements the browser rewrites in its own zone (New York here). The date is
+  years ahead of the real clock on purpose: the server's background searcher uses the real clock and only touches a wanted
+  book whose next search is already due, so with every seeded moment in the future it stamps nothing and two runs read the
+  same. (If this ever needs to run after June 2030, move `NOW` forward.) A new page that shows an unseeded server time must
+  pin or mask it here.
+- **Same folder and port.** Each viewport's data directory is `<tmp>/libraryassembler-shots/<viewport>` and its port is
+  fixed (when free), so the Settings pages that print them read the same. The seed also moves the provenance moments to
+  the pinned time. The History page's times are masked (the admin and Blake are made through the pages, at the real time).
+  Two runs on one commit draw identical pictures: that is checked by comparing the files.
 - **Nothing moving.** `animations="disabled"`, `caret="hide"`, reduced motion, no service worker, fonts awaited,
   locale `en-US`, time zone New York, light scheme, fixed viewports. The app serves its own CSS and htmx, so there is
   no network to vary.

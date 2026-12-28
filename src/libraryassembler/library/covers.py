@@ -5,6 +5,7 @@ from a file on disk, or fetches the picture the first time (ADR 0005: no page lo
 the app works offline and a visit tells nobody it is a LibraryAssembler). A picture is looked up by the media's ISBN.
 Nothing about the household leaves: the request carries an ISBN and the library's name and version.
 
+* An audiobook with no ISBN of its own uses the cover of the ebook of the same work.
 * A picture found is kept for good. A picture not found is remembered for a month, so a page of books without
   covers does not ask again on every visit.
 * An outage, a rate limit or a switched-off provider is *not* remembered: the next visit asks again.
@@ -23,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from flask import current_app
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import datadir, version
@@ -97,6 +99,20 @@ def isbn_of(media: Media) -> str | None:
     return next((item.value for item in media.identifiers if item.scheme == "isbn"), None)
 
 
+def cover_isbn(session: Session, media: Media) -> str | None:
+    """The ISBN whose cover stands for this media: its own, else that of the same work in the other format.
+
+    An audiobook has no ISBN, but the ebook of the same work (they share ``Media.work``) does, and the picture on a
+    book's cover is the one the household knows the audiobook by too.
+    """
+    own = isbn_of(media)
+    if own is not None or not media.work:
+        return own
+    others = session.scalars(select(Media).where(Media.work == media.work, Media.id != media.id,
+                                                 Media.merged_into_id.is_(None)).order_by(Media.id))
+    return next((isbn for isbn in map(isbn_of, others) if isbn), None)
+
+
 def _looks_like_a_picture(data: bytes) -> bool:
     return MIN_BYTES <= len(data) <= MAX_BYTES and data[:3] == b"\xff\xd8\xff"
 
@@ -108,7 +124,7 @@ def _is_fresh(marker: Path, now: datetime) -> bool:
 def cover_path(session: Session, media_id: int, *, now: datetime | None = None) -> Path | None:
     """The picture file for a media, fetched if it has never been tried; ``None`` when there is none (yet)."""
     media = session.get(Media, media_id)
-    isbn = isbn_of(media) if media is not None else None
+    isbn = cover_isbn(session, media) if media is not None else None
     if isbn is None:
         return None
     now = now or datetime.now(timezone.utc)
@@ -134,4 +150,4 @@ def cover_path(session: Session, media_id: int, *, now: datetime | None = None) 
     return kept
 
 
-__all__ = ["CoverUnavailable", "Fetch", "cover_path", "folder", "isbn_of"]
+__all__ = ["CoverUnavailable", "Fetch", "cover_isbn", "cover_path", "folder", "isbn_of"]

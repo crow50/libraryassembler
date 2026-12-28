@@ -14,7 +14,7 @@ below stays as the record that the copy existed.</p>
     <small>{{ one.format }}, {{ one.files|length }} file{{ "" if one.files|length == 1 else "s" }}, was in <code>{{ one.folder }}</code>, removed {{ one.removed_at|local_time }}</small>
     <br>
     {% if one.state == "recycled" %}
-    {{ note(one) }}.
+    {{ note(one)|local_times }}.
     {% if may_restore(one) %}
     <form class="inline-form" method="post" action="{{ request.script_root }}/recycle/{{ one.id }}/restore">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -22,7 +22,7 @@ below stays as the record that the copy existed.</p>
     </form>
     {% endif %}
     {% else %}
-    <em>{{ states[one.state] }}.</em> {% if sentence(one) %}{{ sentence(one) }}{% endif %}
+    <em>{{ states[one.state] }}.</em> {% if sentence(one) %}{{ sentence(one)|local_times }}{% endif %}
     {% if one.state == "failed" %}Nothing was deleted; the files are in the library, in <code>{{ one.recycle_path }}</code>, or split between the two. An admin can look in both.{% endif %}
     {% endif %}
   </li>

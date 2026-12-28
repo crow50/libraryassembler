@@ -2,6 +2,6 @@
 {% block title %}Not done · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Not done</h1>
-<p class="flash flash-refusal" role="alert">{{ refusal.detail }}</p>
+<p class="flash flash-refusal" role="alert">{{ refusal.detail|local_times }}</p>
 <p><a href="{{ request.script_root }}/">Back to the library</a></p>
 {% endblock %}

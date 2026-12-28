@@ -27,7 +27,7 @@
       <span class="badges book-state">{{ format_badge(row.kind) }} {{ state_badge(state.code, state.label|capitalize) }}</span>
       {% if state.progress is not none %}<progress max="1" value="{{ state.progress }}">{{ (state.progress * 100)|round|int }}%</progress>{% endif %}
       {% if state.next_at %}<p class="book-detail">Nothing acceptable yet. Next search {{ state.next_at|local_time }}.</p>
-      {% elif state.detail %}<p class="book-detail">{{ state.detail }}</p>{% endif %}
+      {% elif state.detail %}<p class="book-detail">{{ state.detail|local_times }}</p>{% endif %}
     </div>
     <div class="book-actions">
       <form method="post" action="{{ request.script_root }}/media/{{ row.id }}/search-now">

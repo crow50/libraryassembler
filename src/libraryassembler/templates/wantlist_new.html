@@ -6,7 +6,7 @@
 <p>Paste one book to a line, or choose a CSV file. A line can be <code>Title - Author</code>, <code>Author - Title</code>,
 <code>Title by Author</code>, an ISBN or ASIN on its own, or an Audible, Amazon or Open Library address with one in it.
 Lines the library cannot read are kept and shown, never dropped. Nothing is added or wanted until you confirm.</p>
-{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error|local_times }}</p>{% endif %}
 <form method="post" action="{{ request.script_root }}/wantlists/new" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <fieldset>

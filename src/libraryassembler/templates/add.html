@@ -3,7 +3,7 @@
 {% block title %}Add · {{ app_name }}{% endblock %}
 {% block content %}
 <h1>Add a book</h1>
-{% if error %}<p class="flash flash-refusal" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p class="flash flash-refusal" role="alert">{{ error|local_times }}</p>{% endif %}
 <search><form class="add-search" method="get" action="{{ request.script_root }}/add">
   <label for="q">Title, author, series, ISBN or ASIN</label>
   <div class="search-row">
