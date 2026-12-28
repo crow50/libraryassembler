@@ -1,0 +1,4 @@
+[
+  {"hash": "dddd444444444444444444444444444444444444", "name": "Dune INVENTED", "state": "stalledUP", "progress": 1, "size": 1000, "total_size": 1000, "category": "libraryassembler", "tags": "la-n1", "save_path": "/downloads/", "ratio": 0.1, "seeding_time": 60, "last_activity": 1766664000},
+  {"hash": "eeee555555555555555555555555555555555555", "state": "stalledUP", "progress": 1, "size": 1000, "total_size": 1000, "category": "libraryassembler", "tags": "la-n2", "save_path": "/downloads/", "content_path": "", "ratio": 0.1, "seeding_time": 60, "last_activity": 1766664000}
+]

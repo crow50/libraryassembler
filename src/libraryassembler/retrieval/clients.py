@@ -244,6 +244,22 @@ _QBIT_PAUSED = {"pauseddl", "stoppeddl"}
 _QBIT_QUEUED = {"queueddl", "checkingresumedata"}
 
 
+def _torrent_path(item: dict[str, Any]) -> str | None:
+    """Where a finished torrent's own files are: the client's ``content_path``, or else its save path and its name.
+
+    ``save_path`` alone is the folder every download goes into, so it is never the answer: taking it in would take in
+    whatever else is there (#259). With neither a content path nor a name there is no path, and the grab waits.
+    """
+    content = item.get("content_path")
+    if content:
+        return str(content)
+    folder, name = item.get("save_path"), item.get("name")
+    if not folder or not name:
+        return None
+    separator = "\\" if "\\" in str(folder) and "/" not in str(folder) else "/"
+    return str(folder).rstrip("/\\") + separator + str(name)
+
+
 class Qbittorrent:
     """qBittorrent's WebUI API v2: a cookie from ``auth/login``, then form posts and plain GETs."""
 
@@ -340,7 +356,7 @@ class Qbittorrent:
         if state in _QBIT_FAILED:
             return ClientStatus(FAILED, progress, message=_clip(_QBIT_FAILED[state]), **common)
         if state in _QBIT_DONE or (progress >= 1 and state not in ("moving", "checkingdl")):
-            return ClientStatus(DOWNLOADED, 1.0, path=item.get("content_path") or item.get("save_path"), **common)
+            return ClientStatus(DOWNLOADED, 1.0, path=_torrent_path(item), **common)
         if state in _QBIT_PAUSED:
             return ClientStatus(PAUSED, progress, **common)
         if state in _QBIT_QUEUED:
