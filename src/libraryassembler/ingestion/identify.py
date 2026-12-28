@@ -36,7 +36,7 @@ from ..provenance.recording import Actor, NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
 from ..refusal import Refusal
 from . import evidence as reading
-from .models import Arrival, Item, ItemState
+from .models import Arrival, Item, ItemState, Source
 
 
 def _now() -> datetime:
@@ -61,6 +61,11 @@ def _review(item: Item, code: str, details: dict) -> Decision:
     item.reason_details = reasons.record(code, reasons.Outcome.IN_REVIEW, details)
     item.updated_at = _now()
     return Decision(item, "review")
+
+
+def _held(media: Media) -> bool:
+    """The media has a copy in the library."""
+    return any(copy.state == "organized" for copy in media.copies)
 
 
 def _held_identifier(session: Session, scheme: str, value: str) -> Media | None:
@@ -103,6 +108,11 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
         elif candidates:
             return _review(item, "review_near_match",
                            {"label": item.label, "title": candidates[0].title, "media_id": candidates[0].id})
+    if media is not None and how in ("identifier", "exact") and _held(media) \
+            and item.arrival.source in (Source.UPLOAD.value, Source.DROP_FOLDER.value):
+        # Nobody asked for this (it was not fetched): a second copy of a book the library holds is a person's call, so
+        # it waits in review with replace, keep both and leave out as the choices (spec 4.10, #264).
+        return _review(item, "review_held_media", {"label": item.label, "title": media.title, "media_id": media.id})
     if media is None and bundle_of and found.title:
         # A file of a bundle that is none of the books the library knows is not made into a new book: it waits.
         return _review(item, "review_bundle_unknown_book", {"label": item.label, "series": bundle_of})

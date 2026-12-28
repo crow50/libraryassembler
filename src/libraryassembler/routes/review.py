@@ -89,6 +89,13 @@ def pick(item_id: int):
                    "Filed under the book you picked.")
 
 
+@bp.post("/review/<int:item_id>/replace")
+def replace(item_id: int):
+    """Replace the copy the library holds with this one; the held copy goes to the recycle area once this is filed."""
+    return _decide(item_id, lambda: review.replace(get_session(), web.acting(), item_id),
+                   "Filed. The copy that was held goes to the recycle area, where it can be restored.")
+
+
 @bp.post("/review/<int:item_id>/enter")
 def enter(item_id: int):
     return _decide(item_id, lambda: review.enter(get_session(), web.acting(), item_id, request.form.get("title", ""),

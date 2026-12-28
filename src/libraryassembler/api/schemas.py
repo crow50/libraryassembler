@@ -546,6 +546,8 @@ class CandidateOut(BaseModel):
     size: int | None
     seeders: int | None
     accepted: bool
+    upgrade: bool = Field(default=False, description="A held copy is in a lower-ranked format than this release "
+                          "states: only format counts")
     reason_code: str | None = Field(description="Why the library rejected it, from the closed list")
     reason: str | None
 
@@ -555,8 +557,15 @@ class SearchOut(BaseModel):
     notes: list[str] = Field(description="Indexers that were not asked or did not answer, and why")
 
 
+class SearchQuery(BaseModel):
+    replace_copy_id: int | None = Field(default=None, description="Search to replace this held copy: a release is "
+                                        "accepted only if its format ranks higher than the copy's")
+
+
 class GrabIn(BaseModel):
     release_id: int
+    replace_copy_id: int | None = Field(default=None, description="Replace this held copy with the release; it goes "
+                                        "to the recycle area once the new copy is organized")
     force: bool = Field(default=False, description="Choose a release the library rejected anyway: your choice "
                                                    "overrides the rules and is recorded as yours")
 

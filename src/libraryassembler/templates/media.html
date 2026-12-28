@@ -201,6 +201,7 @@
     </form>
     {% endif %}
     {% if may_remove(copy) %}
+    <a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/releases?replace={{ copy.id }}">Find a better copy</a>
     <details class="remove-copy"><summary>Remove this copy</summary>
       <form method="post" action="{{ request.script_root }}/copies/{{ copy.id }}/remove">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

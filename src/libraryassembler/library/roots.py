@@ -49,6 +49,11 @@ def formats_key(kind: MediaKind) -> str:
     return f"{kind.value}s_formats"
 
 
+def upgrade_key(kind: MediaKind) -> str:
+    """The setting that turns on automatic upgrades for a kind (#264): off, or a format from its list."""
+    return f"{kind.value}s_upgrade_until"
+
+
 def layout_key(kind: MediaKind) -> str:
     return f"{kind.value}s_layout"
 
@@ -131,6 +136,21 @@ def check_roots_apart(session: Session, proposed: dict[str, Any]) -> None:
                                                   "other": str(paths[MediaKind.AUDIOBOOK])})
 
 
+def check_upgrade_until(session: Session, proposed: dict[str, Any]) -> None:
+    """An "upgrade until" format has to be on that kind's own list (the one being saved, or the one in force)."""
+    for kind in MediaKind:
+        key = upgrade_key(kind)
+        value = proposed.get(key) if key in proposed else None
+        if not value:
+            continue
+        list_key = formats_key(kind)
+        formats = proposed[list_key] if list_key in proposed else service.get(session, list_key)
+        if value not in formats:
+            allowed = ", ".join(formats)
+            problem = f"must be one of the {kind.noun} formats ({allowed}) or empty"
+            raise Refusal("setting_invalid", {"setting": f"{kind.label} upgrade until", "problem": problem})
+
+
 def check_formats(value: list[str]) -> None:
     """An ordered format list: lower-case file endings, none twice."""
     for item in value:
@@ -187,12 +207,20 @@ def _register() -> None:
             Setting(formats_key(kind), Type.LIST, list(DEFAULT_FORMATS[kind]), "library", f"{kind.label} formats",
                     "One format a line, best first. A copy in a format higher in the list is better than one lower "
                     "down; one that is not listed ranks below every listed one.", check=check_formats),
+            Setting(upgrade_key(kind), Type.TEXT, None, "library", f"{kind.label} upgrade until",
+                    "Off when empty, which is how it starts. Otherwise a format from the list above: a copy in a "
+                    "format lower on the list than this is searched for again, on the usual schedule, and replaced by "
+                    "a release in a higher-ranked format (the old copy goes to the recycle area, where it can be "
+                    "restored). Searching stops once a copy at or above this format is held. Only the format counts "
+                    "as better.",
+                    nullable=True),
             Setting(layout_key(kind), Type.TEXT, DEFAULT_LAYOUT, "library", f"{kind.label} layout",
                     "The folder under the root a copy is organized into, from the tokens "
                     + ", ".join("{" + token + "}" for token in TOKENS) + ". Changing it later moves files, so it "
                     "goes through a preview.", check=check_layout),
         )
     registry.register_validator(check_roots_apart)
+    registry.register_validator(check_upgrade_until)
 
 
 _register()
@@ -221,6 +249,7 @@ def status(session: Session) -> dict[MediaKind, Path | None]:
 
 
 __all__ = ["DEFAULT_FORMATS", "DEFAULT_LAYOUT", "IGNORE_FILE", "SUBFOLDERS", "TOKENS", "WORKING_FOLDER",
-           "check_formats", "check_layout", "check_root", "check_roots_apart", "formats_for", "formats_key",
+           "check_formats", "check_layout", "check_root", "check_roots_apart",
+           "check_upgrade_until", "upgrade_key", "formats_for", "formats_key",
            "in_use", "layout_for", "layout_key", "layout_problem", "prepare_working_folder", "root_for", "root_key",
            "status", "working_folder"]

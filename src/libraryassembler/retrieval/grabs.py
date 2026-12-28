@@ -492,8 +492,43 @@ def _settle(session: Session, attempt: Grab, when: datetime) -> None:
     """A downloaded grab becomes imported once the media holds a copy (ingestion identified and placed it)."""
     media = attempt.media
     session.refresh(media)
+    if attempt.intent == Intent.REPLACE.value and attempt.target_copy_id:
+        _replace_old_copy(session, attempt, when)
+        return
     if media.copies:
         _imported(session, attempt, when)
+
+
+def _replace_old_copy(session: Session, attempt: Grab, when: datetime) -> None:
+    """A replacing grab is imported only once the new copy is organized; then the copy it replaces goes to the recycle
+    area (journaled, restorable, #23). While the new copy is still being filed, or waits in review, nothing moves.
+
+    Moving the old copy commits (its journal is written first), which cannot happen inside the savepoint a round gives
+    each grab, so it is queued here and done by ``finish_replacements`` when the round has followed every grab."""
+    arrival = session.get(Arrival, attempt.arrival_id) if attempt.arrival_id else None
+    new = [item.copy_id for item in (arrival.items if arrival is not None else [])
+           if item.state == "organized" and item.copy_id and item.copy_id != attempt.target_copy_id]
+    if new and attempt.id not in session.info.setdefault("replacing", []):
+        session.info["replacing"].append(attempt.id)
+
+
+def finish_replacements(session: Session, when: datetime) -> int:
+    """Recycle the old copy of every replacing grab whose new copy is organized, and finish those grabs."""
+    from ..ingestion import recycle
+
+    done = 0
+    for grab_id in list(session.info.pop("replacing", [])):
+        attempt = session.get(Grab, grab_id)
+        if attempt is None or attempt.intent != Intent.REPLACE.value or attempt.state != GrabState.DOWNLOADED.value:
+            continue
+        try:
+            recycle.remove_copy(session, GRABBER, attempt.target_copy_id, as_library=True)
+        except Refusal:
+            pass  # the old copy was removed or restored already: the new one stands
+        session.refresh(attempt.media)
+        _imported(session, attempt, when)
+        done += 1
+    return done
 
 
 def _retry_placement(session: Session, attempt: Grab, when: datetime) -> None:
@@ -565,7 +600,37 @@ def due(session: Session, now: datetime) -> list[Media]:
                SearchStatus.attention_code.is_(None),
                (SearchStatus.next_search_at.is_(None)) | (SearchStatus.next_search_at <= now))
         .order_by(SearchStatus.last_searched_at.is_(None).desc(), SearchStatus.last_searched_at, Media.id))
-    return [media for media in candidates if not media.copies]
+    wanted = [media for media in candidates if not media.copies]
+    return wanted + upgradable(session, now, busy)
+
+
+def best_copy(session: Session, media: Media):
+    """The held copy in the best-ranked format: the one an upgrade has to beat, and the one it replaces."""
+    formats = roots.formats_for(session, MediaKind(media.kind))
+    held = [copy for copy in media.copies if copy.state == "organized"]
+    return min(held, key=lambda copy: (judge.format_rank(copy.format, formats), copy.id), default=None)
+
+
+def upgradable(session: Session, now: datetime, busy) -> list[Media]:
+    """Media held below the format their kind's "upgrade until" names, searched on the usual schedule (#264). Off for a
+    kind unless an admin set it. Only format counts: one at or above the setting is done and is not searched again."""
+    found: list[Media] = []
+    for kind in MediaKind:
+        until = settings.get(session, roots.upgrade_key(kind))
+        formats = roots.formats_for(session, kind)
+        if not until or until not in formats:
+            continue
+        due_now = session.scalars(
+            select(Media).outerjoin(SearchStatus, SearchStatus.media_id == Media.id)
+            .where(Media.kind == kind.value, Media.merged_into_id.is_(None), Media.id.not_in(busy),
+                   SearchStatus.attention_code.is_(None),
+                   (SearchStatus.next_search_at.is_(None)) | (SearchStatus.next_search_at <= now))
+            .order_by(SearchStatus.last_searched_at.is_(None).desc(), SearchStatus.last_searched_at, Media.id))
+        for media in due_now:
+            best = best_copy(session, media)
+            if best is not None and judge.format_rank(best.format, formats) > judge.format_rank(until, formats):
+                found.append(media)
+    return found
 
 
 def search(session: Session, media: Media, *, now: datetime | None = None, transport: Transport | None = None
@@ -577,9 +642,11 @@ def search(session: Session, media: Media, *, now: datetime | None = None, trans
     status = status_of(session, media.id)
     answers = indexers.search_all(session, kind, main_title(media.title), (media.author_names or [None])[0],
                                   now=when, **({"transport": transport} if transport else {}))
+    replacing = best_copy(session, media)  # a media that holds a copy is only searched to upgrade it
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
                             title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind),
-                            series=series_service.whole_series_wanted(session, media))
+                            series=series_service.whole_series_wanted(session, media),
+                            upgrade_over=replacing.format if replacing is not None else None)
     skip = _tried(session, media.id)
     status.last_searched_at, status.updated_at = when, when
     fresh = []
@@ -604,7 +671,8 @@ def search(session: Session, media: Media, *, now: datetime | None = None, trans
         status.updated_at = when
         return None
     for release in ordered:
-        attempt = grab(session, GRABBER, media, release, now=when, bundle_of=bundles.get(release.id))
+        attempt = grab(session, GRABBER, media, release, now=when, bundle_of=bundles.get(release.id),
+                       **({"intent": Intent.REPLACE.value, "target_copy_id": replacing.id} if replacing else {}))
         status.next_search_at, status.backoff_step = None, 0
         if GrabState(attempt.state) is GrabState.FAILED:
             continue  # the client would not take this one: the next best
@@ -630,6 +698,7 @@ def tick(session: Session, now: datetime | None = None, *, transport: Transport 
             log.exception("Following grab %s failed", attempt.id)
             continue
         done["polled"] += 1
+    finish_replacements(session, when)
     _clear_missing_clients(session, when)
     room = int(settings.get(session, "max_concurrent_grabs")) - active_count(session)
     if room <= 0 or not connections.ready(session):
@@ -644,6 +713,6 @@ def tick(session: Session, now: datetime | None = None, *, transport: Transport 
     return done
 
 
-__all__ = ["GRABBER", "SEARCHES_PER_TICK", "SEARCH_BACKOFF", "active_count", "cancel", "counted_failures", "due",
-           "get", "grab", "grabs_of", "in_progress", "poll", "search", "search_again", "seed_goal_met",
-           "set_adapter_factory", "status_of", "tick", "usable_client"]
+__all__ = ["GRABBER", "SEARCHES_PER_TICK", "SEARCH_BACKOFF", "active_count", "best_copy", "cancel",
+           "counted_failures", "due", "finish_replacements", "get", "grab", "grabs_of", "in_progress", "poll", "search",
+           "search_again", "seed_goal_met", "set_adapter_factory", "status_of", "tick", "upgradable", "usable_client"]

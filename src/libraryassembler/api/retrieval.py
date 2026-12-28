@@ -51,13 +51,14 @@ def want(session: Session, acting: Acting, media_id: int, on: bool) -> WantedOut
     return _wanted(session, media)
 
 
-def search(session: Session, acting: Acting, media_id: int) -> SearchOut:
-    found = wanted.interactive(session, acting, media_id)
+def search(session: Session, acting: Acting, media_id: int, replace_copy_id: int | None = None) -> SearchOut:
+    found = wanted.interactive(session, acting, media_id, replace_copy_id=replace_copy_id)
     return SearchOut(
         candidates=[CandidateOut(
             release_id=row.release.id, title=row.release.title, indexer=row.judged.indexer.name,
             protocol=row.release.protocol, size=row.release.size, seeders=row.release.seeders,
-            accepted=row.judged.accepted, reason_code=row.judged.rejection.code if row.judged.rejection else None,
+            accepted=row.judged.accepted, upgrade=row.upgrade,
+            reason_code=row.judged.rejection.code if row.judged.rejection else None,
             reason=row.judged.rejection.sentence if row.judged.rejection else None) for row in found.rows],
         notes=[f"{item.name} {said}" for item, said in found.notes])
 
@@ -73,7 +74,8 @@ def _grab(attempt: Grab) -> GrabOut:
 
 
 def pick(session: Session, acting: Acting, media_id: int, body: GrabIn) -> GrabOut:
-    return _grab(wanted.pick(session, acting, media_id, body.release_id, force=body.force))
+    return _grab(wanted.pick(session, acting, media_id, body.release_id, force=body.force,
+                             replace_copy_id=body.replace_copy_id))
 
 
 def grab_list(session: Session, params: PageParams) -> GrabPage:

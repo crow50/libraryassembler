@@ -97,6 +97,14 @@ to say what you found. Updated 27 December 2026.
   download that was the wrong book a box, ticked, blocks its release and searches for the next). After each decision the
   page moves to the next item and an **Undo** line follows; undoing takes the copy out of the library as any placement is
   taken back. An item someone else already decided says so and changes nothing. It works at 360 px wide as one column.
+- **A better copy.** On a book you hold, **Find a better copy** (next to a copy's Remove) searches with the copy in mind: the
+  release list says which results are upgrades, and only a release in a **format higher on the list** (Settings, Library) is
+  accepted; "not an upgrade" is the reason for the rest. Grab one and, when the new copy is filed, the old one goes to the
+  recycle area (Restore brings it back). Only the format counts as better. **Upgrade until** (Settings, Library, one for each
+  kind, **off** to begin with): pick a format and a held copy below it is searched for again on the usual schedule and
+  replaced by a release above it; searching stops once a copy at or above that format is held. A failed upgrade is blocked
+  and counted like any grab, so a bad release cannot loop. An upload or drop-folder file for a book the library already
+  holds waits in Review, with **Replace the held copy**, **Keep both** and **Leave unidentified**.
 - **Notifications.** Settings > Notifications (admins). Add a target: a name and an Apprise address (`ntfy://my-topic`,
   `tgram://bot/chat`, a phone app, an email address, or `json://host/path` which posts plain JSON to a web address of your
   own, the way a script or an agent can receive events). The address can hold a password, so it is never shown again;

@@ -434,6 +434,9 @@ _REASONS = [
     _reason("review_undone", {OUT.IN_REVIEW}, [Detail("label")],
             "“{label}” was taken back out of the library and waits where it arrived until a person decides what "
             "to do with it."),
+    _reason("review_held_media", {OUT.IN_REVIEW}, [Detail("label"), Detail("title"), Detail("media_id", N)],
+            "“{label}” looks like “{title}”, which the library already holds. Replace the held copy with it, keep "
+            "both, or leave this one out."),
     _reason("review_near_match", {OUT.IN_REVIEW}, [Detail("label"), Detail("title"), Detail("media_id", N)],
             "“{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so "
             "it may or may not be the same book."),

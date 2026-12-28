@@ -109,7 +109,7 @@ Ask for a work as `book`, `audiobook` or both (formats). Search first with searc
 
 #### `resolve_review_item`
 
-Decide one item in review. `action` is confirm (give the `candidate` token from get_review_item), pick (give `media_id` of a book the library has), enter (give `title` and `authors`) or leave (leave it unidentified; with `block_release` a download that was the wrong book is blocked). A stale item is refused and nothing changes. It cannot be bulk-confirmed.
+Decide one item in review. `action` is confirm (give the `candidate` token from get_review_item), pick (give `media_id` of a book the library has), replace (for an item that matched a book the library holds: the held copy goes to the recycle area), enter (give `title` and `authors`) or leave (leave it unidentified; with `block_release` a download that was the wrong book is blocked). A stale item is refused and nothing changes. It cannot be bulk-confirmed.
 
 - changes the library (read-write key)
 - arguments: `item_id` (integer), `action` (string), `candidate`? (string), `media_id`? (integer), `title`? (string), `authors`? (array), `block_release`? (boolean)
@@ -213,6 +213,7 @@ The full document is served, without a key, at `/api/v1/openapi.json`. Its opera
 | POST | `/api/v1/review/{item_id}/enter` | File the item as a book entered by hand (a read-write key): found in the library if it is there, else made. |
 | POST | `/api/v1/review/{item_id}/leave` | Leave the item unidentified (a read-write key): it stays in staging and leaves the queue. |
 | POST | `/api/v1/review/{item_id}/pick` | File the item under a book the library already has (a read-write key); `review_wrong_kind` if it is the other kind. |
+| POST | `/api/v1/review/{item_id}/replace` | For an item that matched a book the library already holds (`review_held_media`): file it as that book and, once it is organized, move the held copies to the recycle area (a read-write key; only a member who may remove them). |
 | POST | `/api/v1/review/{item_id}/undo` | Take a decision back (a read-write key): a placed copy leaves the library as any placement is taken back, and an item left unidentified returns to review. |
 | GET | `/api/v1/series` | List the series in the order they were made, one page at a time, each with its entries in reading order. |
 | GET | `/api/v1/series/{series_id}` | One series with its entries in reading order. |

@@ -39,6 +39,18 @@ nothing is confirmed in bulk.</p>
     <p class="note" role="note">This is not waiting for a decision any more: it is {{ item.state|replace("_", " ") }}. Nothing here can change it.</p>
     {% else %}
     <p>{{ shown.reason }}</p>
+    {% if shown.held_media %}
+    <div class="note" role="note">
+      <strong>The library already holds “{{ shown.held_media.title }}”.</strong> Nobody asked for this file, so it is your call:
+      <form method="post" action="{{ request.script_root }}/review/{{ item.id }}/replace" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reason" value="{{ reason or '' }}">
+        <button type="submit">Replace the held copy with this one</button></form>
+      <form method="post" action="{{ request.script_root }}/review/{{ item.id }}/pick" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="media_id" value="{{ shown.held_media.id }}"><input type="hidden" name="reason" value="{{ reason or '' }}">
+        <button type="submit" class="secondary outline">Keep both</button></form>
+      <small>Or leave this one out with the button at the bottom. The held copy is only moved to the recycle area after this one is filed.</small>
+    </div>
+    {% endif %}
     <h3>What the file says</h3>
     {% if shown.file %}
     <dl class="fields">{% for label, value in shown.file %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
