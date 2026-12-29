@@ -482,3 +482,49 @@ def test_ambiguous_rejections_say_what_was_unclear():
     book_range = judge.judge(candidate("Frank Herbert - Dune (Books 1-6)"), kind=MediaKind.BOOK,
                              title="Dune", authors=("Frank Herbert",), formats=BOOK_FORMATS)
     assert "it names a range of books, not a single book" in book_range.sentence
+
+
+@pytest.mark.parametrize("name", [
+    "Frank Herbert - Dune (Dune Messiah Book 2) [epub]",
+    "Frank Herbert - Dune (Dune Messiah Book 1) [epub]",
+    "Frank Herbert - Dune (Children of Dune Book 3) [epub]",
+    "Frank Herbert - Dune (Dune Chronicles Book 2) [epub]",
+])
+def test_a_parenthetical_embedding_the_title_as_another_book_is_rejected_linked_or_unlinked(name):
+    assert verdict(name, title="Dune", authors=("Frank Herbert",)) == "release_name_ambiguous"
+    linked = judge.judge(candidate(name), kind=MediaKind.BOOK, title="Dune", authors=("Frank Herbert",),
+                         formats=BOOK_FORMATS, memberships=(judge.SeriesPlace("Dune", 1),))
+    assert linked is not None and linked.code == "release_name_ambiguous"
+
+
+def test_a_linked_media_rejects_an_unrelated_parenthetical_series_tag_but_accepts_a_standalone_series_segment():
+    unrelated = judge.judge(candidate("Caliban's War by James S. A. Corey (Some Spin-off Book 2) [epub]"),
+                            kind=MediaKind.BOOK, title="Caliban's war", authors=COREY, formats=BOOK_FORMATS,
+                            memberships=EXPANSE_2)
+    assert unrelated is not None and unrelated.code == "release_name_ambiguous"
+    segment = judge.judge(candidate("The Expanse - Caliban's War - James S. A. Corey [epub]"),
+                          kind=MediaKind.BOOK, title="Caliban's war", authors=COREY, formats=BOOK_FORMATS,
+                          memberships=EXPANSE_2)
+    assert segment is None
+
+
+def test_sibling_books_by_the_same_author_reject_ambiguous_parentheticals_without_blocking_the_book_itself():
+    herbert = ("Frank Herbert",)
+    rejected = judge.judge(candidate("Frank Herbert - Dune (God Emperor Book 4) [epub]"), kind=MediaKind.BOOK,
+                           title="Dune", authors=herbert, formats=BOOK_FORMATS,
+                           other_titles=("Dune Messiah", "God Emperor"))
+    assert rejected is not None and rejected.code == "release_name_ambiguous"
+    assert "another book by this author: “God Emperor”" in rejected.sentence
+
+    messiah = judge.judge(candidate("Frank Herbert - Dune (Dune Messiah Book 2) [epub]"), kind=MediaKind.BOOK,
+                          title="Dune", authors=herbert, formats=BOOK_FORMATS,
+                          other_titles=("Dune Messiah",))
+    assert messiah is not None and "another book by this author: “Dune Messiah”" in messiah.sentence
+
+    # A shorter sibling title contained in the wanted title does not reject the longer book.
+    assert judge.judge(candidate("Frank Herbert - Dune Messiah (Dune Book 2) [epub]"), kind=MediaKind.BOOK,
+                       title="Dune Messiah", authors=herbert, formats=BOOK_FORMATS,
+                       memberships=(judge.SeriesPlace("Dune", 2),), other_titles=("Dune",)) is None
+    # A sibling title that is purely a noise word does not block other releases.
+    assert judge.judge(candidate("Frank Herbert - Dune retail [epub]"), kind=MediaKind.BOOK,
+                       title="Dune", authors=herbert, formats=BOOK_FORMATS, other_titles=("Retail",)) is None

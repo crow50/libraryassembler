@@ -156,3 +156,31 @@ def test_interactive_search_and_pick_use_the_medias_series_membership_and_accept
 
     picked = wanted.pick(world.session, ADMIN, world.media.id, by_title[prefixed].release.id, now=NOW)
     assert picked.forced is False
+
+
+def test_interactive_search_uses_sibling_books_in_the_library_to_reject_unrelated_titles(world):  # noqa: F811
+    dune = media_service.create_media(world.session, ADMIN, kind="book", title="Dune",
+                                      authors=("Frank Herbert",), wanted=True)
+    media_service.create_media(world.session, ADMIN, kind="book", title="God Emperor",
+                               authors=("Frank Herbert",), wanted=False)
+    mistborn = media_service.create_media(world.session, ADMIN, kind="book", title="Mistborn",
+                                          authors=AUTHORS, wanted=False)
+    well = media_service.create_media(world.session, ADMIN, kind="book", title="The Well of Ascension",
+                                      authors=AUTHORS, wanted=True)
+    series_service.link(world.session, ADMIN, mistborn.id, "Mistborn", openlibrary_key="OL2L", position=1)
+    world.session.commit()
+
+    wrong = "Frank Herbert - Dune (God Emperor Book 4) [epub]"
+    right = "Frank Herbert - Dune [epub]"
+    found = wanted.interactive(world.session, ADMIN, dune.id, now=NOW,
+                               transport=Indexer(**{"usenet.example": rss(item(wrong, "w1"), item(right, "r1"))}))
+    by_title = {row.release.title: row for row in found.rows}
+    assert by_title[right].judged.accepted
+    assert not by_title[wrong].judged.accepted
+    assert "another book by this author: “God Emperor”" in by_title[wrong].verdict
+
+    # A sibling book whose title is also its own series name (Mistborn) does not block Book 2's series tag.
+    well_release = f"The Well of Ascension by {SANDERSON} (Mistborn Book 2) [epub]"
+    well_found = wanted.interactive(world.session, ADMIN, well.id, now=NOW,
+                                    transport=Indexer(**{"usenet.example": rss(item(well_release, "m2"))}))
+    assert well_found.rows[0].judged.accepted

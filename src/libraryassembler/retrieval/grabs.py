@@ -648,7 +648,7 @@ def search(session: Session, media: Media, *, now: datetime | None = None, trans
                             title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind),
                             series=series_service.whole_series_wanted(session, media),
                             upgrade_over=replacing.format if replacing is not None else None,
-                            memberships=memberships)
+                            memberships=memberships, other_titles=judge.sibling_titles(session, media))
     skip = _tried(session, media.id)
     status.last_searched_at, status.updated_at = when, when
     fresh = []

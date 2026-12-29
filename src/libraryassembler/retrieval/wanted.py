@@ -205,7 +205,8 @@ def interactive(session: Session, acting: Acting, media_id: int, *, now: datetim
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
                             title=media.title, authors=media.author_names, formats=formats,
                             series=series_service.whole_series_wanted(session, media),
-                            upgrade_over=held if target else None, memberships=_memberships(media))
+                            upgrade_over=held if target else None, memberships=_memberships(media),
+                            other_titles=judge.sibling_titles(session, media))
     rows = [Row(item, judge.remember(session, item.indexer, item.candidate, now=now),
                 held is not None and judge.is_upgrade(item.format, held, formats)) for item in judged]
     notes = [(item, said) for item, found in answers if (said := _note(found.skipped, found.error))]
@@ -233,16 +234,17 @@ def pick(session: Session, acting: Acting, media_id: int, release_id: int, *, fo
     block = judge.blocked(session, release.indexer_id, _candidate(release))
     candidate = _candidate(release)
     memberships = _memberships(media)
+    others = judge.sibling_titles(session, media)
     series = series_service.whole_series_wanted(session, media)
     bundle = None
     if series and judge.match_name(candidate.title, media.title, media.author_names,
-                                   memberships=memberships).verdict != "confident":
+                                   memberships=memberships, other_titles=others).verdict != "confident":
         bundle = judge.match_series_bundle(candidate.title, series, media.author_names)
     target = _replace_target(session, acting, media, replace_copy_id)
     held = held_format(session, media, target.id) if target else None
     rejection = judge.judge(candidate, kind=kind, title=media.title, authors=media.author_names,
                             formats=roots.formats_for(session, kind), block=block, bundle_of=bundle,
-                            upgrade_over=held, memberships=memberships)
+                            upgrade_over=held, memberships=memberships, other_titles=others)
     if rejection is not None and not force:
         raise Refusal(rejection.code, rejection.details)
     intent = Intent.REPLACE.value if target else Intent.ADD.value if media.copies else Intent.FILL.value

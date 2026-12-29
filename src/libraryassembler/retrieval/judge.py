@@ -275,15 +275,29 @@ def _strip_known_series(text: str, memberships: Sequence[SeriesPlace]) -> tuple[
             if conflict is not None:
                 return text, conflict
 
-        # 3. The series name on its own, e.g. "(The Expanse)". Any following bundle words remain and fail _allowed.
-        bare_re = re.compile(rf"(?<![^\W_]){pat}(?![^\W_])", re.IGNORECASE)
-        text = bare_re.sub(" ", text)
+        # 3. The series name on its own as a standalone segment, e.g. "(The Expanse)" or "The Expanse - ...".
+        # Never strip a bare series name when other words sit beside it inside the same parenthetical (such as
+        # "(Dune Messiah Book 2)"), or those extra words would be mistaken for an unrelated series tag.
+        bare_parens = re.compile(rf"\(\s*{pat}\s*\)|\[\s*{pat}\s*\]", re.IGNORECASE)
+        text = bare_parens.sub(" ", text)
+        bare_seg = re.compile(rf"(?:^|(?<=[-|]))\s*{pat}\s*(?=$|[-|(\[])", re.IGNORECASE)
+        text = bare_seg.sub(" ", text)
     return text, None
+
+
+def _subsequence(needle: Sequence[str], haystack: Sequence[str]) -> bool:
+    span = len(needle)
+    return bool(span) and any(haystack[i:i + span] == list(needle) for i in range(len(haystack) - span + 1))
 
 
 def _strip_trailing_series_tag(after_text: str, title_words: Sequence[str], known: set[str],
                                memberships: Sequence[SeriesPlace]) -> tuple[str, str | None]:
-    """Allow a trailing parenthetical or bracketed single-book series tag such as ``(The Expanse Book 2)``."""
+    """Allow a trailing parenthetical or bracketed single-book series tag such as ``(The Expanse Book 2)``.
+
+    When the media has known ``memberships``, only strip a tag whose series words belong to one of those series (and
+    agree on position). When no series is recorded yet, allow a trailing ``(Series Book N)`` tag unless it embeds the
+    media's own title with extra words or a later book number (such as ``(Dune Messiah Book 2)`` for ``Dune``).
+    """
     conflict: str | None = None
 
     def _replace(match: re.Match[str]) -> str:
@@ -310,20 +324,47 @@ def _strip_trailing_series_tag(after_text: str, title_words: Sequence[str], know
                       and token not in known and not token.isdigit()]
         if not meaningful:
             return match.group(0)
-        if series_tokens == list(title_words) and not _same_position(num, 1.0):
-            conflict = f"it says book {_fmt_pos(num)}, which may be a later book in the series"
+        if memberships:
+            meaningful_set = set(meaningful)
+            for place in memberships:
+                place_tokens = set(_without_the(words(place.name))) - NOISE - {"series"}
+                if not (place_tokens & meaningful_set):
+                    continue
+                if place.position is not None and not _same_position(num, place.position):
+                    conflict = f"it says book {_fmt_pos(num)} of “{place.name}”, not book {_fmt_pos(place.position)}"
+                    return match.group(0)
+                if meaningful_set <= place_tokens:
+                    return " "
             return match.group(0)
-        for place in memberships:
-            if place.position is None:
-                continue
-            place_tokens = set(_without_the(words(place.name))) - NOISE - {"series"}
-            if place_tokens & set(meaningful) and not _same_position(num, place.position):
-                conflict = f"it says book {_fmt_pos(num)} of “{place.name}”, not book {_fmt_pos(place.position)}"
+        if _subsequence(title_words, series_tokens):
+            if not _same_position(num, 1.0):
+                conflict = f"it says book {_fmt_pos(num)}, which may be a later book in the series"
+                return match.group(0)
+            if len(series_tokens) > len(title_words):
                 return match.group(0)
         return " "
 
     cleaned = _PARENS_RE.sub(_replace, after_text)
     return cleaned, conflict
+
+
+def _conflicting_other_title(cleaned: str, wanted: Sequence[str], known: set[str],
+                             memberships: Sequence[SeriesPlace], other_titles: Sequence[str]) -> str | None:
+    """Return another book's title by the same author if the release name carries it as a whole run of words."""
+    series_runs = {tuple(_without_the(words(place.name))) for place in memberships}
+    for other in other_titles:
+        runs = [_without_the(words(other))]
+        head = _without_the(words(main_title(other)))
+        if head and head not in runs:
+            runs.append(head)
+        for run in runs:
+            if not run or _subsequence(run, wanted) or tuple(run) in series_runs:
+                continue
+            if all(token in NOISE or token in known for token in run):
+                continue
+            if _find_title_spans(cleaned, run):
+                return other
+    return None
 
 
 def _extra_words_why(extra: Sequence[str]) -> str:
@@ -336,7 +377,8 @@ def _extra_words_why(extra: Sequence[str]) -> str:
 
 
 def match_name(name: str, title: str, authors: Sequence[str], *,
-               memberships: Sequence[SeriesPlace] = ()) -> Name:
+               memberships: Sequence[SeriesPlace] = (),
+               other_titles: Sequence[str] = ()) -> Name:
     """Whether a release name is this media, by the conservative rule in the module's text."""
     cleaned = _normalize(_without_bitrates(_without_isbns(without_group(name))))
     all_tokens = _without_the(_without_narrator(_WORD.findall(cleaned)))
@@ -358,6 +400,10 @@ def match_name(name: str, title: str, authors: Sequence[str], *,
         return Name("ambiguous", "this media has no author to check against")
     if not surnames & set(all_tokens):
         return Name("ambiguous", "no author is named in it")
+    if other_titles:
+        other = _conflicting_other_title(cleaned, wanted, known, memberships, other_titles)
+        if other is not None:
+            return Name("ambiguous", f"it also names another book by this author: “{other}”")
 
     best_conflict: str | None = None
     best_extra: list[str] | None = None
@@ -534,10 +580,48 @@ def blocked(session: Session, indexer_id: int | None, candidate: Candidate) -> B
                            .order_by(BlocklistEntry.id)).first()
 
 
+def sibling_titles(session: Session, media: Any) -> list[str]:
+    """Titles of other open media in the library that share an author surname with ``media``, skipping any title that
+    is also the name of a series it belongs to (so ``(Mistborn Book 2)`` is not mistaken for Book 1)."""
+    from sqlalchemy.orm import selectinload
+
+    from ..library.models import Media, SeriesMembership
+
+    surnames = _surnames(media.author_names)
+    if not surnames:
+        return []
+    raw_surnames = {parts[-1] for name in media.author_names if (parts := _WORD.findall(name))}
+    own_series = {entry.series.name_key for entry in media.series_memberships}
+    clauses = [Media.authors.ilike(f"%{token}%") for token in sorted(surnames | raw_surnames)]
+    rows = session.scalars(
+        select(Media).where(
+            Media.merged_into_id.is_(None),
+            Media.id != media.id,
+            Media.title_key != media.title_key,
+            or_(*clauses),
+        ).options(selectinload(Media.series_memberships).selectinload(SeriesMembership.series))
+    ).all()
+    titles: list[str] = []
+    seen: set[str] = set()
+    for other in rows:
+        if media.work and other.work == media.work:
+            continue
+        if not (surnames & _surnames(other.author_names)):
+            continue
+        if other.title_key in own_series:
+            continue
+        if any(entry.series.name_key == other.title_key for entry in other.series_memberships):
+            continue
+        if other.title_key not in seen:
+            seen.add(other.title_key)
+            titles.append(other.title)
+    return titles
+
+
 def judge(candidate: Candidate, *, kind: MediaKind, title: str, authors: Sequence[str], formats: Sequence[str],
           constraints: Constraints | None = None, block: BlocklistEntry | None = None,
           bundle_of: str | None = None, upgrade_over: str | None = None,
-          memberships: Sequence[SeriesPlace] = ()) -> Rejection | None:
+          memberships: Sequence[SeriesPlace] = (), other_titles: Sequence[str] = ()) -> Rejection | None:
     """``None`` when the release may be grabbed, else why not. The first rule that fails is the reason. ``bundle_of``
     is the wanted series the release was found to be a bundle of: its name is then not held against the media's title,
     and it may be larger than one book. ``upgrade_over`` is the format of the copy that is held: the release has to
@@ -554,7 +638,8 @@ def judge(candidate: Candidate, *, kind: MediaKind, title: str, authors: Sequenc
     high *= BUNDLE_SIZE_FACTOR if bundle_of else 1
     if candidate.size is not None and not low <= candidate.size <= high:
         return _reject("release_size_implausible", size=candidate.size, min_size=low, max_size=high)
-    named = match_name(candidate.title, title, authors, memberships=memberships) if not bundle_of else Name("confident")
+    named = (match_name(candidate.title, title, authors, memberships=memberships, other_titles=other_titles)
+             if not bundle_of else Name("confident"))
     if named.verdict == "mismatch":
         return _reject("release_name_mismatch", release_name=candidate.title, expected=title)
     if named.verdict == "ambiguous":
@@ -607,7 +692,7 @@ def is_upgrade(fmt: str | None, held: str | None, formats: Sequence[str]) -> boo
 def evaluate(session: Session, found: Iterable[tuple[Indexer, Sequence[Candidate]]], *, kind: MediaKind, title: str,
              authors: Sequence[str], formats: Sequence[str], constraints: Constraints | None = None,
              series: Sequence[str] = (), upgrade_over: str | None = None,
-             memberships: Sequence[SeriesPlace] = ()) -> list[Judged]:
+             memberships: Sequence[SeriesPlace] = (), other_titles: Sequence[str] = ()) -> list[Judged]:
     """Judge every candidate of every indexer and rank them: accepted ones first, best first, then the rejected in the
     order they came (so interactive search lists everything, with the reason for each rejection)."""
     judged: list[Judged] = []
@@ -615,11 +700,12 @@ def evaluate(session: Session, found: Iterable[tuple[Indexer, Sequence[Candidate
         for candidate in candidates:
             block = blocked(session, indexer.id, candidate)
             bundle = None
-            if series and match_name(candidate.title, title, authors, memberships=memberships).verdict != "confident":
+            if series and match_name(candidate.title, title, authors, memberships=memberships,
+                                     other_titles=other_titles).verdict != "confident":
                 bundle = match_series_bundle(candidate.title, series, authors)
             rejection = judge(candidate, kind=kind, title=title, authors=authors, formats=formats,
                               constraints=constraints, block=block, bundle_of=bundle, upgrade_over=upgrade_over,
-                              memberships=memberships)
+                              memberships=memberships, other_titles=other_titles)
             fmt = stated_format(candidate.title)
             meets = bool(constraints) and check_constraints(candidate.title, constraints)[0]
             rank = (not meets, not bundle, format_rank(fmt, formats), indexer.priority, -(candidate.seeders or 0))
@@ -722,5 +808,5 @@ def unblock(session: Session, acting: Acting, entry_id: int, *, now: datetime | 
 
 __all__ = ["AUDIO_FORMATS", "Constraints", "EBOOK_FORMATS", "Judged", "Name", "Rejection", "SIZE_RANGE", "SeriesPlace",
            "block", "blocked", "blocklist", "check_constraints", "choose", "evaluate", "format_rank", "is_upgrade",
-           "judge", "match_name", "match_series_bundle", "remember", "stated_format", "stated_kind", "unblock",
-           "words"]
+           "judge", "match_name", "match_series_bundle", "remember", "sibling_titles", "stated_format", "stated_kind",
+           "unblock", "words"]
