@@ -643,10 +643,12 @@ def search(session: Session, media: Media, *, now: datetime | None = None, trans
     answers = indexers.search_all(session, kind, main_title(media.title), (media.author_names or [None])[0],
                                   now=when, **({"transport": transport} if transport else {}))
     replacing = best_copy(session, media)  # a media that holds a copy is only searched to upgrade it
+    memberships = [judge.SeriesPlace(entry.series.name, entry.position) for entry in media.series_memberships]
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
                             title=media.title, authors=media.author_names, formats=roots.formats_for(session, kind),
                             series=series_service.whole_series_wanted(session, media),
-                            upgrade_over=replacing.format if replacing is not None else None)
+                            upgrade_over=replacing.format if replacing is not None else None,
+                            memberships=memberships)
     skip = _tried(session, media.id)
     status.last_searched_at, status.updated_at = when, when
     fresh = []

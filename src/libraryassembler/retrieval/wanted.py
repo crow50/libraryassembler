@@ -187,6 +187,10 @@ def _replace_target(session: Session, acting: Acting, media: Media, copy_id: int
     return copy
 
 
+def _memberships(media: Media) -> list[judge.SeriesPlace]:
+    return [judge.SeriesPlace(entry.series.name, entry.position) for entry in media.series_memberships]
+
+
 def interactive(session: Session, acting: Acting, media_id: int, *, now: datetime | None = None,
                 transport: Transport | None = None, replace_copy_id: int | None = None) -> Interactive:
     """Search every indexer a person's search is offered to and judge what comes back. Every candidate is kept (as a
@@ -201,7 +205,7 @@ def interactive(session: Session, acting: Acting, media_id: int, *, now: datetim
     judged = judge.evaluate(session, [(item, found.candidates) for item, found in answers], kind=kind,
                             title=media.title, authors=media.author_names, formats=formats,
                             series=series_service.whole_series_wanted(session, media),
-                            upgrade_over=held if target else None)
+                            upgrade_over=held if target else None, memberships=_memberships(media))
     rows = [Row(item, judge.remember(session, item.indexer, item.candidate, now=now),
                 held is not None and judge.is_upgrade(item.format, held, formats)) for item in judged]
     notes = [(item, said) for item, found in answers if (said := _note(found.skipped, found.error))]
@@ -228,15 +232,17 @@ def pick(session: Session, acting: Acting, media_id: int, release_id: int, *, fo
     kind = MediaKind(media.kind)
     block = judge.blocked(session, release.indexer_id, _candidate(release))
     candidate = _candidate(release)
+    memberships = _memberships(media)
     series = series_service.whole_series_wanted(session, media)
     bundle = None
-    if series and judge.match_name(candidate.title, media.title, media.author_names).verdict != "confident":
+    if series and judge.match_name(candidate.title, media.title, media.author_names,
+                                   memberships=memberships).verdict != "confident":
         bundle = judge.match_series_bundle(candidate.title, series, media.author_names)
     target = _replace_target(session, acting, media, replace_copy_id)
     held = held_format(session, media, target.id) if target else None
     rejection = judge.judge(candidate, kind=kind, title=media.title, authors=media.author_names,
                             formats=roots.formats_for(session, kind), block=block, bundle_of=bundle,
-                            upgrade_over=held)
+                            upgrade_over=held, memberships=memberships)
     if rejection is not None and not force:
         raise Refusal(rejection.code, rejection.details)
     intent = Intent.REPLACE.value if target else Intent.ADD.value if media.copies else Intent.FILL.value

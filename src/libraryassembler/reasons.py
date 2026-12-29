@@ -226,9 +226,10 @@ def _quote(name: str) -> Detail:
 
 _REASONS = [
     # Release rejected before a grab (4.6)
-    _reason("release_name_ambiguous", {OUT.RELEASE_REJECTED}, [Detail("release_name")],
-            "The release name “{release_name}” does not make clear which media it is, so it was skipped instead "
-            "of guessed."),
+    _reason("release_name_ambiguous", {OUT.RELEASE_REJECTED},
+            [Detail("release_name"), Detail("problem", optional=True)],
+            "The release name “{release_name}” does not make clear which media it is[[ ({problem})]], so it was "
+            "skipped instead of guessed."),
     _reason("release_name_mismatch", {OUT.RELEASE_REJECTED}, [Detail("release_name"), Detail("expected")],
             "The release name “{release_name}” does not match “{expected}”."),
     _reason("release_wrong_kind", {OUT.RELEASE_REJECTED}, [Detail("value"), Detail("expected")],

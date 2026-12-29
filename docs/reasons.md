@@ -8,7 +8,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 
 | Code | Outcomes | Details | Sentence |
 |---|---|---|---|
-| `release_name_ambiguous` | release_rejected | `release_name` (text) | The release name “{release_name}” does not make clear which media it is, so it was skipped instead of guessed. |
+| `release_name_ambiguous` | release_rejected | `release_name` (text), `problem` (text, optional) | The release name “{release_name}” does not make clear which media it is[[ ({problem})]], so it was skipped instead of guessed. |
 | `release_name_mismatch` | release_rejected | `release_name` (text), `expected` (text) | The release name “{release_name}” does not match “{expected}”. |
 | `release_wrong_kind` | release_rejected | `value` (text), `expected` (text) | The release is of kind “{value}”, but kind “{expected}” was wanted. |
 | `release_password_protected` | release_rejected | `release_name` (text) | The release “{release_name}” is password protected, so its files could not be read. |
