@@ -30,6 +30,15 @@ BUNDLE = "Brandon Sanderson - The Stormlight Archive Complete Series [epub]"
     "Sanderson, Brandon - Stormlight Archive (Books 1-4) [epub]",
     "Brandon.Sanderson.The.Stormlight.Archive.Series.EPUB-INVENTED",
     "Brandon Sanderson's The Stormlight Archive series EPUB",
+    "Brandon Sanderson - The Stormlight Archive Book Pack [epub]",
+    "Brandon Sanderson - The Stormlight Archive 4 Book Pack [epub]",
+    "Brandon Sanderson - The Stormlight Archive Complete Bundle [epub]",
+    "Brandon Sanderson - The Stormlight Archive Book 1-4 [epub]",
+    "Brandon Sanderson - The Stormlight Archive Books 1 to 4 [epub]",
+    "Brandon Sanderson - The Stormlight Archive (1-4) [epub]",
+    "Brandon Sanderson - The Stormlight Archive #1-4 [epub]",
+    "Brandon Sanderson - The Stormlight Archive Books 1-4 + Novellas [epub]",
+    "The Stormlight Archive Book Pack by Brandon Sanderson",
 ])
 def test_a_name_that_carries_the_series_the_author_and_says_it_is_several_books_is_a_bundle_of_it(name):
     assert judge.match_series_bundle(name, [SERIES], AUTHORS) == SERIES
@@ -37,6 +46,8 @@ def test_a_name_that_carries_the_series_the_author_and_says_it_is_several_books_
 
 @pytest.mark.parametrize("name", [
     "Brandon Sanderson - The Stormlight Archive 1 - The Way of Kings [epub]",  # one book of it
+    "Brandon Sanderson - The Stormlight Archive Book 1 [epub]",  # one book, not a pack
+    "Brandon Sanderson - The Stormlight Archive (2010-2024) [epub]",  # years, not a book range
     "Brandon Sanderson - Mistborn Complete Series [epub]",  # another series
     "Brandon Sanderson - The Stormlight Archive and Mistborn Complete Series [epub]",  # two series
     "The Stormlight Archive Complete Series [epub]",  # no author to check against
@@ -125,3 +136,51 @@ def test_with_no_series_wanted_the_same_bundle_is_still_skipped_as_it_was(world)
     done = tick(world)
 
     assert done["grabbed"] == 0 and world.session.scalars(select(Grab)).all() == []
+
+
+def test_interactive_search_and_pick_use_the_medias_series_membership_and_accept_book_packs(world):  # noqa: F811
+    wanted_series(world)
+    prefixed = f"{SERIES} 01 - {KINGS} - {SANDERSON} [epub]"
+    wrong_num = f"{KINGS} by {SANDERSON} ({SERIES} Book 3) [epub]"
+    pack = f"{SANDERSON} - {SERIES} Book Pack [epub]"
+    feed = Indexer(**{"usenet.example": rss(item(prefixed, "p1"), item(wrong_num, "w1"),
+                                            item(pack, "pk1", size=60_000_000))})
+
+    found = wanted.interactive(world.session, ADMIN, world.media.id, now=NOW, transport=feed)
+    by_title = {row.release.title: row for row in found.rows}
+
+    assert by_title[pack].judged.accepted and by_title[pack].judged.bundle_of == SERIES
+    assert by_title[prefixed].judged.accepted and by_title[prefixed].judged.bundle_of is None
+    assert not by_title[wrong_num].judged.accepted
+    assert "book 3 of “The Stormlight Archive”, not book 1" in by_title[wrong_num].verdict
+
+    picked = wanted.pick(world.session, ADMIN, world.media.id, by_title[prefixed].release.id, now=NOW)
+    assert picked.forced is False
+
+
+def test_interactive_search_uses_sibling_books_in_the_library_to_reject_unrelated_titles(world):  # noqa: F811
+    dune = media_service.create_media(world.session, ADMIN, kind="book", title="Dune",
+                                      authors=("Frank Herbert",), wanted=True)
+    media_service.create_media(world.session, ADMIN, kind="book", title="God Emperor",
+                               authors=("Frank Herbert",), wanted=False)
+    mistborn = media_service.create_media(world.session, ADMIN, kind="book", title="Mistborn",
+                                          authors=AUTHORS, wanted=False)
+    well = media_service.create_media(world.session, ADMIN, kind="book", title="The Well of Ascension",
+                                      authors=AUTHORS, wanted=True)
+    series_service.link(world.session, ADMIN, mistborn.id, "Mistborn", openlibrary_key="OL2L", position=1)
+    world.session.commit()
+
+    wrong = "Frank Herbert - Dune (God Emperor Book 4) [epub]"
+    right = "Frank Herbert - Dune [epub]"
+    found = wanted.interactive(world.session, ADMIN, dune.id, now=NOW,
+                               transport=Indexer(**{"usenet.example": rss(item(wrong, "w1"), item(right, "r1"))}))
+    by_title = {row.release.title: row for row in found.rows}
+    assert by_title[right].judged.accepted
+    assert not by_title[wrong].judged.accepted
+    assert "another book by this author: “God Emperor”" in by_title[wrong].verdict
+
+    # A sibling book whose title is also its own series name (Mistborn) does not block Book 2's series tag.
+    well_release = f"The Well of Ascension by {SANDERSON} (Mistborn Book 2) [epub]"
+    well_found = wanted.interactive(world.session, ADMIN, well.id, now=NOW,
+                                    transport=Indexer(**{"usenet.example": rss(item(well_release, "m2"))}))
+    assert well_found.rows[0].judged.accepted

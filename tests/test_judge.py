@@ -354,3 +354,177 @@ def test_the_main_title_is_what_is_asked_of_the_indexers_and_a_title_with_no_sub
     assert main_title(SUBTITLED) == "Leviathan Wakes" and main_title("Dune") == "Dune"
     assert main_title("Spider-Man: Homecoming") == "Spider-Man" and main_title("Spider-Man") == "Spider-Man"
     assert main_title("A - B") == "A" and main_title(": odd") == ": odd"
+
+
+# --- series tags, bare numbers and ambiguity reasons -----------------------------------------------------------------
+
+
+EXPANSE_2 = (judge.SeriesPlace("The Expanse", 2),)
+
+
+@pytest.mark.parametrize("name", [
+    "Caliban's War by James S. A. Corey (The Expanse Book 2)",
+    "Caliban's War by James S. A. Corey (The Expanse, Book 2) [epub]",
+    "Caliban's War - James S. A. Corey (The Expanse #2) [epub]",
+    "Caliban's War - James S. A. Corey (The Expanse, Book 2 of 9) [epub]",
+    "Caliban's War - James S. A. Corey (Book 2 of The Expanse) [epub]",
+    "Caliban's War - James S. A. Corey (The Expanse Series, Book 2) [epub]",
+    "Caliban's War - James S. A. Corey (The Expanse) [epub]",
+    "The Expanse 02 - Caliban's War - James S. A. Corey [epub]",
+    "The Expanse Book 2 - Caliban's War - James S. A. Corey [epub]",
+    "James S. A. Corey - The Expanse #2 - Caliban's War [epub]",
+    "The Expanse 02 - 2012 - Caliban's War - James S. A. Corey [epub]",
+])
+def test_a_known_series_and_matching_position_are_accepted(name):
+    found = judge.judge(candidate(name), kind=MediaKind.BOOK, title="Caliban's war", authors=COREY,
+                        formats=BOOK_FORMATS, memberships=EXPANSE_2)
+    assert found is None
+
+
+def test_a_known_series_with_a_decimal_position_or_same_name_as_title_matches_only_its_own_place():
+    assert judge.match_name("Strange Dogs by James S. A. Corey (The Expanse Book 6.5)",
+                            "Strange Dogs", COREY,
+                            memberships=(judge.SeriesPlace("The Expanse", 6.5),)).verdict == "confident"
+    dune = (judge.SeriesPlace("Dune", 1),)
+    assert judge.match_name("Frank Herbert - Dune (Dune Book 1) [epub]", "Dune", ("Frank Herbert",),
+                            memberships=dune).verdict == "confident"
+    wrong = judge.match_name("Frank Herbert - Dune (Dune Book 2) [epub]", "Dune", ("Frank Herbert",),
+                             memberships=dune)
+    assert wrong.verdict == "ambiguous" and "book 2 of “Dune”, not book 1" in wrong.why
+
+
+@pytest.mark.parametrize("name", [
+    "Caliban's War by James S. A. Corey (The Expanse Book 3)",
+    "Caliban's War by James S. A. Corey (The Expanse, Book 3 of 9)",
+    "Caliban's War by James S. A. Corey (Book 3 of The Expanse)",
+    "The Expanse 03 - Caliban's War - James S. A. Corey [epub]",
+    "Caliban's War by James S. A. Corey (Expanse Book 3)",
+])
+def test_a_conflicting_series_position_is_rejected_with_an_explanation(name):
+    found = judge.judge(candidate(name), kind=MediaKind.BOOK, title="Caliban's war", authors=COREY,
+                        formats=BOOK_FORMATS, memberships=EXPANSE_2)
+    assert found is not None and found.code == "release_name_ambiguous"
+    assert "book 3 of “The Expanse”, not book 2" in found.sentence
+
+
+def test_an_abbreviated_series_tag_still_checks_an_overlapping_known_position():
+    stormlight = (judge.SeriesPlace("The Stormlight Archive", 1),)
+    assert judge.match_name("Brandon Sanderson - The Way of Kings (Stormlight Book 1) [epub]",
+                            "The Way of Kings", ("Brandon Sanderson",), memberships=stormlight).verdict == "confident"
+    wrong = judge.match_name("Brandon Sanderson - The Way of Kings (Stormlight Book 2) [epub]",
+                             "The Way of Kings", ("Brandon Sanderson",), memberships=stormlight)
+    assert wrong.verdict == "ambiguous" and "book 2 of “The Stormlight Archive”, not book 1" in wrong.why
+
+
+@pytest.mark.parametrize("name", [
+    "Caliban's War by James S. A. Corey (The Expanse Book 2)",
+    "Caliban's War by James S. A. Corey (The Expanse, Book 2) [epub]",
+    "Caliban's War by James S. A. Corey (The Expanse #2)",
+    "Caliban's War by James S. A. Corey [The Expanse 02] [epub]",
+    "Caliban's War by James S. A. Corey (The Expanse, Vol. 2)",
+    "Caliban's War by James S. A. Corey (Book 2 of The Expanse)",
+    "Caliban's War by James S. A. Corey (The Expanse, Book 2 of 9)",
+    "Caliban's War by James S. A. Corey (The Expanse Book 2, 2012) [epub]",
+    "Caliban's War by James S. A. Corey (The Expanse Series, Book 2)",
+])
+def test_a_trailing_parenthetical_series_tag_with_a_number_is_accepted_even_when_no_series_is_linked(name):
+    assert verdict(name, title="Caliban's war", authors=COREY) is None
+
+
+@pytest.mark.parametrize("name", [
+    "Frank Herbert - Dune (Book 2) [epub]",
+    "Frank Herbert - Dune (Vol 2) [epub]",
+    "Frank Herbert - Dune (Part 1) [epub]",
+    "Frank Herbert - Dune (Dune Part 1) [epub]",
+    "Frank Herbert - Dune (Dune Book 2) [epub]",
+    "Frank Herbert - Dune (Dune Books 1-6) [epub]",
+    "Frank Herbert - Dune (Dune Omnibus 1) [epub]",
+    "Frank Herbert - Dune (Dune Companion 1) [epub]",
+    "Frank Herbert - Dune (Unabridged 2) [epub]",
+    "Caliban's War by James S. A. Corey (The Expanse Books 1-3)",
+    "Caliban's War by James S. A. Corey (The Expanse Complete Series)",
+])
+def test_a_range_part_or_non_series_parenthetical_is_still_rejected(name):
+    title = "Caliban's war" if "Caliban" in name else "Dune"
+    authors = COREY if "Caliban" in name else ("Frank Herbert",)
+    assert verdict(name, title=title, authors=authors) == "release_name_ambiguous"
+
+
+def test_a_bare_number_beside_a_title_is_rejected_while_years_bitrates_isbns_and_title_numbers_pass():
+    assert verdict("Frank Herbert - Dune 2 [epub]", title="Dune", authors=("Frank Herbert",)) == (
+        "release_name_ambiguous")
+    assert verdict("Frank Herbert - Dune 03 [epub]", title="Dune", authors=("Frank Herbert",)) == (
+        "release_name_ambiguous")
+    assert verdict("Frank Herbert - Dune (1965) [epub]", title="Dune", authors=("Frank Herbert",)) is None
+    assert verdict("Frank Herbert - Dune 128 kbps [m4b]", title="Dune", authors=("Frank Herbert",),
+                   kind=MediaKind.AUDIOBOOK, categories=(3030,), size=500_000_000) is None
+    assert verdict("Joseph Heller - Catch-22 [epub]", title="Catch-22", authors=("Joseph Heller",)) is None
+    assert verdict("George Orwell - 1984 (1949) [epub]", title="1984", authors=("George Orwell",)) is None
+
+
+def test_ambiguous_rejections_say_what_was_unclear():
+    no_author_media = judge.judge(candidate("Brandon Sanderson - The Way of Kings [epub]"), kind=MediaKind.BOOK,
+                                  title="The Way of Kings", authors=(), formats=BOOK_FORMATS)
+    assert "this media has no author to check against" in no_author_media.sentence
+
+    no_author_name = judge.judge(candidate("The Way of Kings [epub]"), kind=MediaKind.BOOK,
+                                 title="The Way of Kings", authors=("Brandon Sanderson",), formats=BOOK_FORMATS)
+    assert "no author is named in it" in no_author_name.sentence
+
+    extra_word = judge.judge(candidate("Brandon Sanderson - The Way of Kings Prelude [epub]"), kind=MediaKind.BOOK,
+                             title="The Way of Kings", authors=("Brandon Sanderson",), formats=BOOK_FORMATS)
+    assert "extra word beside the title: “prelude”" in extra_word.sentence
+
+    bare_number = judge.judge(candidate("Frank Herbert - Dune 2 [epub]"), kind=MediaKind.BOOK,
+                              title="Dune", authors=("Frank Herbert",), formats=BOOK_FORMATS)
+    assert "extra word beside the title: “2”" in bare_number.sentence
+
+    book_range = judge.judge(candidate("Frank Herbert - Dune (Books 1-6)"), kind=MediaKind.BOOK,
+                             title="Dune", authors=("Frank Herbert",), formats=BOOK_FORMATS)
+    assert "it names a range of books, not a single book" in book_range.sentence
+
+
+@pytest.mark.parametrize("name", [
+    "Frank Herbert - Dune (Dune Messiah Book 2) [epub]",
+    "Frank Herbert - Dune (Dune Messiah Book 1) [epub]",
+    "Frank Herbert - Dune (Children of Dune Book 3) [epub]",
+    "Frank Herbert - Dune (Dune Chronicles Book 2) [epub]",
+])
+def test_a_parenthetical_embedding_the_title_as_another_book_is_rejected_linked_or_unlinked(name):
+    assert verdict(name, title="Dune", authors=("Frank Herbert",)) == "release_name_ambiguous"
+    linked = judge.judge(candidate(name), kind=MediaKind.BOOK, title="Dune", authors=("Frank Herbert",),
+                         formats=BOOK_FORMATS, memberships=(judge.SeriesPlace("Dune", 1),))
+    assert linked is not None and linked.code == "release_name_ambiguous"
+
+
+def test_a_linked_media_rejects_an_unrelated_parenthetical_series_tag_but_accepts_a_standalone_series_segment():
+    unrelated = judge.judge(candidate("Caliban's War by James S. A. Corey (Some Spin-off Book 2) [epub]"),
+                            kind=MediaKind.BOOK, title="Caliban's war", authors=COREY, formats=BOOK_FORMATS,
+                            memberships=EXPANSE_2)
+    assert unrelated is not None and unrelated.code == "release_name_ambiguous"
+    segment = judge.judge(candidate("The Expanse - Caliban's War - James S. A. Corey [epub]"),
+                          kind=MediaKind.BOOK, title="Caliban's war", authors=COREY, formats=BOOK_FORMATS,
+                          memberships=EXPANSE_2)
+    assert segment is None
+
+
+def test_sibling_books_by_the_same_author_reject_ambiguous_parentheticals_without_blocking_the_book_itself():
+    herbert = ("Frank Herbert",)
+    rejected = judge.judge(candidate("Frank Herbert - Dune (God Emperor Book 4) [epub]"), kind=MediaKind.BOOK,
+                           title="Dune", authors=herbert, formats=BOOK_FORMATS,
+                           other_titles=("Dune Messiah", "God Emperor"))
+    assert rejected is not None and rejected.code == "release_name_ambiguous"
+    assert "another book by this author: “God Emperor”" in rejected.sentence
+
+    messiah = judge.judge(candidate("Frank Herbert - Dune (Dune Messiah Book 2) [epub]"), kind=MediaKind.BOOK,
+                          title="Dune", authors=herbert, formats=BOOK_FORMATS,
+                          other_titles=("Dune Messiah",))
+    assert messiah is not None and "another book by this author: “Dune Messiah”" in messiah.sentence
+
+    # A shorter sibling title contained in the wanted title does not reject the longer book.
+    assert judge.judge(candidate("Frank Herbert - Dune Messiah (Dune Book 2) [epub]"), kind=MediaKind.BOOK,
+                       title="Dune Messiah", authors=herbert, formats=BOOK_FORMATS,
+                       memberships=(judge.SeriesPlace("Dune", 2),), other_titles=("Dune",)) is None
+    # A sibling title that is purely a noise word does not block other releases.
+    assert judge.judge(candidate("Frank Herbert - Dune retail [epub]"), kind=MediaKind.BOOK,
+                       title="Dune", authors=herbert, formats=BOOK_FORMATS, other_titles=("Retail",)) is None
