@@ -332,6 +332,36 @@ def _found_summary(files: list[tuple[str, Path]]) -> str:
     return f"no files the library takes (found: {', '.join(exts[:8])})"
 
 
+#: Retrieved downloads carry covers, cue sheets and .nfo files, but not arbitrary .txt tracker ads (#296).
+DOWNLOAD_EXTRA_FORMATS = EXTRA_FORMATS - {"txt"}
+
+
+def _prefer_best_format(kind: MediaKind, files: list[tuple[str, Path]], formats: list[str], *,
+                        bundle: bool = False) -> list[tuple[str, Path]]:
+    """Keep the household's highest-ranked ebook format when a download bundles sibling formats (#296)."""
+    if kind is not MediaKind.BOOK:
+        return files
+    format_set = set(formats)
+    parts = [(name, path) for name, path in files
+             if "." in name and name.rsplit(".", 1)[-1].casefold() in format_set]
+    if len(parts) <= 1:
+        return files
+    by_stem: dict[str, list[tuple[str, Path]]] = {}
+    for name, path in parts:
+        stem = name.rsplit(".", 1)[0].casefold()
+        by_stem.setdefault(stem, []).append((name, path))
+    chosen = [min(group, key=lambda pair: formats.index(pair[0].rsplit(".", 1)[-1].casefold()))
+              for group in by_stem.values()]
+    if not bundle and len(chosen) > 1:
+        exts = [name.rsplit(".", 1)[-1].casefold() for name, _ in chosen]
+        if len(set(exts)) == len(exts):
+            chosen = [min(chosen, key=lambda pair: formats.index(pair[0].rsplit(".", 1)[-1].casefold()))]
+    keep = {name for name, _ in chosen} | {
+        name for name, _ in files if "." in name and name.rsplit(".", 1)[-1].casefold() not in format_set
+    }
+    return [(name, path) for name, path in files if name in keep]
+
+
 def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetime) -> bool:
     """Take a finished download into ingestion. ``False`` when it is held or failed instead."""
     client = attempt.client
@@ -342,10 +372,12 @@ def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetim
         _set_attention(session, attempt.media_id, attempt.reason_code, attempt.reason_details, when)
         return False
     kind = MediaKind(attempt.media.kind)
-    allowed = set(roots.formats_for(session, kind)) | EXTRA_FORMATS | EVIDENCE_FORMATS
+    formats = roots.formats_for(session, kind)
+    allowed = set(formats) | DOWNLOAD_EXTRA_FORMATS | EVIDENCE_FORMATS
     all_files = list(_files(Path(mapped)))
     wanted = [(name, file_path) for name, file_path in all_files
               if "." in name and name.rsplit(".", 1)[-1].casefold() in allowed]
+    wanted = _prefer_best_format(kind, wanted, formats, bundle=bool(attempt.bundle_of))
     try:
         source = Source.USENET if attempt.release.protocol == Protocol.USENET.value else Source.TORRENT
         arrival = ingestion.receive(session, GRABBER, kind.value, wanted, source=source, folder="downloads",
@@ -355,7 +387,7 @@ def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetim
             _hold(session, attempt, "kind_not_set_up", {"kind": kind.label}, when)
             return False
         _fail(session, attempt, "grab_verification_mismatch",
-              {"value": _found_summary(all_files), "expected": ", ".join(roots.formats_for(session, kind))},
+              {"value": _found_summary(all_files), "expected": ", ".join(formats)},
               block=True, count=True, now=when)
         return False
     identify.identify_arrival(session, GRABBER, arrival, bundle_of=attempt.bundle_of,

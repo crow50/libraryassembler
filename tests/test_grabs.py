@@ -273,12 +273,49 @@ def test_the_files_the_library_does_not_take_are_left_out_and_nothing_but_the_or
     grab = the_grab(world)
     path = put_download(world)
     (world.complete / "The.Way.of.Kings" / "sample.exe").write_bytes(b"x")
+    (world.complete / "The.Way.of.Kings" / "Torrent_downloaded_from_tracker.txt").write_text("spam")
     world.usenet_fake.finish(grab.handle, path)
 
     tick(world, 1)
 
     arrival = world.session.get(Arrival, grab.arrival_id)
     assert {file.path for item in arrival.items for file in item.files} == {"The Way of Kings.epub", "release.nfo"}
+
+
+def test_multi_format_single_book_download_keeps_highest_ranked_format_without_review_clutter(world):
+    tick(world)
+    grab = the_grab(world)
+    folder = world.complete / "MultiFormat"
+    folder.mkdir()
+    (folder / "The Way of Kings.epub").write_bytes(epub(KINGS, (SANDERSON,)))
+    (folder / "The Way of Kings.mobi").write_bytes(b"mobi bytes")
+    (folder / "free audiobook version.txt").write_text("ad")
+    world.usenet_fake.finish(grab.handle, "/downloads/complete/MultiFormat")
+
+    tick(world, 1)
+    arrival = world.session.get(Arrival, grab.arrival_id)
+    assert [(item.format, item.state) for item in arrival.items] == [("epub", "identified")]
+    assert {f.path for f in arrival.items[0].files} == {"The Way of Kings.epub"}
+
+    import_it(world, 2)
+    assert grab.state == "done" and world.media.wanted is False and len(world.media.copies) == 1
+    placed_dir = world.tmp / "books" / world.media.copies[0].folder
+    assert not (placed_dir / "free audiobook version.txt").exists()
+
+
+def test_bundle_multi_format_download_keeps_best_format_per_book_stem(world):
+    from pathlib import Path
+    from libraryassembler.library.kinds import MediaKind
+
+    files = [
+        ("Book 1.epub", Path("Book 1.epub")),
+        ("Book 1.mobi", Path("Book 1.mobi")),
+        ("Book 2.epub", Path("Book 2.epub")),
+        ("Book 2.mobi", Path("Book 2.mobi")),
+        ("cover.jpg", Path("cover.jpg")),
+    ]
+    kept = grabs._prefer_best_format(MediaKind.BOOK, files, ["epub", "mobi"], bundle=True)
+    assert [name for name, _ in kept] == ["Book 1.epub", "Book 2.epub", "cover.jpg"]
 
 
 def test_a_download_of_nothing_the_library_takes_fails_and_blocklists_its_release(world):
