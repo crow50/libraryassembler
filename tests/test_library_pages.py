@@ -209,6 +209,7 @@ def test_an_audiobook_with_an_asin_and_a_want_is_added_and_lands_on_the_wanted_l
     page = text(sam.get(added.headers["Location"]))
     assert "Audiobook" in page and '<span class="badge badge-wanted">Wanted</span>' in page and "B08G9PRS1K" in page
     assert "Andy Weir, Ray Porter" in page and "A lone astronaut." in page
+    assert page.count("A lone astronaut.") == 1 and "<h2>Description</h2>" not in page
     assert titles(sam.get("/wanted")) == ["Project Hail Mary"]
 
 
