@@ -24,6 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import reasons
+from ..library import layout, names
 from ..library import media as media_service
 from ..library import series as series_service
 from ..library.kinds import MediaKind
@@ -51,7 +52,7 @@ def library_acting(through) -> Acting:
 @dataclass(frozen=True, slots=True)
 class Decision:
     item: Item
-    how: str  # identifier, exact, new or review
+    how: str  # identifier, target, exact, new or review
     media: Media | None = None
 
 
@@ -76,8 +77,40 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
     """Identify one queued item and record what was decided. An item already past ``queued`` is left alone."""
     if item.state != ItemState.QUEUED.value:
         return Decision(item, "review" if item.state == ItemState.IN_REVIEW.value else "identifier", item.media)
+    return _identify_queued(session, acting, item, bundle_of, None)
+
+
+def _fits_target(session: Session, target: Media, kind: MediaKind, found: reading.Evidence,
+                 holders: dict[int, Media]) -> bool:
+    """A grab is a lead, not permission to attach a different book. An unclaimed ISBN can be another edition."""
+    if target.kind != kind.value or target.merged_into_id is not None or holders.keys() - {target.id}:
+        return False
+    if holders:
+        return True  # an identifier of the right kind names the target
+    if not found.title or not found.embedded:
+        return False
+    title = key_of(found.title)
+    if not title or not target.title_key:
+        return False
+    if title != target.title_key:
+        # A subtitle may be absent on one side, but two different subtitles can name different books.
+        if (key_of(names.main_title(found.title)) != target.title_key
+                and key_of(names.main_title(target.title)) != title):
+            return False
+        another = select(Media.id).where(Media.kind == kind.value, Media.title_key == title,
+                                         Media.merged_into_id.is_(None))
+        if session.scalar(another) is not None:
+            return False  # the full title already names another book
+    # Compare every credited author, using the library's given-name order for "Last, First".
+    authors = author_keys([layout.author_folder([name]) for name in found.authors])
+    return bool(authors) and authors == author_keys([layout.author_folder([name]) for name in target.author_names])
+
+
+def _identify_queued(session: Session, acting: Acting, item: Item, bundle_of: str | None,
+                     target: Media | None) -> Decision:
     kind = MediaKind(item.kind)
-    found = reading.read_item(Path(item.arrival.origin), item.label, item.files)
+    found = reading.read_item(Path(item.arrival.origin), item.label, item.files,
+                              keep_identifier_only=target is not None)
     item.evidence = found.to_json()
     pairs = [("isbn", value) for value in found.isbns] + [("asin", value) for value in found.asins]
 
@@ -86,6 +119,8 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
         holder = _held_identifier(session, scheme, value)
         if holder is not None and holder.kind == kind.value:
             holders[holder.id] = holder
+    if target is not None and not _fits_target(session, target, kind, found, holders):
+        return _review(item, "review_grab_target", {"label": item.label, "title": target.title, "media_id": target.id})
     if len(holders) > 1:
         first, second = list(holders.values())[:2]
         return _review(item, "review_conflicting_identifiers",
@@ -93,7 +128,9 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
 
     media: Media | None = None
     how = "review"
-    if holders:
+    if target is not None and not holders:
+        media, how = target, "target"
+    elif holders:
         media, how = next(iter(holders.values())), "identifier"
     elif found.title:
         wanted_authors = author_keys(found.authors)
@@ -145,11 +182,11 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
     return Decision(item, how, media)
 
 
-def identify_arrival(session: Session, acting: Acting, arrival: Arrival, bundle_of: str | None = None
-                     ) -> list[Decision]:
+def identify_arrival(session: Session, acting: Acting, arrival: Arrival, bundle_of: str | None = None, *,
+                     target: Media | None = None) -> list[Decision]:
     """Identify every queued item of an arrival, in order. ``bundle_of`` names the series of a bundle taken for the
-    whole of a wanted series: a file in it that is none of the books the library knows waits for a look."""
-    return [identify_item(session, acting, item, bundle_of) for item in arrival.items
+    whole of a wanted series. A single-book grab names its target instead: anything uncertain waits for review."""
+    return [_identify_queued(session, acting, item, bundle_of, target) for item in arrival.items
             if item.state == ItemState.QUEUED.value]
 
 

@@ -101,7 +101,7 @@ EXPECTED = {
     ],
     Outcome.GRAB_FAILED: [
         "grab_client_refused", "grab_usenet_failure", "grab_torrent_error", "grab_stalled",
-        "grab_metadata_never_resolved", "grab_verification_mismatch",
+        "grab_metadata_never_resolved", "grab_verification_mismatch", "grab_no_target_copy",
     ],
     Outcome.BLOCKLISTED: [
         # Automatically, only for these five (spec 7); and by hand.
@@ -165,7 +165,7 @@ EXPECTED = {
                      "upload_file_too_big", "upload_format_not_listed", "upload_name_invalid", "arrival_not_found"],
     Outcome.IN_REVIEW: ["review_exact_duplicate", "review_ambiguous_split", "review_weak_evidence",
                         "review_bundle_unknown_book", "review_near_match", "review_conflicting_identifiers",
-                        "review_name_collision", "review_undone", "review_held_media"],
+                        "review_name_collision", "review_undone", "review_held_media", "review_grab_target"],
     Outcome.MANUAL: ["manual_blocked_by_member", "manual_block_removed", "manual_forced_pick"],
 }
 
