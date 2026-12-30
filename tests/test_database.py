@@ -146,3 +146,42 @@ def test_init_db_creates_the_missing_data_directory(tmp_path):
         init_db()
 
     assert db.exists()
+
+
+def test_sqlite_file_database_uses_wal_mode_and_busy_timeout(tmp_path):
+    import threading
+    from libraryassembler import AppConfig, create_app
+    from libraryassembler.database import get_engine, init_db
+
+    db = tmp_path / "wal.db"
+    app = create_app(AppConfig(database_url=f"sqlite:///{db}", testing=True, secret_key="k"))
+    try:
+        with app.app_context():
+            init_db()
+        with session_scope(app) as session:
+            assert session.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
+            assert session.execute(text("PRAGMA journal_mode")).scalar_one().lower() == "wal"
+            assert session.execute(text("PRAGMA busy_timeout")).scalar_one() == 30000
+            assert session.execute(text("PRAGMA synchronous")).scalar_one() == 1  # NORMAL
+
+        _create_notes_table(app)
+        errors: list[Exception] = []
+
+        def writer(prefix: str) -> None:
+            try:
+                for i in range(40):
+                    with session_scope(app) as session:
+                        session.execute(text("INSERT INTO notes (body) VALUES (:b)"), {"b": f"{prefix}-{i}"})
+            except Exception as error:  # pragma: no cover - assertion below checks empty
+                errors.append(error)
+
+        threads = [threading.Thread(target=writer, args=(f"t{n}",)) for n in range(3)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert errors == []
+        assert len(_notes(app)) == 120
+    finally:
+        get_engine(app).dispose()

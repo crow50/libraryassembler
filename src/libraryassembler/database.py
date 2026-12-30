@@ -60,17 +60,28 @@ _EXTENSION_KEY = "libraryassembler_database"
 
 def init_engine(database_url: str, *, echo: bool = False) -> Engine:
     """Initialise a SQLAlchemy engine for the provided database URL."""
-    engine = create_engine(database_url, echo=echo, future=True)
-    if engine.dialect.name == "sqlite":
+    parsed = make_url(database_url)
+    is_sqlite = parsed.get_backend_name() == "sqlite"
+    file_backed = is_sqlite and bool(parsed.database) and parsed.database != ":memory:"
+    kwargs: dict[str, Any] = {"echo": echo, "future": True}
+    if is_sqlite:
+        kwargs["connect_args"] = {"timeout": 30}
+    engine = create_engine(database_url, **kwargs)
+    if is_sqlite:
         # SQLite ignores foreign keys unless asked, per connection. PostgreSQL always enforces them, so ask, or a
-        # test on SQLite would pass on a row the other engine rejects.
-        event.listen(engine, "connect", _enforce_foreign_keys)
+        # test on SQLite would pass on a row the other engine rejects. WAL mode and busy_timeout let the background
+        # worker and web requests share one SQLite file without "database is locked" errors (#292).
+        event.listen(engine, "connect", lambda conn, rec: _configure_sqlite(conn, file_backed=file_backed))
     return engine
 
 
-def _enforce_foreign_keys(dbapi_connection: Any, connection_record: Any) -> None:
+def _configure_sqlite(dbapi_connection: Any, *, file_backed: bool) -> None:
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.execute("PRAGMA busy_timeout=30000")
+    if file_backed:
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
     cursor.close()
 
 
