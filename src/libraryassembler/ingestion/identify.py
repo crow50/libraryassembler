@@ -28,7 +28,7 @@ from ..library import media as media_service
 from ..library import series as series_service
 from ..library.kinds import MediaKind
 from ..library.models import Identifier, Media
-from ..library.names import author_keys, key_of
+from ..library.names import author_keys, key_of, title_parts
 from ..members.roles import Role
 from ..members.service import Acting
 from ..provenance import recording
@@ -68,6 +68,53 @@ def _held(media: Media) -> bool:
     return any(copy.state == "organized" for copy in media.copies)
 
 
+def _match_by_title(session: Session, kind: MediaKind, title: str, wanted_authors: frozenset[str]
+                    ) -> tuple[Media | None, Media | None]:
+    """Return ``(exact_match, near_match)`` for ``title`` and ``wanted_authors`` within ``kind``.
+
+    Tries exact ``title_key`` first, then compares normalized main titles (ignoring edition tags, leading series
+    prefixes, and subtitles when only one side carries a subtitle; #288, #295). Ambiguous or subtitle-conflicting
+    matches are returned as ``near_match`` so they go to Review rather than silently merging or duplicating.
+    """
+    exact_rows = list(session.scalars(select(Media).where(Media.kind == kind.value,
+                                                          Media.title_key == key_of(title),
+                                                          Media.merged_into_id.is_(None))
+                                      .order_by(Media.id)))
+    if exact_rows:
+        same = [row for row in exact_rows if wanted_authors and author_keys(row.author_names) == wanted_authors]
+        if same:
+            return same[0], None
+        return None, exact_rows[0]
+
+    found_base, found_sub = title_parts(title)
+    if not found_base:
+        return None, None
+    pool = list(session.scalars(select(Media).where(Media.kind == kind.value,
+                                                    Media.merged_into_id.is_(None))
+                                .order_by(Media.id)))
+    clean: list[Media] = []
+    conflicts: list[Media] = []
+    for candidate in pool:
+        cand_base, cand_sub = title_parts(candidate.title)
+        if cand_base != found_base:
+            continue
+        if cand_sub == found_sub or not cand_sub or not found_sub:
+            clean.append(candidate)
+        else:
+            conflicts.append(candidate)
+    same = [row for row in clean if wanted_authors and author_keys(row.author_names) == wanted_authors]
+    if len(same) == 1:
+        return same[0], None
+    if len(same) > 1:
+        return None, same[0]
+    if clean:
+        return None, clean[0]
+    conflict_same = [row for row in conflicts if wanted_authors and author_keys(row.author_names) == wanted_authors]
+    if conflict_same:
+        return None, conflict_same[0]
+    return None, None
+
+
 def _held_identifier(session: Session, scheme: str, value: str) -> Media | None:
     return session.scalar(select(Media).join(Identifier).where(Identifier.scheme == scheme, Identifier.value == value))
 
@@ -96,18 +143,12 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
     if holders:
         media, how = next(iter(holders.values())), "identifier"
     elif found.title:
-        wanted_authors = author_keys(found.authors)
-        candidates = list(session.scalars(select(Media).where(Media.kind == kind.value,
-                                                              Media.title_key == key_of(found.title),
-                                                              Media.merged_into_id.is_(None))
-                                          .order_by(Media.id)))
-        same = [candidate for candidate in candidates if wanted_authors and
-                author_keys(candidate.author_names) == wanted_authors]
-        if same:
-            media, how = same[0], "exact"
-        elif candidates:
+        matched, near = _match_by_title(session, kind, found.title, author_keys(found.authors))
+        if matched is not None:
+            media, how = matched, "exact"
+        elif near is not None:
             return _review(item, "review_near_match",
-                           {"label": item.label, "title": candidates[0].title, "media_id": candidates[0].id})
+                           {"label": item.label, "title": near.title, "media_id": near.id})
     if media is not None and how in ("identifier", "exact") and _held(media) \
             and item.arrival.source in (Source.UPLOAD.value, Source.DROP_FOLDER.value):
         # Nobody asked for this (it was not fetched): a second copy of a book the library holds is a person's call, so
