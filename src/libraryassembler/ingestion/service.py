@@ -10,7 +10,9 @@ refusal's database work is committed.
 """
 from __future__ import annotations
 
+import errno
 import hashlib
+import os
 import re
 import shutil
 import unicodedata
@@ -42,6 +44,9 @@ CHUNK = 1024 * 1024
 #: The longest a file or folder name may be, in bytes (spec section 8: path component cap).
 NAME_BYTES = 200
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+_HARDLINK_FALLBACK = frozenset({
+    errno.EXDEV, errno.EPERM, errno.EACCES, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EMLINK,
+})
 
 
 def _now() -> datetime:
@@ -90,6 +95,38 @@ def _write(stream: BinaryIO, target: Path, limit: int, shown: str) -> tuple[int,
     return size, digest.hexdigest()
 
 
+def _hash_file(path: Path, limit: int, shown: str) -> tuple[int, str]:
+    digest, size = hashlib.sha256(), 0
+    with open(path, "rb") as handle:
+        while chunk := handle.read(CHUNK):
+            size += len(chunk)
+            if size > limit:
+                raise Refusal("upload_file_too_big", {"path": shown, "maximum": limit})
+            digest.update(chunk)
+    return size, digest.hexdigest()
+
+
+def _store(source: BinaryIO | Path, target: Path, limit: int, shown: str) -> tuple[int, str]:
+    """Place ``source`` at ``target`` and return ``(size, sha256)``.
+
+    A ``Path`` is hardlinked when possible so a seeding torrent keeps one copy on disk (#294); cross-device or
+    permission-restricted links fall back to copying. Streams are copied directly.
+    """
+    if isinstance(source, Path):
+        if source.stat().st_size > limit:
+            raise Refusal("upload_file_too_big", {"path": shown, "maximum": limit})
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.link(source, target)
+        except OSError as error:
+            if error.errno not in _HARDLINK_FALLBACK:
+                raise
+            with source.open("rb") as stream:
+                return _write(stream, target, limit, shown)
+        return _hash_file(target, limit, shown)
+    return _write(source, target, limit, shown)
+
+
 def _record_reason(item: Item, code: str, details: dict) -> None:
     item.state = ItemState.IN_REVIEW.value
     item.reason_code = code
@@ -113,7 +150,7 @@ def receive_upload(session: Session, acting: Acting, kind: str, files: Iterable[
     return receive(session, acting, kind, files)
 
 
-def receive(session: Session, acting: Acting, kind: str, files: Iterable[tuple[str, BinaryIO]], *,
+def receive(session: Session, acting: Acting, kind: str, files: Iterable[tuple[str, BinaryIO | Path]], *,
             source: Source = Source.UPLOAD, folder: str = "uploads", limits: bool = True) -> Arrival:
     """Keep files that reached the library from ``source`` in the kind's working folder (``folder`` under it).
 
@@ -147,8 +184,8 @@ def receive(session: Session, acting: Acting, kind: str, files: Iterable[tuple[s
     staging = uploads / f".incoming-{uuid.uuid4().hex}"
     stored: dict[str, tuple[int, str]] = {}
     try:
-        for path, (_, stream) in zip(names, incoming):
-            stored[path] = _write(stream, staging / path, limit, path)
+        for path, (_, source_item) in zip(names, incoming):
+            stored[path] = _store(source_item, staging / path, limit, path)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
         raise

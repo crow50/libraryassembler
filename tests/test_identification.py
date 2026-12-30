@@ -248,6 +248,128 @@ def test_the_same_kind_title_and_authors_written_differently_is_the_same_media(l
     assert second.how == "exact" and second.media.id == first.media.id
 
 
+def test_last_first_authors_and_suffixes_normalise_for_matching():
+    from libraryassembler.library.names import author_keys, strip_edition_tags, strip_series_prefix, title_parts
+
+    assert author_keys(["Corey, James S. A."]) == author_keys(["James S. A. Corey"])
+    assert author_keys(["James S.A. Corey"]) == author_keys(["James S. A. Corey"])
+    assert author_keys(["Tolkien, J. R. R."]) == author_keys(["J. R. R. Tolkien"])
+    assert author_keys(["King, Martin Luther, Jr."]) == author_keys(["Martin Luther King, Jr."])
+    assert author_keys(["Sanderson, Brandon", "Jordan, Robert"]) == author_keys(["Robert Jordan", "Brandon Sanderson"])
+
+    assert strip_edition_tags("Persepolis Rising (Unabridged)") == "Persepolis Rising"
+    assert strip_edition_tags("Caliban's War (v5.0) [Retail]") == "Caliban's War"
+    assert strip_series_prefix("The Expanse 09 - Leviathan Falls") == "Leviathan Falls"
+    assert strip_series_prefix("The Expanse, Book 9 - Leviathan Falls") == "Leviathan Falls"
+    assert strip_series_prefix("2001: A Space Odyssey") == "2001: A Space Odyssey"
+    assert strip_series_prefix("2001 - A Space Odyssey") == "2001 - A Space Odyssey"
+    assert strip_series_prefix("Dune - Messiah") == "Dune - Messiah"
+    assert title_parts("Caliban's War: Book Two of the Expanse series") == (
+        "caliban s war", "book two of the expanse series")
+    assert title_parts("The Expanse 09 - Leviathan Falls") == ("leviathan falls", "")
+
+
+def test_subtitled_epub_with_last_first_author_matches_wanted_media(library):
+    app, session, _ = library
+    wanted = media_service.create_media(session, SAM, kind="book", title="Caliban's war",
+                                        authors="James S. A. Corey",
+                                        identifier_pairs=[("isbn", "9780316129060")], wanted=True)
+
+    _, [decision] = bring(session, "book", {"caliban.epub": epub(
+        "Caliban's War: Book Two of the Expanse series", ("Corey, James S. A.",), isbn="9780748122974")})
+
+    assert decision.how == "exact" and decision.media.id == wanted.id
+    assert session.scalar(select(func.count(Media.id))) == 1
+    assert {i.value for i in wanted.identifiers} == {"9780316129060", "9780748122974"}
+
+
+def test_plain_title_file_matches_subtitled_existing_media(library):
+    app, session, _ = library
+    wanted = media_service.create_media(session, SAM, kind="book", title="Leviathan Falls: Expanse, Book 9",
+                                        authors="James S. A. Corey", wanted=True)
+
+    _, [decision] = bring(session, "book", {"lf.epub": epub("Leviathan Falls", ("James S. A. Corey",))})
+
+    assert decision.how == "exact" and decision.media.id == wanted.id
+    assert session.scalar(select(func.count(Media.id))) == 1
+
+
+def test_audiobook_edition_tags_and_series_prefixes_match_wanted_audiobooks(library):
+    app, session, tmp = library
+    persepolis = media_service.create_media(session, SAM, kind="audiobook", title="Persepolis rising",
+                                            authors="James S. A. Corey", wanted=True)
+    leviathan = media_service.create_media(session, SAM, kind="audiobook", title="Leviathan Falls: Expanse, Book 9",
+                                           authors="James S. A. Corey", wanted=True)
+
+    _, [d1] = bring(session, "audiobook", {
+        "Persepolis/01.mp3": mp3(tmp, TALB="Persepolis Rising (Unabridged)", TPE1="James S. A. Corey")})
+    _, [d2] = bring(session, "audiobook", {
+        "Leviathan/01.mp3": mp3(tmp, TALB="The Expanse 09 - Leviathan Falls", TPE1="James S.A. Corey")})
+
+    assert d1.how == "exact" and d1.media.id == persepolis.id
+    assert d2.how == "exact" and d2.media.id == leviathan.id
+    assert session.scalar(select(func.count(Media.id))) == 2
+
+
+def test_conflicting_subtitles_for_same_main_title_go_to_review_not_exact_match(library):
+    app, session, _ = library
+    vol1 = media_service.create_media(session, SAM, kind="book", title="History of Rome: Volume 1",
+                                      authors="Mary Beard")
+
+    arrival, [decision] = bring(session, "book", {
+        "vol2.epub": epub("History of Rome: Volume 2", ("Mary Beard",))})
+
+    assert decision.how == "review" and arrival.items[0].reason_code == "review_near_match"
+    assert arrival.items[0].reason_details["media_id"] == vol1.id
+    assert session.scalar(select(func.count(Media.id))) == 1
+
+
+def test_cross_edition_isbn_matches_existing_media_through_open_library_work(library):
+    from libraryassembler.metadata import service as metadata_service
+    from libraryassembler.metadata.providers import ProviderUnavailable, Record
+
+    app, session, _ = library
+    wanted = media_service.create_media(session, SAM, kind="book", title="Caliban's war",
+                                        authors="James S. A. Corey",
+                                        identifier_pairs=[("isbn", "9780316129060")],
+                                        work="openlibrary:OL16117275W", wanted=True)
+    # An audiobook of the same work must not collide with a book arrival.
+    media_service.create_media(session, SAM, kind="audiobook", title="Caliban's war",
+                               authors="James S. A. Corey", work="openlibrary:OL16117275W", wanted=True)
+
+    class FakeOL:
+        name = "Open Library"
+        setting = "open_library_enabled"
+        takes = frozenset({"isbn", "search"})
+
+        def __init__(self, fail: bool = False):
+            self.fail = fail
+
+        def lookup_isbn(self, isbn: str):
+            if self.fail:
+                raise ProviderUnavailable(self.name, "offline")
+            if isbn == "9780748122974":
+                return Record(provider=self.name, title="Caliban's War", authors=["James S. A. Corey"],
+                              identifiers=[("openlibrary", "OL16117275W"), ("isbn", isbn)])
+            return None
+
+    app.extensions[metadata_service.EXTENSION_KEY] = [FakeOL()]
+    with app.app_context():
+        _, [decision] = bring(session, "book", {
+            "uk.epub": epub("Completely Repackaged Title", ("Different Credit",), isbn="9780748122974")})
+
+    assert decision.how == "identifier" and decision.media.id == wanted.id
+    assert {i.value for i in wanted.identifiers} == {"9780316129060", "9780748122974"}
+    assert session.scalar(select(func.count(Media.id))) == 2
+
+    # Provider outage falls back cleanly to local rules instead of failing ingestion.
+    app.extensions[metadata_service.EXTENSION_KEY] = [FakeOL(fail=True)]
+    with app.app_context():
+        _, [fallback] = bring(session, "book", {
+            "other.epub": epub("Brand New Book", ("New Author",), isbn=WORDS_ISBN)})
+    assert fallback.how == "new" and fallback.media.title == "Brand New Book"
+
+
 def test_a_wanted_media_the_upload_matches_is_found_and_stays_wanted(library):
     app, session, _ = library
     wanted = media_service.create_media(session, SAM, kind="book", title="Dune", authors="Frank Herbert", wanted=True)

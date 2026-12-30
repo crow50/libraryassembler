@@ -273,12 +273,49 @@ def test_the_files_the_library_does_not_take_are_left_out_and_nothing_but_the_or
     grab = the_grab(world)
     path = put_download(world)
     (world.complete / "The.Way.of.Kings" / "sample.exe").write_bytes(b"x")
+    (world.complete / "The.Way.of.Kings" / "Torrent_downloaded_from_tracker.txt").write_text("spam")
     world.usenet_fake.finish(grab.handle, path)
 
     tick(world, 1)
 
     arrival = world.session.get(Arrival, grab.arrival_id)
     assert {file.path for item in arrival.items for file in item.files} == {"The Way of Kings.epub", "release.nfo"}
+
+
+def test_multi_format_single_book_download_keeps_highest_ranked_format_without_review_clutter(world):
+    tick(world)
+    grab = the_grab(world)
+    folder = world.complete / "MultiFormat"
+    folder.mkdir()
+    (folder / "The Way of Kings.epub").write_bytes(epub(KINGS, (SANDERSON,)))
+    (folder / "The Way of Kings.mobi").write_bytes(b"mobi bytes")
+    (folder / "free audiobook version.txt").write_text("ad")
+    world.usenet_fake.finish(grab.handle, "/downloads/complete/MultiFormat")
+
+    tick(world, 1)
+    arrival = world.session.get(Arrival, grab.arrival_id)
+    assert [(item.format, item.state) for item in arrival.items] == [("epub", "identified")]
+    assert {f.path for f in arrival.items[0].files} == {"The Way of Kings.epub"}
+
+    import_it(world, 2)
+    assert grab.state == "done" and world.media.wanted is False and len(world.media.copies) == 1
+    placed_dir = world.tmp / "books" / world.media.copies[0].folder
+    assert not (placed_dir / "free audiobook version.txt").exists()
+
+
+def test_bundle_multi_format_download_keeps_best_format_per_book_stem(world):
+    from pathlib import Path
+    from libraryassembler.library.kinds import MediaKind
+
+    files = [
+        ("Book 1.epub", Path("Book 1.epub")),
+        ("Book 1.mobi", Path("Book 1.mobi")),
+        ("Book 2.epub", Path("Book 2.epub")),
+        ("Book 2.mobi", Path("Book 2.mobi")),
+        ("cover.jpg", Path("cover.jpg")),
+    ]
+    kept = grabs._prefer_best_format(MediaKind.BOOK, files, ["epub", "mobi"], bundle=True)
+    assert [name for name, _ in kept] == ["Book 1.epub", "Book 2.epub", "cover.jpg"]
 
 
 def test_a_download_of_nothing_the_library_takes_fails_and_blocklists_its_release(world):
@@ -292,7 +329,60 @@ def test_a_download_of_nothing_the_library_takes_fails_and_blocklists_its_releas
     tick(world, 1)
 
     assert (grab.state, grab.reason_code, grab.counted) == ("failed", "grab_verification_mismatch", True)
+    assert "found: exe" in grab.reason_details["value"]
     assert [entry.reason_code for entry in judge.blocklist(world.session)] == ["grab_verification_mismatch"]
+
+
+def test_grab_verification_mismatch_names_found_extensions_and_empty_folders(world):
+    assert grabs._found_summary([]) == "empty folder"
+    assert grabs._found_summary([("README", world.complete / "README")]) == "files with no extension"
+    assert grabs._found_summary([
+        ("book.zip", world.complete / "book.zip"),
+        ("track.M4A", world.complete / "track.M4A"),
+    ]) == "no files the library takes (found: m4a, zip)"
+
+
+def test_single_book_grab_with_abbreviated_author_and_subtitle_attaches_to_target_media(world):
+    tick(world)
+    grab = the_grab(world)
+    folder = world.complete / "WayOfKings"
+    folder.mkdir()
+    (folder / "kings.epub").write_bytes(epub(
+        "The Way of Kings: Book One of the Stormlight Archive", ("Sanderson, B.",), isbn="9780575097360"))
+    world.usenet_fake.finish(grab.handle, "/downloads/complete/WayOfKings")
+
+    tick(world, 1)
+    import_it(world, 2)
+
+    assert grab.state == "done" and world.media.wanted is False and len(world.media.copies) == 1
+    assert len(world.session.scalars(select(Media)).all()) == 1
+
+
+def test_single_book_grab_with_wrong_book_goes_to_review_and_does_not_stay_stuck_when_dismissed(world):
+    from libraryassembler.ingestion import review
+
+    tick(world)
+    grab = the_grab(world)
+    folder = world.complete / "WrongBook"
+    folder.mkdir()
+    (folder / "wrong.epub").write_bytes(epub("Dune", ("Frank Herbert",)))
+    world.usenet_fake.finish(grab.handle, "/downloads/complete/WrongBook")
+
+    tick(world, 1)
+    arrival = world.session.get(Arrival, grab.arrival_id)
+    assert [item.state for item in arrival.items] == ["in_review"]
+    assert arrival.items[0].reason_code == "review_grab_mismatch"
+    assert len(world.session.scalars(select(Media)).all()) == 1  # no duplicate media created
+    assert grab.state == "downloaded"
+
+    # While waiting in review, the grab stays downloaded.
+    tick(world, 2)
+    assert grab.state == "downloaded"
+
+    # Once every item is settled without producing a copy for the target, the grab ends instead of staying wedged.
+    review.leave(world.session, ADMIN, arrival.items[0].id, block_release=False)
+    tick(world, 3)
+    assert grab.state == "failed" and grab.counted is False and grab.finished_at is not None
 
 
 # --- failure --------------------------------------------------------------------------------------------------------
@@ -503,6 +593,55 @@ def test_an_imported_torrent_seeds_until_its_goal_and_is_removed_with_its_data_o
     w.torrent_fake.finish(grab.handle, "/downloads/The.Way.of.Kings", ratio=1.1, seeding_seconds=3600)
     tick(w, 61)
     assert grab.state == "done" and w.torrent_fake.removed == [("fake-1", True)]
+
+
+def test_a_same_filesystem_torrent_is_hardlinked_into_ingestion_and_organization(torrent):
+    import os
+    from pathlib import Path
+
+    w = torrent
+    tick(w)
+    grab = the_grab(w)
+    put_download(w)
+    source = w.complete / "The.Way.of.Kings" / "The Way of Kings.epub"
+    w.torrent_fake.finish(grab.handle, "/downloads/The.Way.of.Kings")
+
+    tick(w, 1)
+    arrival = w.session.get(Arrival, grab.arrival_id)
+    staged = Path(arrival.origin) / "The Way of Kings.epub"
+    assert os.stat(staged).st_ino == os.stat(source).st_ino
+    assert os.stat(source).st_nlink == 2
+
+    import_it(w, 2)
+    copy = w.media.copies[0]
+    placed = w.tmp / "books" / copy.folder / copy.parts[0].path
+    assert os.stat(placed).st_ino == os.stat(source).st_ino
+    assert os.stat(source).st_nlink == 2
+
+
+def test_hardlink_fallback_copies_when_linking_fails_with_exdev_or_eperm(torrent, monkeypatch):
+    import errno
+    import os
+    from libraryassembler.ingestion import service as ingestion_service
+
+    w = torrent
+    tick(w)
+    grab = the_grab(w)
+    put_download(w)
+    source = w.complete / "The.Way.of.Kings" / "The Way of Kings.epub"
+
+    def deny(src, dst):
+        raise OSError(errno.EXDEV, "cross-device link")
+
+    monkeypatch.setattr(ingestion_service.os, "link", deny)
+    w.torrent_fake.finish(grab.handle, "/downloads/The.Way.of.Kings")
+
+    tick(w, 1)
+    import_it(w, 2)
+    copy = w.media.copies[0]
+    placed = w.tmp / "books" / copy.folder / copy.parts[0].path
+    assert placed.read_bytes() == source.read_bytes()
+    assert os.stat(placed).st_ino != os.stat(source).st_ino
 
 
 def test_the_seed_goal_is_the_indexers_override_then_the_releases_own_then_the_households(torrent):

@@ -32,8 +32,9 @@ SQLITE_ONLY = {
     "SQLite dialect import": re.compile(r"dialects(\.|\s+import\s+)sqlite|sqlalchemy\.dialects import sqlite"),
 }
 ALLOWED: dict[str, set[str]] = {
-    # SQLite needs foreign keys switched on for each connection; PostgreSQL always enforces them.
+    # SQLite needs foreign keys, WAL mode and busy_timeout configured per connection; PostgreSQL does not (#292).
     "src/libraryassembler/database.py": {"PRAGMA statement"},
+    "tests/test_database.py": {"PRAGMA statement"},
     # The backup command copies a SQLite file with SQLite's online backup and checks the copy with SQLite's own
     # integrity check. It runs only for a SQLite database; on PostgreSQL it tells you to use pg_dump (#122).
     "src/libraryassembler/backup.py": {"PRAGMA statement"},

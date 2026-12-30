@@ -97,6 +97,17 @@ def test_the_copy_of_the_database_is_whole_and_the_original_is_untouched(library
     assert (home / "libraryassembler.db").read_bytes() == before
 
 
+def test_a_wal_database_backs_up_cleanly_even_after_all_connections_close(library, tmp_path):
+    home, app, config = library
+    get_engine(app).dispose()
+
+    result = make_backup(config, tmp_path / "backups")
+
+    with sqlite3.connect(result.folder / "libraryassembler.db") as copy:
+        assert copy.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        assert copy.execute("select name from member").fetchall() == [("Ana",)]
+
+
 def test_each_backup_is_a_folder_of_its_own(library, tmp_path):
     home, app, config = library
 
