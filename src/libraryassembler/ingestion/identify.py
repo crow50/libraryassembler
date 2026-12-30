@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from flask import current_app, has_app_context
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -31,6 +32,8 @@ from ..library.models import Identifier, Media
 from ..library.names import author_keys, key_of, title_parts
 from ..members.roles import Role
 from ..members.service import Acting
+from ..metadata import service as metadata_service
+from ..metadata.providers import ProviderUnavailable
 from ..provenance import recording
 from ..provenance.recording import Actor, NewEntity
 from ..provenance.vocabulary import ActivityKind, ActivityOutcome, EntityKind
@@ -119,6 +122,37 @@ def _held_identifier(session: Session, scheme: str, value: str) -> Media | None:
     return session.scalar(select(Media).join(Identifier).where(Identifier.scheme == scheme, Identifier.value == value))
 
 
+def _match_by_work_via_isbn(session: Session, acting: Acting, kind: MediaKind, isbns: list[str]) -> dict[int, Media]:
+    """Resolve arriving ISBNs to a work id via enabled metadata providers and match against ``Media.work`` (#293).
+
+    Skipped when no non-merged media of ``kind`` carries a ``work``, when outside an app context, or under testing
+    unless fake providers were installed in ``app.extensions``. Provider outages fall back cleanly to local matching.
+    """
+    if not isbns or not has_app_context():
+        return {}
+    if current_app.config.get("TESTING") and metadata_service.EXTENSION_KEY not in current_app.extensions:
+        return {}
+    has_works = session.scalar(select(Media.id).where(
+        Media.kind == kind.value, Media.work.is_not(None), Media.merged_into_id.is_(None)).limit(1))
+    if has_works is None:
+        return {}
+    holders: dict[int, Media] = {}
+    for isbn in isbns:
+        try:
+            lookup = metadata_service.find(session, library_acting(acting.through), isbn=isbn)
+        except (ProviderUnavailable, Refusal):
+            continue
+        for record in lookup.records:
+            for scheme, value in record.identifiers:
+                if scheme != "openlibrary":
+                    continue
+                work_key = f"{scheme}:{value}"
+                for candidate in session.scalars(select(Media).where(
+                        Media.kind == kind.value, Media.work == work_key, Media.merged_into_id.is_(None))):
+                    holders[candidate.id] = candidate
+    return holders
+
+
 def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str | None = None) -> Decision:
     """Identify one queued item and record what was decided. An item already past ``queued`` is left alone."""
     if item.state != ItemState.QUEUED.value:
@@ -140,15 +174,24 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
 
     media: Media | None = None
     how = "review"
+    near: Media | None = None
     if holders:
         media, how = next(iter(holders.values())), "identifier"
     elif found.title:
         matched, near = _match_by_title(session, kind, found.title, author_keys(found.authors))
         if matched is not None:
             media, how = matched, "exact"
-        elif near is not None:
-            return _review(item, "review_near_match",
-                           {"label": item.label, "title": near.title, "media_id": near.id})
+    if media is None and found.isbns:
+        work_holders = _match_by_work_via_isbn(session, acting, kind, found.isbns)
+        if len(work_holders) > 1:
+            first, second = list(work_holders.values())[:2]
+            return _review(item, "review_conflicting_identifiers",
+                           {"label": item.label, "first": first.title, "second": second.title})
+        if work_holders:
+            media, how = next(iter(work_holders.values())), "identifier"
+    if media is None and near is not None:
+        return _review(item, "review_near_match",
+                       {"label": item.label, "title": near.title, "media_id": near.id})
     if media is not None and how in ("identifier", "exact") and _held(media) \
             and item.arrival.source in (Source.UPLOAD.value, Source.DROP_FOLDER.value):
         # Nobody asked for this (it was not fetched): a second copy of a book the library holds is a person's call, so

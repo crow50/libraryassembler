@@ -324,6 +324,52 @@ def test_conflicting_subtitles_for_same_main_title_go_to_review_not_exact_match(
     assert session.scalar(select(func.count(Media.id))) == 1
 
 
+def test_cross_edition_isbn_matches_existing_media_through_open_library_work(library):
+    from libraryassembler.metadata import service as metadata_service
+    from libraryassembler.metadata.providers import ProviderUnavailable, Record
+
+    app, session, _ = library
+    wanted = media_service.create_media(session, SAM, kind="book", title="Caliban's war",
+                                        authors="James S. A. Corey",
+                                        identifier_pairs=[("isbn", "9780316129060")],
+                                        work="openlibrary:OL16117275W", wanted=True)
+    # An audiobook of the same work must not collide with a book arrival.
+    media_service.create_media(session, SAM, kind="audiobook", title="Caliban's war",
+                               authors="James S. A. Corey", work="openlibrary:OL16117275W", wanted=True)
+
+    class FakeOL:
+        name = "Open Library"
+        setting = "open_library_enabled"
+        takes = frozenset({"isbn", "search"})
+
+        def __init__(self, fail: bool = False):
+            self.fail = fail
+
+        def lookup_isbn(self, isbn: str):
+            if self.fail:
+                raise ProviderUnavailable(self.name, "offline")
+            if isbn == "9780748122974":
+                return Record(provider=self.name, title="Caliban's War", authors=["James S. A. Corey"],
+                              identifiers=[("openlibrary", "OL16117275W"), ("isbn", isbn)])
+            return None
+
+    app.extensions[metadata_service.EXTENSION_KEY] = [FakeOL()]
+    with app.app_context():
+        _, [decision] = bring(session, "book", {
+            "uk.epub": epub("Completely Repackaged Title", ("Different Credit",), isbn="9780748122974")})
+
+    assert decision.how == "identifier" and decision.media.id == wanted.id
+    assert {i.value for i in wanted.identifiers} == {"9780316129060", "9780748122974"}
+    assert session.scalar(select(func.count(Media.id))) == 2
+
+    # Provider outage falls back cleanly to local rules instead of failing ingestion.
+    app.extensions[metadata_service.EXTENSION_KEY] = [FakeOL(fail=True)]
+    with app.app_context():
+        _, [fallback] = bring(session, "book", {
+            "other.epub": epub("Brand New Book", ("New Author",), isbn=WORDS_ISBN)})
+    assert fallback.how == "new" and fallback.media.title == "Brand New Book"
+
+
 def test_a_wanted_media_the_upload_matches_is_found_and_stays_wanted(library):
     app, session, _ = library
     wanted = media_service.create_media(session, SAM, kind="book", title="Dune", authors="Frank Herbert", wanted=True)
