@@ -5,8 +5,8 @@ In order:
 1. **A shared identifier.** The ISBN or ASIN the files carry names a media of the same kind (an audiobook's ISBN is
    often its book's, and the book is another media, so only a media of the item's kind counts). Identifiers that name
    two different media are a conflict: review.
-2. **The same kind, normalised title and normalised authors**, all equal. The same title with different or missing
-   authors is a near match: review, never a fuzzy merge.
+2. **The same kind, normalised title and normalised authors.** Try the full title first. A subtitle may be missing
+   on one side. Conflicting subtitles, different or missing authors and multiple matches go to review.
 3. **No match.** A new, non-wanted media is made when the files carry a title and authors of their own (embedded
    metadata or a package document). A file name alone is not enough to make a book up: review.
 
@@ -28,7 +28,7 @@ from ..library import media as media_service
 from ..library import series as series_service
 from ..library.kinds import MediaKind
 from ..library.models import Identifier, Media
-from ..library.names import author_keys, key_of
+from ..library.names import author_keys, key_of, main_title
 from ..members.roles import Role
 from ..members.service import Acting
 from ..provenance import recording
@@ -72,6 +72,22 @@ def _held_identifier(session: Session, scheme: str, value: str) -> Media | None:
     return session.scalar(select(Media).join(Identifier).where(Identifier.scheme == scheme, Identifier.value == value))
 
 
+def _title_candidates(session: Session, kind: MediaKind, title: str) -> list[Media]:
+    """Prefer the full title. If none matches, compare both titles without their subtitles."""
+    available = select(Media).where(Media.kind == kind.value, Media.merged_into_id.is_(None)).order_by(Media.id)
+    exact = list(session.scalars(available.where(Media.title_key == key_of(title))))
+    if exact:
+        return exact
+    main = key_of(main_title(title))
+    if not main:
+        return []
+    # The key loses punctuation. Narrow the search in SQL, then check the actual subtitle boundary.
+    # "The" on its own is a title, but key_of drops it when a subtitle follows.
+    if main != "the":
+        available = available.where((Media.title_key == main) | Media.title_key.like(f"{main} %"))
+    return [candidate for candidate in session.scalars(available) if key_of(main_title(candidate.title)) == main]
+
+
 def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str | None = None) -> Decision:
     """Identify one queued item and record what was decided. An item already past ``queued`` is left alone."""
     if item.state != ItemState.QUEUED.value:
@@ -97,17 +113,18 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
         media, how = next(iter(holders.values())), "identifier"
     elif found.title:
         wanted_authors = author_keys(found.authors)
-        candidates = list(session.scalars(select(Media).where(Media.kind == kind.value,
-                                                              Media.title_key == key_of(found.title),
-                                                              Media.merged_into_id.is_(None))
-                                          .order_by(Media.id)))
+        candidates = _title_candidates(session, kind, found.title)
         same = [candidate for candidate in candidates if wanted_authors and
                 author_keys(candidate.author_names) == wanted_authors]
-        if same:
-            media, how = same[0], "exact"
-        elif candidates:
-            return _review(item, "review_near_match",
-                           {"label": item.label, "title": candidates[0].title, "media_id": candidates[0].id})
+        if candidates:
+            candidate = (same or candidates)[0]
+            different_subtitles = (candidate.title_key != key_of(found.title) and
+                                   main_title(found.title) != found.title.strip() and
+                                   main_title(candidate.title) != candidate.title.strip())
+            if len(same) != 1 or different_subtitles:
+                return _review(item, "review_near_match",
+                               {"label": item.label, "title": candidate.title, "media_id": candidate.id})
+            media, how = candidate, "exact"
     if media is not None and how in ("identifier", "exact") and _held(media) \
             and item.arrival.source in (Source.UPLOAD.value, Source.DROP_FOLDER.value):
         # Nobody asked for this (it was not fetched): a second copy of a book the library holds is a person's call, so

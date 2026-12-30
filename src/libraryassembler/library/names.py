@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+_SUFFIX = re.compile(r"(?:,\s*|\s)(?:jr|sr|ii|iii|iv)\.?$", re.IGNORECASE)
+
 
 def key_of(text: str) -> str:
     """Text for comparing: Unicode-folded, punctuation and spacing gone, a leading "The" dropped.
@@ -24,9 +26,20 @@ def main_title(title: str) -> str:
     return head or title
 
 
+def _author_key(name: str) -> str:
+    """Read "Last, First" in given-name order, keeping a suffix such as "Jr." at the end."""
+    text = unicodedata.normalize("NFKC", name).strip()
+    suffix = _SUFFIX.search(text)
+    core = text[:suffix.start()] if suffix else text
+    family, _, given = core.partition(",")
+    if family.strip() and given.strip() and "," not in given:
+        return key_of(f"{given} {family}{suffix.group() if suffix else ''}")
+    return key_of(text)
+
+
 def author_keys(names: list[str]) -> frozenset[str]:
-    """The authors of a media as a set of comparing keys, so order and spelling of case do not matter."""
-    return frozenset(key for key in (key_of(name) for name in names) if key)
+    """Compare the full names of all authors, regardless of the order in which they are credited."""
+    return frozenset(key for key in (_author_key(name) for name in names) if key)
 
 
 __all__ = ["author_keys", "key_of", "main_title"]

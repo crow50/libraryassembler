@@ -15,8 +15,9 @@ from libraryassembler.database import get_session_factory
 from libraryassembler.ingestion import evidence as reading
 from libraryassembler.ingestion import identify, service
 from libraryassembler.ingestion.models import FileRole, ItemFile
-from libraryassembler.library import fields, media as media_service
+from libraryassembler.library import fields, media as media_service, merge
 from libraryassembler.library.models import Media
+from libraryassembler.library.names import author_keys
 from libraryassembler.members import Acting, Role
 from libraryassembler.provenance import history
 from libraryassembler.provenance.recording import Actor, service as named_service
@@ -246,6 +247,109 @@ def test_the_same_kind_title_and_authors_written_differently_is_the_same_media(l
     _, [second] = bring(session, "book", {"b.epub": epub("way of kings!", ("BRANDON  SANDERSON",))})
 
     assert second.how == "exact" and second.media.id == first.media.id
+
+
+@pytest.mark.parametrize("inverted, usual", [
+    ("Corey, James S. A.", "James S. A. Corey"),
+    ("Le Guin, Ursula K.", "Ursula K. Le Guin"),
+    ("García Márquez, Gabriel", "Gabriel García Márquez"),
+    ("King, Martin Luther, Jr.", "Martin Luther King, Jr."),
+    ("King, Martin Luther Jr.", "Martin Luther King Jr."),
+    ("King Jr., Martin Luther", "Martin Luther King Jr."),
+    ("Smith, John, III", "John Smith III"),
+    ("Smith, John, III.", "John Smith III"),
+    ("Smith, John II.", "John Smith II"),
+    ("Smith, V.", "V. Smith"),
+])
+def test_author_keys_keep_the_whole_name_in_either_order(inverted, usual):
+    assert author_keys([inverted]) == author_keys([usual])
+
+
+def test_author_keys_compare_each_author_and_keep_initials_and_suffixes_distinct():
+    assert author_keys(["Le Guin, Ursula K.", "Butler, Octavia E."]) == author_keys(
+        ["Octavia E. Butler", "URSULA K LE GUIN"])
+    assert author_keys(["John Smith, Jr."]) == {"john smith jr"}
+    assert len(author_keys(["Smith, John", "Smith, J.", "Smith, John, Jr.", "Smith, John, Sr."])) == 4
+
+
+def test_another_edition_with_a_subtitle_and_an_inverted_author_finds_the_wanted_book(library):
+    _, session, _ = library
+    wanted = media_service.create_media(session, SAM, kind="book", title="Caliban's war", authors="James S. A. Corey",
+                                        identifier_pairs=[("isbn", "9780316129060")], wanted=True)
+    title = "Caliban's War: Book Two of the Expanse series"
+    author = "Corey, James S. A."
+
+    arrival, [decision] = bring(session, "book", {"war.epub": epub(title, [author], isbn="9780748122974")})
+
+    assert decision.how == "exact" and decision.media.id == wanted.id
+    assert session.scalar(select(func.count(Media.id))) == 1
+    assert (wanted.title, wanted.author_names, wanted.wanted) == ("Caliban's war", ["James S. A. Corey"], True)
+    assert [i.value for i in wanted.identifiers] == ["9780316129060", "9780748122974"]
+    evidence = arrival.items[0].evidence
+    assert (evidence["title"], evidence["authors"]) == (title, [author])
+
+
+def test_an_audiobook_without_the_subtitle_finds_only_the_open_audiobook(library):
+    _, session, tmp = library
+    title, author = "The Hobbit - There and Back Again", "J. R. R. Tolkien"
+    media_service.create_media(session, SAM, kind="book", title=title, authors=author)
+    old = media_service.create_media(session, SAM, kind="audiobook", title=title, authors=author)
+    kept = media_service.create_media(session, SAM, kind="audiobook", title=title, authors=author)
+    merge.merge(session, ADMIN, old.id, kept.id)
+
+    _, [decision] = bring(session, "audiobook", {"hobbit.mp3": mp3(tmp, TALB="Hobbit", TPE1=author)})
+
+    assert decision.how == "exact" and decision.media.id == kept.id
+
+
+def test_a_main_title_can_be_the_article_dropped_from_the_full_title_key(library):
+    _, session, _ = library
+    media = media_service.create_media(session, SAM, kind="book", title="The: A History", authors="Jo Smith")
+
+    _, [decision] = bring(session, "book", {"the.epub": epub("The", ["Smith, Jo"])})
+
+    assert decision.how == "exact" and decision.media.id == media.id
+
+
+def test_a_full_title_takes_priority_over_another_book_with_the_same_main_title(library):
+    _, session, _ = library
+    media_service.create_media(session, SAM, kind="book", title="Dune", authors="Frank Herbert")
+    one = media_service.create_media(session, SAM, kind="book", title="Dune: Part One", authors="Frank Herbert")
+
+    _, [decision] = bring(session, "book", {"one.epub": epub("DUNE - Part One!", ["Herbert, Frank"])})
+
+    assert decision.how == "exact" and decision.media.id == one.id
+
+
+@pytest.mark.parametrize("titles, arriving, authors", [
+    (["Dune"], "Dune - A Novel", ["Someone Else"]),
+    (["Dune: A Novel"], "Dune", []),
+    (["Dune: Part One"], "Dune - Part Two", ["Frank Herbert"]),
+    (["Dune: Part One", "Dune - Part Two"], "Dune", ["Frank Herbert"]),
+    (["Dune", "DUNE!"], "Dune", ["Frank Herbert"]),
+])
+def test_an_uncertain_title_match_waits_for_review(library, titles, arriving, authors):
+    _, session, _ = library
+    books = [media_service.create_media(session, SAM, kind="book", title=title, authors="Frank Herbert")
+             for title in titles]
+
+    arrival, [decision] = bring(session, "book", {"d.epub": epub(arriving, authors, isbn="9780441013593")})
+
+    item = arrival.items[0]
+    assert decision.how == "review" and item.reason_code == "review_near_match"
+    assert item.media_id is None and item.reason_details["media_id"] == books[0].id
+    assert all(not book.identifiers for book in books)
+    assert session.scalar(select(func.count(Media.id))) == len(books)
+
+
+@pytest.mark.parametrize("existing, arriving", [("Dune Messiah", "Dune"), ("...: One", "...: Two")])
+def test_a_shared_prefix_or_an_empty_main_title_does_not_identify_another_book(library, existing, arriving):
+    _, session, _ = library
+    media_service.create_media(session, SAM, kind="book", title=existing, authors="Frank Herbert")
+
+    _, [decision] = bring(session, "book", {"d.epub": epub(arriving, ["Frank Herbert"])})
+
+    assert decision.how == "new" and decision.media.title == arriving
 
 
 def test_a_wanted_media_the_upload_matches_is_found_and_stays_wanted(library):
