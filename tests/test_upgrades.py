@@ -107,6 +107,26 @@ def test_the_old_copy_goes_to_the_recycle_area_only_after_the_new_one_is_organiz
     assert restored is not None
 
 
+def test_a_replacement_filed_as_another_book_does_not_recycle_the_held_copy(world):
+    held = hold_an_epub(world)
+    feed(world)
+    rows = wanted.interactive(world.session, ADMIN, world.media.id, transport=world.feed, replace_copy_id=held.id).rows
+    better = next(row.release for row in rows if row.release.title == BETTER)
+    grab = wanted.pick(world.session, ADMIN, world.media.id, better.id, replace_copy_id=held.id)
+    (world.complete / "unknown.azw3").write_bytes(b"no metadata")
+    world.usenet_fake.finish(grab.handle, "/downloads/complete/unknown.azw3")
+    tick(world, 1)
+    waiting = world.session.scalar(select(Item).where(Item.arrival_id == grab.arrival_id))
+    assert waiting.state == "in_review"
+    review.enter(world.session, ADMIN, waiting.id, "Elantris", SANDERSON)
+
+    tick(world, 2)
+
+    assert waiting.state == "organized" and waiting.media_id != world.media.id
+    assert grab.state == "failed" and world.session.get(Copy, held.id) is not None
+    assert not world.session.scalars(select(RecycledCopy)).all()
+
+
 def test_upgrade_until_is_off_by_default_and_must_be_a_format_on_the_kinds_own_list(world):
     assert settings.get(world.session, "books_upgrade_until") is None
     with pytest.raises(Refusal) as refused:

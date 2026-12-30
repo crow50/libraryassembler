@@ -237,7 +237,7 @@ def read_audio(path: Path) -> Evidence:
 # --- a whole item ------------------------------------------------------------------------------------------------
 
 
-def read_item(origin: Path, label: str, files: list[ItemFile]) -> Evidence:
+def read_item(origin: Path, label: str, files: list[ItemFile], *, keep_identifier_only: bool = False) -> Evidence:
     """The evidence of one item: its first readable part, any loose OPF beside it, and its name as a last resort.
 
     For an audiobook of many files the first part speaks for the book and the lengths of all parts are added up.
@@ -252,6 +252,9 @@ def read_item(origin: Path, label: str, files: list[ItemFile]) -> Evidence:
             "m4b", "m4a", "mp3") else Evidence(source="name")
         if first is None and (found.title or found.authors):
             first = found
+        elif keep_identifier_only and evidence.source == "name" and (found.isbns or found.asins):
+            # A single-book grab can check an identifier against its target even when no part names the book.
+            evidence = found
     if first is not None:
         evidence = first
     total = 0

@@ -12,7 +12,7 @@ and refused or failed for this media are not picked again.
 
 **A grab** is one attempt: ``grabbed``, ``downloading``, then, when the client says the files are complete,
 ``downloaded`` (their files are copied, never moved, into ingestion as an arrival of source usenet or torrent, which
-identifies and places them), then ``imported`` when the media holds a copy, which is the only thing that clears the
+identifies and places them), then ``imported`` when that arrival adds a copy of the requested media, clearing the
 wanted flag. A Usenet job is then cleared from the client; a torrent goes on ``seeding`` until its goal is met (the
 indexer's override, else the release's own, else the household's: a ratio or a time, whichever comes first) and only
 then is removed with its data. The library never touches a seeding file: ingestion reads it and keeps a copy of its
@@ -41,7 +41,7 @@ from sqlalchemy.orm import Session
 
 from .. import reasons
 from ..ingestion import identify, service as ingestion
-from ..ingestion.models import Arrival, Source
+from ..ingestion.models import Arrival, ItemState, Source
 from ..ingestion.split import EVIDENCE_FORMATS, EXTRA_FORMATS
 from ..library import fields, roots
 from ..library import series as series_service
@@ -352,7 +352,8 @@ def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetim
     finally:
         for _, stream in opened:
             stream.close()
-    identify.identify_arrival(session, GRABBER, arrival, bundle_of=attempt.bundle_of)
+    identify.identify_arrival(session, GRABBER, arrival, bundle_of=attempt.bundle_of,
+                              target=None if attempt.bundle_of else attempt.media)
     attempt.arrival_id, attempt.state, attempt.updated_at = arrival.id, GrabState.DOWNLOADED.value, when
     _release_hold(attempt, when)
     _set_attention(session, attempt.media_id, None, None, when)
@@ -489,27 +490,27 @@ def _seed(session: Session, attempt: Grab, status: ClientStatus, when: datetime)
 
 
 def _settle(session: Session, attempt: Grab, when: datetime) -> None:
-    """A downloaded grab becomes imported once the media holds a copy (ingestion identified and placed it)."""
+    """Only an organized copy of the target from this arrival fulfils the grab. A person can still resolve a review."""
     media = attempt.media
     session.refresh(media)
-    if attempt.intent == Intent.REPLACE.value and attempt.target_copy_id:
-        _replace_old_copy(session, attempt, when)
-        return
-    if media.copies:
-        _imported(session, attempt, when)
-
-
-def _replace_old_copy(session: Session, attempt: Grab, when: datetime) -> None:
-    """A replacing grab is imported only once the new copy is organized; then the copy it replaces goes to the recycle
-    area (journaled, restorable, #23). While the new copy is still being filed, or waits in review, nothing moves.
-
-    Moving the old copy commits (its journal is written first), which cannot happen inside the savepoint a round gives
-    each grab, so it is queued here and done by ``finish_replacements`` when the round has followed every grab."""
     arrival = session.get(Arrival, attempt.arrival_id) if attempt.arrival_id else None
-    new = [item.copy_id for item in (arrival.items if arrival is not None else [])
-           if item.state == "organized" and item.copy_id and item.copy_id != attempt.target_copy_id]
-    if new and attempt.id not in session.info.setdefault("replacing", []):
-        session.info["replacing"].append(attempt.id)
+    items = arrival.items if arrival else []
+    held = {copy.id for copy in media.copies if copy.state == "organized" and copy.id != attempt.target_copy_id}
+    if not any(item.state == ItemState.ORGANIZED.value and item.copy_id in held for item in items):
+        if all(item.state in (ItemState.ORGANIZED, ItemState.UNIDENTIFIED, ItemState.REMOVED, ItemState.FAILED)
+               for item in items):
+            # A member may have kept a different book or left this one out without asking to block the release.
+            _fail(session, attempt, "grab_no_target_copy", {"title": media.title}, block=False, count=False,
+                  now=when, with_data=False)
+        return
+    if attempt.intent != Intent.REPLACE.value or not attempt.target_copy_id:
+        _imported(session, attempt, when)
+        return
+
+    # Recycling commits the journal first. Queue it until the round has left this grab's savepoint.
+    replacing = session.info.setdefault("replacing", [])
+    if attempt.id not in replacing:
+        replacing.append(attempt.id)
 
 
 def finish_replacements(session: Session, when: datetime) -> int:

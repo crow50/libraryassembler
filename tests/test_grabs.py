@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from libraryassembler import workers
-from libraryassembler.ingestion import dropfolder, recovery
+from libraryassembler.ingestion import dropfolder, organize, recovery, review, service as ingestion
 from libraryassembler.ingestion.models import Arrival
 from libraryassembler.library import fields, merge
 from libraryassembler.library import media as media_service
@@ -25,7 +25,7 @@ from libraryassembler.retrieval.models import BlocklistEntry, Grab, SearchStatus
 from libraryassembler.settings import service as settings
 from sqlalchemy import select
 
-from test_identification import epub
+from test_identification import KINGS_ISBN, WORDS_ISBN, epub
 from test_placement import ADMIN, KINGS, SANDERSON
 from test_recycle import library  # noqa: F401  (fixture: two roots and a session)
 
@@ -293,6 +293,113 @@ def test_a_download_of_nothing_the_library_takes_fails_and_blocklists_its_releas
 
     assert (grab.state, grab.reason_code, grab.counted) == ("failed", "grab_verification_mismatch", True)
     assert [entry.reason_code for entry in judge.blocklist(world.session)] == ["grab_verification_mismatch"]
+
+
+def _book_arrival(world, contents):
+    tick(world)
+    grab = the_grab(world)
+    (world.complete / "book.epub").write_bytes(contents)
+    world.usenet_fake.finish(grab.handle, "/downloads/complete/book.epub")
+    tick(world, 1)
+    return grab, world.session.get(Arrival, grab.arrival_id).items[0]
+
+
+def test_a_grab_can_be_identified_by_the_targets_isbn_alone(world):
+    media_service.add_identifier(world.session, ADMIN, world.media.id, "isbn", KINGS_ISBN)
+
+    grab, book = _book_arrival(world, epub(None, (), isbn=KINGS_ISBN))
+
+    assert book.evidence["isbns"] == [KINGS_ISBN] and not book.evidence["title"]
+    assert book.media_id == world.media.id
+    import_it(world, 2)
+    assert grab.state == "done" and not world.media.wanted
+
+
+def test_a_single_book_grab_accepts_another_edition_and_leaves_a_weak_file_for_review(torrent):
+    session, target = torrent.session, torrent.media
+    media_service.add_identifier(session, ADMIN, target.id, "isbn", KINGS_ISBN)
+    tick(torrent)
+    grab = the_grab(torrent)
+    folder = torrent.complete / "Edition"
+    folder.mkdir()
+    (folder / "book.epub").write_bytes(epub(f"{KINGS}: A Novel", ("Sanderson, Brandon",), isbn=WORDS_ISBN))
+    (folder / "extra.mobi").write_bytes(b"no metadata")
+    torrent.torrent_fake.finish(grab.handle, "/downloads/Edition")
+
+    tick(torrent, 1)
+    book, extra = session.get(Arrival, grab.arrival_id).items
+    assert (book.state, book.media_id) == ("identified", target.id)
+    assert extra.state == "in_review" and extra.media_id is None
+    assert KINGS in ingestion.reason_sentence(extra)
+    assert session.scalars(select(Media)).all() == [target]
+    assert {entry.value for entry in target.identifiers} == {KINGS_ISBN, WORDS_ISBN}
+    assert target.wanted
+
+    import_it(torrent, 2)
+    assert grab.state == "seeding" and not target.wanted
+    assert [copy.id for copy in target.copies] == [book.copy_id]
+    assert extra.state == "in_review" and torrent.torrent_fake.removed == []
+
+
+@pytest.mark.parametrize("contents", [
+    epub("Another book", (SANDERSON,)),
+    epub(KINGS, ("Somebody Else",)),
+    epub(KINGS, (SANDERSON,), isbn=WORDS_ISBN),
+    epub("Words of Radiance", (SANDERSON,)),
+])
+def test_conflicting_evidence_waits_for_review_with_the_grab_target(world, contents):
+    other = media_service.create_media(world.session, ADMIN, kind="book", title="Words of Radiance", authors=SANDERSON,
+                                       identifier_pairs=[("isbn", WORDS_ISBN)])
+    grab, book = _book_arrival(world, contents)
+
+    assert book.state == "in_review" and book.media_id is None
+    assert book.reason_details["media_id"] == world.media.id
+    assert KINGS in ingestion.reason_sentence(book)
+    assert book.evidence["title"]
+    assert set(world.session.scalars(select(Media))) == {world.media, other}
+    assert not world.media.identifiers
+    import_it(world, 2)
+    assert grab.state == "downloaded" and world.media.wanted and world.usenet_fake.removed == []
+
+
+@pytest.mark.parametrize("choice", ["target", "other", "leave"])
+def test_a_grab_waits_for_a_review_decision_then_settles_once(world, choice):
+    grab, book = _book_arrival(world, b"no metadata")
+    tick(world, 2)
+    assert grab.state == "downloaded" and book.state == "in_review"
+    if choice == "leave":
+        review.leave(world.session, ADMIN, book.id)
+    else:
+        chosen = world.media if choice == "target" else media_service.create_media(
+            world.session, ADMIN, kind="book", title="Elantris", authors=SANDERSON)
+        review.pick(world.session, ADMIN, book.id, chosen.id)
+
+    tick(world, 3)
+    if choice == "target":
+        assert grab.state == "done" and not world.media.wanted
+        assert book.copy_id == world.media.copies[0].id
+    else:
+        assert grab.state == "failed" and grab.finished_at and world.media.wanted
+        assert not grab.counted and not judge.blocklist(world.session)
+        assert world.usenet_fake.removed == [(grab.handle, False)]
+    assert tick(world, 4)["searched"] == 0
+    if choice != "target":
+        assert tick(world, 70)["searched"] == 1  # after backoff the same release is still skipped
+    assert world.session.scalars(select(Grab)).all() == [grab]
+
+
+def test_a_failed_placement_is_not_an_import_even_if_a_copy_row_was_started(world, monkeypatch):
+    grab, book = _book_arrival(world, epub())
+
+    def fail(*args):
+        raise OSError("cannot write")
+
+    monkeypatch.setattr(organize, "move_one", fail)
+    import_it(world, 2)
+
+    assert book.state == "failed" and book.copy_id
+    assert grab.state == "failed" and world.media.wanted
+    assert not grab.counted and not judge.blocklist(world.session)
 
 
 # --- failure --------------------------------------------------------------------------------------------------------

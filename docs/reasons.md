@@ -23,6 +23,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `grab_stalled` | grab_failed, blocklisted | `timeout` (duration) | The download made no progress for {timeout}, the stall timeout, so it was removed. |
 | `grab_metadata_never_resolved` | grab_failed, blocklisted | `timeout` (duration) | The torrent's metadata was not found within {timeout}, so it was removed. |
 | `grab_verification_mismatch` | grab_failed, blocklisted | `value` (text), `expected` (text) | The downloaded files say “{value}”, not the wanted “{expected}”. |
+| `grab_no_target_copy` | grab_failed | `title` (text) | No copy of “{title}” was filed from this download. |
 | `attention_retry_cap_reached` | needs_attention | `cap` (number) | The retry cap of {cap} failed downloads was reached, so the library stopped searching. It is still wanted. |
 | `attention_path_mapping_missing` | needs_attention | `client` (text), `path` (text) | {client} finished a download at “{path}”, which no path mapping covers. Add one and the library carries on. |
 | `attention_ambiguous_recovery` | needs_attention | `source` (text), `destination` (text) | After a restart the library could not tell whether moving “{source}” to “{destination}” had finished. Nothing was deleted; check both places. |
@@ -88,6 +89,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `review_exact_duplicate` | in_review | `title` (text), `copy_id` (number) | Every file in this is already held, byte for byte, as copy {copy_id} of “{title}”. Nothing was organized and the files are where they arrived. |
 | `review_ambiguous_split` | in_review | `label` (text), `problem` (text) | “{label}” {problem}, so the library cannot tell where one book ends and the next begins. |
 | `review_weak_evidence` | in_review | `label` (text) | Nothing in “{label}” says what book it is except its file name, which is not enough to go on. |
+| `review_grab_target` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” was downloaded for “{title}”. Check that it is the right book before filing it. |
 | `review_bundle_unknown_book` | in_review | `label` (text), `series` (text) | “{label}” came in a bundle of “{series}” but is none of the books the library knows in that series, so it waits for a look instead of being added as a new book. |
 | `review_conflicting_identifiers` | in_review | `label` (text), `first` (text), `second` (text) | The identifiers in “{label}” name two different books, “{first}” and “{second}”, so the library cannot tell which it is. |
 | `review_name_collision` | in_review | `label` (text), `folder` (text) | “{label}” would go in “{folder}”, and that folder, and every way of telling a second copy apart from it, is already taken. Nothing was overwritten. |
