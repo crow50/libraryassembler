@@ -11,12 +11,12 @@ the best one whose protocol has a working client is handed to the highest-priori
 and refused or failed for this media are not picked again.
 
 **A grab** is one attempt: ``grabbed``, ``downloading``, then, when the client says the files are complete,
-``downloaded`` (their files are copied, never moved, into ingestion as an arrival of source usenet or torrent, which
-identifies and places them), then ``imported`` when the media holds a copy, which is the only thing that clears the
-wanted flag. A Usenet job is then cleared from the client; a torrent goes on ``seeding`` until its goal is met (the
-indexer's override, else the release's own, else the household's: a ratio or a time, whichever comes first) and only
-then is removed with its data. The library never touches a seeding file: ingestion reads it and keeps a copy of its
-own.
+``downloaded`` (their files are hardlinked on the same filesystem, or copied across filesystems, never moved, into
+ingestion as an arrival of source usenet or torrent, which identifies and places them), then ``imported`` when the
+media holds a copy, which is the only thing that clears the wanted flag. A Usenet job is then cleared from the client;
+a torrent goes on ``seeding`` until its goal is met (the indexer's override, else the release's own, else the
+household's: a ratio or a time, whichever comes first) and only then is removed with its data. The library never
+modifies a seeding file.
 
 **Failure.** A Usenet job the client reports failed, a torrent in error or with its files missing, a torrent that made
 no progress for the stall timeout or whose metadata never came, and files that are not what was wanted: the job is
@@ -311,15 +311,15 @@ def _stall_timeout(session: Session) -> timedelta:
     return timedelta(hours=int(settings.get(session, "stall_timeout_hours")))
 
 
-def _files(path: Path, formats: set[str]) -> Iterator[tuple[str, object]]:
-    """The files of a finished download, by the name each has inside it, opened for reading. The originals are never
-    touched: ingestion keeps its own copy."""
+def _files(path: Path) -> Iterator[tuple[str, Path]]:
+    """The files of a finished download, by the name each has inside it, as paths so same-filesystem downloads can be
+    hardlinked into ingestion without duplicating their bytes (#294)."""
     if path.is_file():
-        yield path.name, path.open("rb")
+        yield path.name, path
         return
     for found in sorted(path.rglob("*")):
         if found.is_file():
-            yield found.relative_to(path).as_posix(), found.open("rb")
+            yield found.relative_to(path).as_posix(), found
 
 
 def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetime) -> bool:
@@ -333,15 +333,13 @@ def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetim
         return False
     kind = MediaKind(attempt.media.kind)
     allowed = set(roots.formats_for(session, kind)) | EXTRA_FORMATS | EVIDENCE_FORMATS
-    opened = [(name, stream) for name, stream in _files(Path(mapped), allowed)
-              if name.rsplit(".", 1)[-1].casefold() in allowed]
+    wanted = [(name, file_path) for name, file_path in _files(Path(mapped))
+              if "." in name and name.rsplit(".", 1)[-1].casefold() in allowed]
     try:
         source = Source.USENET if attempt.release.protocol == Protocol.USENET.value else Source.TORRENT
-        arrival = ingestion.receive(session, GRABBER, kind.value, opened, source=source, folder="downloads",
+        arrival = ingestion.receive(session, GRABBER, kind.value, wanted, source=source, folder="downloads",
                                     limits=False)
     except Refusal as refusal:
-        for _, stream in opened:
-            stream.close()
         if refusal.code == "kind_not_set_up":
             _hold(session, attempt, "kind_not_set_up", {"kind": kind.label}, when)
             return False
@@ -349,9 +347,6 @@ def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetim
               {"value": "no files the library takes", "expected": ", ".join(roots.formats_for(session, kind))},
               block=True, count=True, now=when)
         return False
-    finally:
-        for _, stream in opened:
-            stream.close()
     identify.identify_arrival(session, GRABBER, arrival, bundle_of=attempt.bundle_of)
     attempt.arrival_id, attempt.state, attempt.updated_at = arrival.id, GrabState.DOWNLOADED.value, when
     _release_hold(attempt, when)

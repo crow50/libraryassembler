@@ -505,6 +505,55 @@ def test_an_imported_torrent_seeds_until_its_goal_and_is_removed_with_its_data_o
     assert grab.state == "done" and w.torrent_fake.removed == [("fake-1", True)]
 
 
+def test_a_same_filesystem_torrent_is_hardlinked_into_ingestion_and_organization(torrent):
+    import os
+    from pathlib import Path
+
+    w = torrent
+    tick(w)
+    grab = the_grab(w)
+    put_download(w)
+    source = w.complete / "The.Way.of.Kings" / "The Way of Kings.epub"
+    w.torrent_fake.finish(grab.handle, "/downloads/The.Way.of.Kings")
+
+    tick(w, 1)
+    arrival = w.session.get(Arrival, grab.arrival_id)
+    staged = Path(arrival.origin) / "The Way of Kings.epub"
+    assert os.stat(staged).st_ino == os.stat(source).st_ino
+    assert os.stat(source).st_nlink == 2
+
+    import_it(w, 2)
+    copy = w.media.copies[0]
+    placed = w.tmp / "books" / copy.folder / copy.parts[0].path
+    assert os.stat(placed).st_ino == os.stat(source).st_ino
+    assert os.stat(source).st_nlink == 2
+
+
+def test_hardlink_fallback_copies_when_linking_fails_with_exdev_or_eperm(torrent, monkeypatch):
+    import errno
+    import os
+    from libraryassembler.ingestion import service as ingestion_service
+
+    w = torrent
+    tick(w)
+    grab = the_grab(w)
+    put_download(w)
+    source = w.complete / "The.Way.of.Kings" / "The Way of Kings.epub"
+
+    def deny(src, dst):
+        raise OSError(errno.EXDEV, "cross-device link")
+
+    monkeypatch.setattr(ingestion_service.os, "link", deny)
+    w.torrent_fake.finish(grab.handle, "/downloads/The.Way.of.Kings")
+
+    tick(w, 1)
+    import_it(w, 2)
+    copy = w.media.copies[0]
+    placed = w.tmp / "books" / copy.folder / copy.parts[0].path
+    assert placed.read_bytes() == source.read_bytes()
+    assert os.stat(placed).st_ino != os.stat(source).st_ino
+
+
 def test_the_seed_goal_is_the_indexers_override_then_the_releases_own_then_the_households(torrent):
     w = torrent
     tick(w)
