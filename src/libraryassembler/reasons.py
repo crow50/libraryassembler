@@ -441,6 +441,9 @@ _REASONS = [
     _reason("review_near_match", {OUT.IN_REVIEW}, [Detail("label"), Detail("title"), Detail("media_id", N)],
             "“{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so "
             "it may or may not be the same book."),
+    _reason("review_grab_mismatch", {OUT.IN_REVIEW}, [Detail("label"), Detail("title"), Detail("media_id", N)],
+            "“{label}” was downloaded for “{title}” (media {media_id}), but its metadata points elsewhere, so it waits "
+            "for a look instead of being filed as a new book."),
     _reason("part_not_found", {OUT.MEDIA}, [Detail("copy_id", N), Detail("position", N)],
             "Copy {copy_id} has no file {position} that can be given back."),
     _reason("copy_not_found", {OUT.MEDIA}, [Detail("copy_id", N)],

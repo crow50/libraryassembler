@@ -41,7 +41,7 @@ from sqlalchemy.orm import Session
 
 from .. import reasons
 from ..ingestion import identify, service as ingestion
-from ..ingestion.models import Arrival, Source
+from ..ingestion.models import Arrival, ItemState, Source
 from ..ingestion.split import EVIDENCE_FORMATS, EXTRA_FORMATS
 from ..library import fields, roots
 from ..library import series as series_service
@@ -322,6 +322,16 @@ def _files(path: Path) -> Iterator[tuple[str, Path]]:
             yield found.relative_to(path).as_posix(), found
 
 
+def _found_summary(files: list[tuple[str, Path]]) -> str:
+    """Describe what a rejected download actually contained so Activity and History say why (#291)."""
+    if not files:
+        return "empty folder"
+    exts = sorted({name.rsplit(".", 1)[-1].casefold() for name, _ in files if "." in name})
+    if not exts:
+        return "files with no extension"
+    return f"no files the library takes (found: {', '.join(exts[:8])})"
+
+
 def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetime) -> bool:
     """Take a finished download into ingestion. ``False`` when it is held or failed instead."""
     client = attempt.client
@@ -333,7 +343,8 @@ def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetim
         return False
     kind = MediaKind(attempt.media.kind)
     allowed = set(roots.formats_for(session, kind)) | EXTRA_FORMATS | EVIDENCE_FORMATS
-    wanted = [(name, file_path) for name, file_path in _files(Path(mapped))
+    all_files = list(_files(Path(mapped)))
+    wanted = [(name, file_path) for name, file_path in all_files
               if "." in name and name.rsplit(".", 1)[-1].casefold() in allowed]
     try:
         source = Source.USENET if attempt.release.protocol == Protocol.USENET.value else Source.TORRENT
@@ -344,10 +355,11 @@ def _ingest(session: Session, attempt: Grab, status: ClientStatus, when: datetim
             _hold(session, attempt, "kind_not_set_up", {"kind": kind.label}, when)
             return False
         _fail(session, attempt, "grab_verification_mismatch",
-              {"value": "no files the library takes", "expected": ", ".join(roots.formats_for(session, kind))},
+              {"value": _found_summary(all_files), "expected": ", ".join(roots.formats_for(session, kind))},
               block=True, count=True, now=when)
         return False
-    identify.identify_arrival(session, GRABBER, arrival, bundle_of=attempt.bundle_of)
+    identify.identify_arrival(session, GRABBER, arrival, bundle_of=attempt.bundle_of,
+                              expected_media=None if attempt.bundle_of else attempt.media)
     attempt.arrival_id, attempt.state, attempt.updated_at = arrival.id, GrabState.DOWNLOADED.value, when
     _release_hold(attempt, when)
     _set_attention(session, attempt.media_id, None, None, when)
@@ -483,18 +495,43 @@ def _seed(session: Session, attempt: Grab, status: ClientStatus, when: datetime)
         _finish(session, attempt, remove=True, when=when)
 
 
+_WAITING_ITEM_STATES = frozenset({
+    ItemState.QUEUED.value, ItemState.IDENTIFIED.value, ItemState.ORGANIZING.value, ItemState.IN_REVIEW.value,
+})
+
+
+def _arrival_settled_empty(session: Session, attempt: Grab) -> bool:
+    """True when every item of the grab's arrival has finished (none queued/organizing/in review)."""
+    arrival = session.get(Arrival, attempt.arrival_id) if attempt.arrival_id else None
+    if arrival is None or not arrival.items:
+        return False
+    return all(item.state not in _WAITING_ITEM_STATES for item in arrival.items)
+
+
 def _settle(session: Session, attempt: Grab, when: datetime) -> None:
-    """A downloaded grab becomes imported once the media holds a copy (ingestion identified and placed it)."""
+    """A downloaded grab becomes imported once the media holds a copy (ingestion identified and placed it).
+
+    If every item in its arrival reached a terminal state (failed, unidentified, removed, or organized elsewhere)
+    without producing a copy for this media, end the grab instead of leaving it stuck as 'being filed' (#287).
+    """
     media = attempt.media
     session.refresh(media)
     if attempt.intent == Intent.REPLACE.value and attempt.target_copy_id:
-        _replace_old_copy(session, attempt, when)
+        if not _replace_old_copy(session, attempt, when) and _arrival_settled_empty(session, attempt):
+            _fail(session, attempt, "grab_verification_mismatch",
+                  {"value": "the download did not produce a copy for this book", "expected": media.title},
+                  block=False, count=False, now=when, remove=False)
         return
     if media.copies:
         _imported(session, attempt, when)
+        return
+    if _arrival_settled_empty(session, attempt):
+        _fail(session, attempt, "grab_verification_mismatch",
+              {"value": "the download did not produce a copy for this book", "expected": media.title},
+              block=False, count=False, now=when, remove=False)
 
 
-def _replace_old_copy(session: Session, attempt: Grab, when: datetime) -> None:
+def _replace_old_copy(session: Session, attempt: Grab, when: datetime) -> bool:
     """A replacing grab is imported only once the new copy is organized; then the copy it replaces goes to the recycle
     area (journaled, restorable, #23). While the new copy is still being filed, or waits in review, nothing moves.
 
@@ -503,8 +540,11 @@ def _replace_old_copy(session: Session, attempt: Grab, when: datetime) -> None:
     arrival = session.get(Arrival, attempt.arrival_id) if attempt.arrival_id else None
     new = [item.copy_id for item in (arrival.items if arrival is not None else [])
            if item.state == "organized" and item.copy_id and item.copy_id != attempt.target_copy_id]
-    if new and attempt.id not in session.info.setdefault("replacing", []):
-        session.info["replacing"].append(attempt.id)
+    if new:
+        if attempt.id not in session.info.setdefault("replacing", []):
+            session.info["replacing"].append(attempt.id)
+        return True
+    return False
 
 
 def finish_replacements(session: Session, when: datetime) -> int:

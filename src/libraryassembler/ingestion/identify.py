@@ -153,8 +153,36 @@ def _match_by_work_via_isbn(session: Session, acting: Acting, kind: MediaKind, i
     return holders
 
 
-def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str | None = None) -> Decision:
-    """Identify one queued item and record what was decided. An item already past ``queued`` is left alone."""
+def _surnames(names: list[str]) -> set[str]:
+    return {parts[-1] for parts in (key.split() for key in author_keys(names)) if parts}
+
+
+def _consistent_with_target(found: reading.Evidence, target: Media) -> bool:
+    """Whether embedded metadata is consistent with the single media a grab was fetched for (#287)."""
+    if not found.title:
+        return False
+    found_base, found_sub = title_parts(found.title)
+    target_base, target_sub = title_parts(target.title)
+    if not found_base or found_base != target_base:
+        return False
+    if found_sub and target_sub and found_sub != target_sub:
+        return False
+    target_authors = author_keys(target.author_names)
+    if not target_authors:
+        return True
+    found_authors = author_keys(found.authors)
+    if found_authors & target_authors:
+        return True
+    return bool(_surnames(found.authors) & _surnames(target.author_names))
+
+
+def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str | None = None,
+                  expected_media: Media | None = None) -> Decision:
+    """Identify one queued item and record what was decided. An item already past ``queued`` is left alone.
+
+    ``expected_media`` is the target of a single-book grab (#287): when set, consistent metadata attaches to that
+    media and conflicting metadata waits in review instead of creating a duplicate media and wedging the grab.
+    """
     if item.state != ItemState.QUEUED.value:
         return Decision(item, "review" if item.state == ItemState.IN_REVIEW.value else "identifier", item.media)
     kind = MediaKind(item.kind)
@@ -189,6 +217,16 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
                            {"label": item.label, "first": first.title, "second": second.title})
         if work_holders:
             media, how = next(iter(work_holders.values())), "identifier"
+    if expected_media is not None and expected_media.kind == kind.value and expected_media.merged_into_id is None:
+        if media is not None and media.id != expected_media.id:
+            return _review(item, "review_grab_mismatch",
+                           {"label": item.label, "title": expected_media.title, "media_id": expected_media.id})
+        if media is None and found.embedded:
+            if _consistent_with_target(found, expected_media):
+                media, how = expected_media, "grab"
+            else:
+                return _review(item, "review_grab_mismatch",
+                               {"label": item.label, "title": expected_media.title, "media_id": expected_media.id})
     if media is None and near is not None:
         return _review(item, "review_near_match",
                        {"label": item.label, "title": near.title, "media_id": near.id})
@@ -229,11 +267,11 @@ def identify_item(session: Session, acting: Acting, item: Item, bundle_of: str |
     return Decision(item, how, media)
 
 
-def identify_arrival(session: Session, acting: Acting, arrival: Arrival, bundle_of: str | None = None
-                     ) -> list[Decision]:
+def identify_arrival(session: Session, acting: Acting, arrival: Arrival, bundle_of: str | None = None,
+                     expected_media: Media | None = None) -> list[Decision]:
     """Identify every queued item of an arrival, in order. ``bundle_of`` names the series of a bundle taken for the
-    whole of a wanted series: a file in it that is none of the books the library knows waits for a look."""
-    return [identify_item(session, acting, item, bundle_of) for item in arrival.items
+    whole of a wanted series; ``expected_media`` names the target of a single-book grab."""
+    return [identify_item(session, acting, item, bundle_of, expected_media=expected_media) for item in arrival.items
             if item.state == ItemState.QUEUED.value]
 
 

@@ -94,6 +94,7 @@ In a sentence, `{name}` is replaced by the detail of that name, and a part in do
 | `review_undone` | in_review | `label` (text) | “{label}” was taken back out of the library and waits where it arrived until a person decides what to do with it. |
 | `review_held_media` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” looks like “{title}”, which the library already holds. Replace the held copy with it, keep both, or leave this one out. |
 | `review_near_match` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” has the same title as “{title}” (media {media_id}) but not the same authors or identifier, so it may or may not be the same book. |
+| `review_grab_mismatch` | in_review | `label` (text), `title` (text), `media_id` (number) | “{label}” was downloaded for “{title}” (media {media_id}), but its metadata points elsewhere, so it waits for a look instead of being filed as a new book. |
 | `part_not_found` | media | `copy_id` (number), `position` (number) | Copy {copy_id} has no file {position} that can be given back. |
 | `copy_not_found` | media | `copy_id` (number) | There is no copy {copy_id} in the library. |
 | `recycle_admin_only` | media | `action` (text) | {action} is for an admin, or for the member who brought the copy in. |

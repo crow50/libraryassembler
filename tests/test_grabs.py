@@ -292,7 +292,60 @@ def test_a_download_of_nothing_the_library_takes_fails_and_blocklists_its_releas
     tick(world, 1)
 
     assert (grab.state, grab.reason_code, grab.counted) == ("failed", "grab_verification_mismatch", True)
+    assert "found: exe" in grab.reason_details["value"]
     assert [entry.reason_code for entry in judge.blocklist(world.session)] == ["grab_verification_mismatch"]
+
+
+def test_grab_verification_mismatch_names_found_extensions_and_empty_folders(world):
+    assert grabs._found_summary([]) == "empty folder"
+    assert grabs._found_summary([("README", world.complete / "README")]) == "files with no extension"
+    assert grabs._found_summary([
+        ("book.zip", world.complete / "book.zip"),
+        ("track.M4A", world.complete / "track.M4A"),
+    ]) == "no files the library takes (found: m4a, zip)"
+
+
+def test_single_book_grab_with_abbreviated_author_and_subtitle_attaches_to_target_media(world):
+    tick(world)
+    grab = the_grab(world)
+    folder = world.complete / "WayOfKings"
+    folder.mkdir()
+    (folder / "kings.epub").write_bytes(epub(
+        "The Way of Kings: Book One of the Stormlight Archive", ("Sanderson, B.",), isbn="9780575097360"))
+    world.usenet_fake.finish(grab.handle, "/downloads/complete/WayOfKings")
+
+    tick(world, 1)
+    import_it(world, 2)
+
+    assert grab.state == "done" and world.media.wanted is False and len(world.media.copies) == 1
+    assert len(world.session.scalars(select(Media)).all()) == 1
+
+
+def test_single_book_grab_with_wrong_book_goes_to_review_and_does_not_stay_stuck_when_dismissed(world):
+    from libraryassembler.ingestion import review
+
+    tick(world)
+    grab = the_grab(world)
+    folder = world.complete / "WrongBook"
+    folder.mkdir()
+    (folder / "wrong.epub").write_bytes(epub("Dune", ("Frank Herbert",)))
+    world.usenet_fake.finish(grab.handle, "/downloads/complete/WrongBook")
+
+    tick(world, 1)
+    arrival = world.session.get(Arrival, grab.arrival_id)
+    assert [item.state for item in arrival.items] == ["in_review"]
+    assert arrival.items[0].reason_code == "review_grab_mismatch"
+    assert len(world.session.scalars(select(Media)).all()) == 1  # no duplicate media created
+    assert grab.state == "downloaded"
+
+    # While waiting in review, the grab stays downloaded.
+    tick(world, 2)
+    assert grab.state == "downloaded"
+
+    # Once every item is settled without producing a copy for the target, the grab ends instead of staying wedged.
+    review.leave(world.session, ADMIN, arrival.items[0].id, block_release=False)
+    tick(world, 3)
+    assert grab.state == "failed" and grab.counted is False and grab.finished_at is not None
 
 
 # --- failure --------------------------------------------------------------------------------------------------------
