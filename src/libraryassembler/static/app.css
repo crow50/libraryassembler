@@ -754,6 +754,19 @@ dl.fields dt {
 dl.fields dd {
   margin-left: 0;
 }
+dl.media-fields dt {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.4rem;
+  margin-bottom: 0.35rem;
+}
+.field-description p {
+  margin: 0 0 0.65rem;
+}
+.field-description p:last-child {
+  margin-bottom: 0.25rem;
+}
 .why {
   color: var(--la-muted);
 }

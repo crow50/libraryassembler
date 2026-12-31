@@ -58,14 +58,15 @@
   </form>
 </details>
 
-<dl class="fields">
+<dl class="fields media-fields">
   {% for field in view.fields + view.details %}
   <dt>{{ field.label }}</dt>
   <dd>
     {% if field.name in ("authors", "narrators") %}{{ field.value|join(", ") or "(none)" }}
     {% elif field.name == "wanted" %}{{ "Yes, the household wants it" if field.value else "No, it is not on the wanted list" }}
+    {% elif field.name == "description" %}{% if field.value %}<div class="field-description">{{ field.value|description_html }}</div>{% else %}(none){% endif %}
     {% else %}{{ field.value or "(none)" }}{% endif %}
-    {% if field.origin %}<br><small>{{ field.origin }}</small>{% endif %}
+    {% if field.origin %}{% if field.name != "description" or not field.value %}<br>{% endif %}<small>{{ field.origin }}</small>{% endif %}
     {% set choice = view.chosen.get(field.name) %}
     {% if choice %}
     {% if choice.why %}<br><small class="why">{{ choice.why }}</small>{% endif %}

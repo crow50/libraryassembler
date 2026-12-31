@@ -252,10 +252,25 @@ def test_the_media_page_says_where_each_field_came_from_and_shows_the_history(ho
 
     page = text(browsers["Ana"].get(f"/media/{made}"))
 
-    assert "Where each field came from" not in page and '<dl class="fields">' in page
+    assert "Where each field came from" not in page and '<dl class="fields media-fields">' in page
     assert "by Sam, " in page and "UTC" in page
     assert "Added to the library</strong> by Sam" in page and "Not yet checked against a metadata service" in page
     assert "No copy is held" in page and "Not in a series" in page
+
+
+def test_description_renders_markdown_bold_italic_paragraphs_and_escapes_html(house, csrf_token):
+    _, browsers = house
+    sam = browsers["Sam"]
+    raw = "**The apocalypse!**\r\n\r\nThey call it *Dungeon Crawler World*.\n2 * 3 = 6 <script>alert(1)</script>"
+    added = post(sam, csrf_token, "/add/manual", kind="book", title="Dungeon Crawler Carl",
+                 authors="Matt Dinniman", description=raw)
+
+    html = sam.get(added.headers["Location"]).get_data(as_text=True)
+
+    assert "<p><strong>The apocalypse!</strong></p>" in html
+    assert "<em>Dungeon Crawler World</em>" in html
+    assert "2 * 3 = 6 &lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "<script>alert(1)</script>" not in html
 
 
 def test_a_media_that_is_not_there_is_a_404_page_with_the_reason(house):
