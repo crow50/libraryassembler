@@ -252,7 +252,8 @@ def test_the_media_page_says_where_each_field_came_from_and_shows_the_history(ho
 
     page = text(browsers["Ana"].get(f"/media/{made}"))
 
-    assert "Where each field came from" in page and "by Sam, " in page and "UTC" in page
+    assert "Where each field came from" not in page and '<dl class="fields">' in page
+    assert "by Sam, " in page and "UTC" in page
     assert "Added to the library</strong> by Sam" in page and "Not yet checked against a metadata service" in page
     assert "No copy is held" in page and "Not in a series" in page
 
