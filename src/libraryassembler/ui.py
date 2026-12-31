@@ -117,25 +117,42 @@ def local_time(when: datetime | None, style: str = "datetime") -> Markup:
     return time_element(when, style)
 
 
-_BOLD = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*|(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)")
-_ITALIC = re.compile(r"(?<!\*)\*(?=\S)([^*]+?)(?<=\S)\*(?!\*)")
+_INLINE = re.compile(
+    r"\*\*(?=\S)(?P<bold>.+?)(?<=\S)\*\*"
+    r"|(?<!\w)__(?=\S)(?P<ubold>.+?)(?<=\S)__(?!\w)"
+    r"|(?<!\*)\*(?=\S)(?P<italic>[^*]+?)(?<=\S)\*(?!\*)"
+)
+
+
+def _format_inline(line: str) -> Markup:
+    parts: list[Markup] = []
+    end = 0
+    for match in _INLINE.finditer(line):
+        if match.start() > end:
+            parts.append(escape(line[end:match.start()]))
+        bold = match.group("bold") or match.group("ubold")
+        if bold is not None:
+            parts.append(Markup("<strong>{}</strong>").format(bold))
+        else:
+            parts.append(Markup("<em>{}</em>").format(match.group("italic")))
+        end = match.end()
+    if end < len(line):
+        parts.append(escape(line[end:]))
+    return Markup("").join(parts)
 
 
 def format_description(text: str | None) -> Markup:
-    """Format a book description safely: escape HTML first, then turn blank lines into paragraphs and render
-    ``**bold**`` and ``*italic*``."""
+    """Format a book description safely: turn blank lines into paragraphs and render ``**bold**`` and ``*italic*``,
+    escaping every piece of text through ``Markup.format`` and ``escape``."""
     if not text or not text.strip():
         return Markup("")
     normalised = text.replace("\r\n", "\n").replace("\r", "\n").strip()
     paragraphs = [block.strip() for block in re.split(r"\n\s*\n", normalised) if block.strip()]
-    rendered: list[str] = []
+    rendered: list[Markup] = []
     for paragraph in paragraphs:
-        safe = str(escape(paragraph))
-        safe = _BOLD.sub(lambda match: f"<strong>{match.group(1) or match.group(2)}</strong>", safe)
-        safe = _ITALIC.sub(r"<em>\1</em>", safe)
-        safe = safe.replace("\n", "<br>")
-        rendered.append(f"<p>{safe}</p>")
-    return Markup("".join(rendered))
+        lines = [_format_inline(line) for line in paragraph.split("\n")]
+        rendered.append(Markup("<p>{}</p>").format(Markup("<br>").join(lines)))
+    return Markup("").join(rendered)
 
 
 def init_app(app: Flask) -> None:
