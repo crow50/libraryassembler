@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import re
 from urllib.parse import urlsplit, urlunsplit
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 from flask import Flask, flash, g, make_response, redirect, render_template, request
 from werkzeug.wrappers import Response
 
@@ -116,12 +117,51 @@ def local_time(when: datetime | None, style: str = "datetime") -> Markup:
     return time_element(when, style)
 
 
+_INLINE = re.compile(
+    r"\*\*(?=\S)(?P<bold>.+?)(?<=\S)\*\*"
+    r"|(?<!\w)__(?=\S)(?P<ubold>.+?)(?<=\S)__(?!\w)"
+    r"|(?<!\*)\*(?=\S)(?P<italic>[^*]+?)(?<=\S)\*(?!\*)"
+)
+
+
+def _format_inline(line: str) -> Markup:
+    parts: list[Markup] = []
+    end = 0
+    for match in _INLINE.finditer(line):
+        if match.start() > end:
+            parts.append(escape(line[end:match.start()]))
+        bold = match.group("bold") or match.group("ubold")
+        if bold is not None:
+            parts.append(Markup("<strong>{}</strong>").format(bold))
+        else:
+            parts.append(Markup("<em>{}</em>").format(match.group("italic")))
+        end = match.end()
+    if end < len(line):
+        parts.append(escape(line[end:]))
+    return Markup("").join(parts)
+
+
+def format_description(text: str | None) -> Markup:
+    """Format a book description safely: turn blank lines into paragraphs and render ``**bold**`` and ``*italic*``,
+    escaping every piece of text through ``Markup.format`` and ``escape``."""
+    if not text or not text.strip():
+        return Markup("")
+    normalised = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    paragraphs = [block.strip() for block in re.split(r"\n\s*\n", normalised) if block.strip()]
+    rendered: list[Markup] = []
+    for paragraph in paragraphs:
+        lines = [_format_inline(line) for line in paragraph.split("\n")]
+        rendered.append(Markup("<p>{}</p>").format(Markup("<br>").join(lines)))
+    return Markup("").join(rendered)
+
+
 def init_app(app: Flask) -> None:
     """Give every template the menu and what it needs to draw it."""
     app.add_template_filter(file_size, "file_size")
     app.add_template_filter(local_time, "local_time")
     app.add_template_filter(with_local_times, "local_times")
     app.add_template_filter(describe_activity, "activity_words")
+    app.add_template_filter(format_description, "description_html")
 
     @app.context_processor
     def layout_context() -> dict:
@@ -144,6 +184,7 @@ __all__ = [
     "REFUSAL",
     "current_member",
     "file_size",
+    "format_description",
     "init_app",
     "is_admin",
     "page_refusal",

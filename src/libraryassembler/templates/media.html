@@ -58,15 +58,15 @@
   </form>
 </details>
 
-<h2>Where each field came from</h2>
-<dl class="fields">
+<dl class="fields media-fields">
   {% for field in view.fields + view.details %}
   <dt>{{ field.label }}</dt>
   <dd>
     {% if field.name in ("authors", "narrators") %}{{ field.value|join(", ") or "(none)" }}
     {% elif field.name == "wanted" %}{{ "Yes, the household wants it" if field.value else "No, it is not on the wanted list" }}
+    {% elif field.name == "description" %}{% if field.value %}<div class="field-description">{{ field.value|description_html }}</div>{% else %}(none){% endif %}
     {% else %}{{ field.value or "(none)" }}{% endif %}
-    {% if field.origin %}<br><small>{{ field.origin }}</small>{% endif %}
+    {% if field.origin %}{% if field.name != "description" or not field.value %}<br>{% endif %}<small>{{ field.origin }}</small>{% endif %}
     {% set choice = view.chosen.get(field.name) %}
     {% if choice %}
     {% if choice.why %}<br><small class="why">{{ choice.why }}</small>{% endif %}
@@ -194,17 +194,33 @@
 <ul class="copies">
   {% for copy in media.copies %}
   <li>
-    <strong>{{ copy.format }}</strong> · {{ copy.state }}{% if copy.narrator %} · narrated by {{ copy.narrator }}{% endif %}{% if copy.year %} · {{ copy.year }}{% endif %}{% if copy.runtime_seconds %} · {{ "%d:%02d"|format(copy.runtime_seconds // 3600, copy.runtime_seconds % 3600 // 60) }} h{% endif %}
-    {% if copy.folder %}<br><small>in <code>{{ copy.folder }}</code>, added {{ copy.added_at|local_time("date") }}{% if copy.source %} from {{ copy.source }}{% endif %}</small>{% endif %}
-    {% if may_undo(copy) %}
-    <form class="inline-form" method="post" action="{{ request.script_root }}/copies/{{ copy.id }}/undo">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="secondary outline">Take it back out of the library</button>
-      <small>The files go back where they arrived.</small>
-    </form>
+    <p class="copy-head"><strong>{{ copy.format }}</strong> · {{ copy.state }}{% if copy.narrator %} · narrated by {{ copy.narrator }}{% endif %}{% if copy.year %} · {{ copy.year }}{% endif %}{% if copy.runtime_seconds %} · {{ "%d:%02d"|format(copy.runtime_seconds // 3600, copy.runtime_seconds % 3600 // 60) }} h{% endif %}</p>
+    {% if copy.folder %}
+    <p class="copy-meta"><small>Added {{ copy.added_at|local_time("date") }}{% if copy.source %} from {{ copy.source }}{% endif %}</small></p>
+    <p class="copy-path"><code>{{ copy.folder }}</code></p>
+    {% endif %}
+    {% if copy.parts %}
+    <ol class="parts">
+      {% for part in copy.parts %}
+      <li><a href="{{ request.script_root }}/copies/{{ copy.id }}/parts/{{ part.position }}">{{ part.path }}</a> <small>{{ part.size|file_size }}</small></li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    {% if may_undo(copy) or may_remove(copy) %}
+    <div class="actions copy-actions">
+      {% if may_remove(copy) %}
+      <a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/releases?replace={{ copy.id }}">Find a better copy</a>
+      {% endif %}
+      {% if may_undo(copy) %}
+      <form class="inline-form" method="post" action="{{ request.script_root }}/copies/{{ copy.id }}/undo">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="secondary outline">Take it back out of the library</button>
+      </form>
+      {% endif %}
+    </div>
+    {% if may_undo(copy) %}<p class="copy-hint"><small>The files go back where they arrived.</small></p>{% endif %}
     {% endif %}
     {% if may_remove(copy) %}
-    <a role="button" class="secondary outline" href="{{ request.script_root }}/media/{{ media.id }}/releases?replace={{ copy.id }}">Find a better copy</a>
     <details class="remove-copy"><summary>Remove this copy</summary>
       <form method="post" action="{{ request.script_root }}/copies/{{ copy.id }}/remove">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -217,11 +233,6 @@
       </form>
     </details>
     {% endif %}
-    <ol class="parts">
-      {% for part in copy.parts %}
-      <li><a href="{{ request.script_root }}/copies/{{ copy.id }}/parts/{{ part.position }}">{{ part.path }}</a> <small>{{ part.size|file_size }}</small></li>
-      {% endfor %}
-    </ol>
   </li>
   {% endfor %}
 </ul>
@@ -231,20 +242,21 @@
 <ul class="recycled">
   {% for one in recycled %}
   <li>
-    <strong>{{ one.format }}</strong>{% if one.narrator %} · narrated by {{ one.narrator }}{% endif %}{% if one.year %} · {{ one.year }}{% endif %}
-    <small>was in <code>{{ one.folder }}</code>, removed {{ one.removed_at|local_time("date") }}; {{ note(one)|local_times }}</small>
+    <p class="copy-head"><strong>{{ one.format }}</strong>{% if one.narrator %} · narrated by {{ one.narrator }}{% endif %}{% if one.year %} · {{ one.year }}{% endif %}</p>
+    <p class="copy-meta"><small>Removed {{ one.removed_at|local_time("date") }}; {{ note(one)|local_times }}</small></p>
+    <p class="copy-path"><code>{{ one.folder }}</code></p>
     {% if may_restore(one) %}
-    <form class="inline-form" method="post" action="{{ request.script_root }}/recycle/{{ one.id }}/restore">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="secondary outline">Restore it</button>
-    </form>
+    <div class="actions copy-actions">
+      <form class="inline-form" method="post" action="{{ request.script_root }}/recycle/{{ one.id }}/restore">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="secondary outline">Restore it</button>
+      </form>
+    </div>
     {% endif %}
   </li>
   {% endfor %}
 </ul>
 {% endif %}
-
-{% if media.description %}<h2>Description</h2><p>{{ media.description }}</p>{% endif %}
 
 <h2>History</h2>
 <ul class="history">

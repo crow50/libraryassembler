@@ -754,6 +754,19 @@ dl.fields dt {
 dl.fields dd {
   margin-left: 0;
 }
+dl.media-fields dt {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.4rem;
+  margin-bottom: 0.35rem;
+}
+.field-description p {
+  margin: 0 0 0.65rem;
+}
+.field-description p:last-child {
+  margin-bottom: 0.25rem;
+}
 .why {
   color: var(--la-muted);
 }
@@ -1060,10 +1073,62 @@ ul.members,
 ul.rows,
 ul.shelf,
 ul.copies,
+ul.recycled,
+ol.parts,
 .shelf li,
 ul.members li,
-ul.rows li {
+ul.rows li,
+ul.copies li,
+ul.recycled li,
+ol.parts li {
   list-style: none;
+}
+ul.copies,
+ul.recycled {
+  margin: 0;
+  padding: 0;
+}
+ul.copies > li,
+ul.recycled > li {
+  margin: 0;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--la-hair);
+}
+ul.copies > li:last-child,
+ul.recycled > li:last-child {
+  border-bottom: 1px solid var(--la-hair);
+}
+.copy-head,
+.copy-meta,
+.copy-path,
+.copy-hint {
+  margin: 0 0 0.35rem;
+}
+.copy-path code {
+  display: block;
+  max-width: 100%;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--la-radius);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+ol.parts {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0;
+}
+ol.parts li {
+  margin: 0.25rem 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.copy-actions {
+  margin: 0.5rem 0 0.35rem;
+}
+details.remove-copy {
+  margin: 0.5rem 0 0;
+}
+details.remove-copy form {
+  margin-top: 0.5rem;
 }
 ul.members {
   padding: 0;
